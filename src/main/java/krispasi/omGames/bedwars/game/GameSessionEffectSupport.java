@@ -21,6 +21,7 @@ import org.bukkit.*;
 import org.bukkit.attribute.Attribute;
 import org.bukkit.attribute.AttributeInstance;
 import org.bukkit.block.*;
+import org.bukkit.block.data.BlockData;
 import org.bukkit.block.data.Directional;
 import org.bukkit.block.data.type.Bed;
 import org.bukkit.enchantments.Enchantment;
@@ -183,6 +184,8 @@ abstract class GameSessionEffectSupport {
     protected final Map<TeamColor, BedLocation> activeBedLocations = new EnumMap<>(TeamColor.class);
     protected final Map<BlockPoint, TeamColor> bedBlocks = new HashMap<>();
     protected final Set<BlockPoint> placedBlocks = new HashSet<>();
+    // Map blocks that players or fluids replaced during the match, put back when it ends.
+    protected final Map<BlockPoint, BlockData> originalBlocks = new HashMap<>();
     protected final Map<BlockPoint, ItemStack> placedBlockItems = new HashMap<>();
     protected final Map<BlockPoint, List<ItemStack>> moonBigAsteroidCrateLoot = new HashMap<>();
     protected final Map<BlockPoint, BlockState> temporaryMapLobbyIslandBlocks = new HashMap<>();
@@ -1086,14 +1089,12 @@ abstract class GameSessionEffectSupport {
                     false,
                     true));
             case LONG_ARMS -> setAttributeToDefaultPlus(player, LONG_ARMS_RANGE_BONUS,
-                    "BLOCK_INTERACTION_RANGE",
-                    "PLAYER_BLOCK_INTERACTION_RANGE");
-            case MOON_BIG -> setAttributeToValue(player, MOON_BIG_GRAVITY, "GRAVITY", "GENERIC_GRAVITY");
+                    "BLOCK_INTERACTION_RANGE");
+            case MOON_BIG -> setAttributeToValue(player, MOON_BIG_GRAVITY, "GRAVITY");
             case BLOOD_MOON -> {
                 setAttributeToDefaultMultiplier(player, BLOOD_MOON_HEALTH_MULTIPLIER,
-                        "MAX_HEALTH",
-                        "GENERIC_MAX_HEALTH");
-                PotionEffectType resistance = resolvePotionEffectType("RESISTANCE", "DAMAGE_RESISTANCE");
+                        "MAX_HEALTH");
+                PotionEffectType resistance = resolvePotionEffectType("RESISTANCE");
                 if (resistance != null) {
                     player.addPotionEffect(new PotionEffect(resistance,
                             Integer.MAX_VALUE,
@@ -1105,7 +1106,7 @@ abstract class GameSessionEffectSupport {
                 clampPlayerHealthToMax(player);
             }
             case SUMO -> {
-                PotionEffectType resistance = resolvePotionEffectType("RESISTANCE", "DAMAGE_RESISTANCE");
+                PotionEffectType resistance = resolvePotionEffectType("RESISTANCE");
                 if (resistance != null) {
                     player.addPotionEffect(new PotionEffect(resistance,
                             Integer.MAX_VALUE,
@@ -1115,8 +1116,7 @@ abstract class GameSessionEffectSupport {
                             true));
                 }
                 setAttributeToDefaultMultiplier(player, 5.0,
-                        "KNOCKBACK_RESISTANCE",
-                        "GENERIC_KNOCKBACK_RESISTANCE");
+                        "KNOCKBACK_RESISTANCE");
             }
             case FALLOUT -> {
                 if (falloutRuntime != null) {
@@ -1137,7 +1137,7 @@ abstract class GameSessionEffectSupport {
         if (player == null) {
             return;
         }
-        org.bukkit.attribute.AttributeInstance instance = resolveAttributeInstance(player, "SCALE", "GENERIC_SCALE");
+        org.bukkit.attribute.AttributeInstance instance = resolveAttributeInstance(player, "SCALE");
         if (instance == null) {
             return;
         }
@@ -1330,17 +1330,17 @@ abstract class GameSessionEffectSupport {
         player.removePotionEffect(PotionEffectType.SLOW_FALLING);
         player.removePotionEffect(PotionEffectType.WEAKNESS);
         player.removePotionEffect(PotionEffectType.POISON);
-        PotionEffectType resistance = resolvePotionEffectType("RESISTANCE", "DAMAGE_RESISTANCE");
+        PotionEffectType resistance = resolvePotionEffectType("RESISTANCE");
         if (resistance != null) {
             player.removePotionEffect(resistance);
         }
-        setAttributeToValue(player, DEFAULT_PLAYER_MOVEMENT_SPEED, "MOVEMENT_SPEED", "GENERIC_MOVEMENT_SPEED");
-        setAttributeToValue(player, DEFAULT_PLAYER_STEP_HEIGHT, "STEP_HEIGHT", "GENERIC_STEP_HEIGHT");
-        resetAttributeToDefault(player, "BLOCK_INTERACTION_RANGE", "PLAYER_BLOCK_INTERACTION_RANGE");
-        resetAttributeToDefault(player, "JUMP_STRENGTH", "GENERIC_JUMP_STRENGTH");
-        setAttributeToValue(player, DEFAULT_PLAYER_GRAVITY, "GRAVITY", "GENERIC_GRAVITY");
-        resetAttributeToDefault(player, "KNOCKBACK_RESISTANCE", "GENERIC_KNOCKBACK_RESISTANCE");
-        resetAttributeToDefault(player, "MAX_HEALTH", "GENERIC_MAX_HEALTH");
+        setAttributeToValue(player, DEFAULT_PLAYER_MOVEMENT_SPEED, "MOVEMENT_SPEED");
+        setAttributeToValue(player, DEFAULT_PLAYER_STEP_HEIGHT, "STEP_HEIGHT");
+        resetAttributeToDefault(player, "BLOCK_INTERACTION_RANGE");
+        resetAttributeToDefault(player, "JUMP_STRENGTH");
+        setAttributeToValue(player, DEFAULT_PLAYER_GRAVITY, "GRAVITY");
+        resetAttributeToDefault(player, "KNOCKBACK_RESISTANCE");
+        resetAttributeToDefault(player, "MAX_HEALTH");
         applyScale(player, DEFAULT_PLAYER_SCALE);
         clampPlayerHealthToMax(player);
     }

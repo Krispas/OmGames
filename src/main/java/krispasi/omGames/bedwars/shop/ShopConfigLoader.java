@@ -1,6 +1,5 @@
 package krispasi.omGames.bedwars.shop;
 
-import java.io.File;
 import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.HashMap;
@@ -26,21 +25,15 @@ import org.bukkit.potion.PotionEffectType;
  * <p>Also records explicit slot positions when provided in config.</p>
  */
 public class ShopConfigLoader {
-    private final File file;
+    private final YamlConfiguration config;
     private final Logger logger;
 
-    public ShopConfigLoader(File file, Logger logger) {
-        this.file = file;
+    public ShopConfigLoader(YamlConfiguration config, Logger logger) {
+        this.config = config;
         this.logger = logger;
     }
 
     public ShopConfig load() {
-        if (!file.exists()) {
-            logger.warning("Shop config not found: " + file.getAbsolutePath());
-            return ShopConfig.empty();
-        }
-
-        YamlConfiguration config = YamlConfiguration.loadConfiguration(file);
         ConfigurationSection shopSection = config.getConfigurationSection("shop");
         if (shopSection == null) {
             logger.warning("Missing shop section in shop.yml.");
@@ -385,7 +378,9 @@ public class ShopConfigLoader {
                 continue;
             }
             int level = section.getInt(key, 1);
-            enchants.put(enchantment, Math.max(1, level));
+            if (level > 0) {
+                enchants.put(enchantment, level);
+            }
         }
         return enchants;
     }

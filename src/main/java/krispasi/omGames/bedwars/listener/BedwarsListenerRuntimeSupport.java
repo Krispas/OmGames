@@ -1195,6 +1195,16 @@ abstract class BedwarsListenerRuntimeSupport extends BedwarsListenerCustomSuppor
         return session == null || !session.isInArenaWorld(player.getWorld());
     }
 
+    /**
+     * True when the player stands in a BedWars world and may not change blocks there.
+     * Only meaningful outside the arena of the running match.
+     */
+    protected boolean isBuildingBlocked(Player player) {
+        return player != null
+                && bedwarsManager.isBedwarsWorld(player.getWorld().getName())
+                && !canEditProtectedBedwarsWorld(player, null);
+    }
+
     protected void applyOutsideGameBedwarsBuffs(Player player) {
         if (player == null || !bedwarsManager.isBedwarsWorld(player.getWorld().getName())) {
             return;

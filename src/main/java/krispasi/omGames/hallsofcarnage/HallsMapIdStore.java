@@ -2,6 +2,7 @@ package krispasi.omGames.hallsofcarnage;
 
 import java.io.File;
 import java.io.IOException;
+import krispasi.omGames.storage.YamlFiles;
 import org.bukkit.Bukkit;
 import org.bukkit.World;
 import org.bukkit.configuration.file.YamlConfiguration;
@@ -17,7 +18,7 @@ final class HallsMapIdStore {
             return world == null ? null : Bukkit.createMap(world);
         }
         File file = new File(dataFolder, "map-ids.yml");
-        YamlConfiguration yaml = YamlConfiguration.loadConfiguration(file);
+        YamlConfiguration yaml = YamlFiles.loadOrBackup(file, plugin.getLogger());
         String path = "maps." + key;
         if (yaml.isInt(path)) {
             MapView existing = Bukkit.getMap(yaml.getInt(path));
@@ -32,7 +33,7 @@ final class HallsMapIdStore {
             if (parent != null) {
                 parent.mkdirs();
             }
-            yaml.save(file);
+            YamlFiles.save(yaml, file);
         } catch (IOException ex) {
             plugin.getLogger().warning("Failed to save Halls map id " + created.getId() + ": " + ex.getMessage());
         }

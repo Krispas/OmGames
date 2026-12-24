@@ -1,11 +1,11 @@
 ﻿name: OmGames
 version: ${project.version}
 main: krispasi.omGames.OmGames
-api-version: '26.2'
+api-version: '26.1'
 commands:
   bw:
     description: BedWars commands
-    usage: /bw start | /bw test start | /bw test_time_capsule view <user> [time_id] | /bw stop | /bw quick_buy | /bw stats | /bw stats modify <user> <stat|all> <+|-|set|+1|-1> [amount] | /bw karma <user> | /bw karma add <permanent|temporary> <user> | /bw karma cause | /bw give <rotating_item> | /bw time_capsule view <user> [time_id] | /bw tp <arena>|lobby | /bw lobby parkour <start|checkpoint [x]|end> | /bw lobby spawnMenuVillager <rotation> | /bw game out [player] | /bw reload | /bw setup new <arena> | /bw setup <arena> [key] | /bw creator add <user> | /bw creator remove <user>
+    usage: /bw start | /bw test start | /bw test_time_capsule view <user> [time_id] | /bw stop | /bw quick_buy | /bw stats | /bw stats modify <user> <stat|all> <+|-|set|+1|-1> [amount] | /bw karma <user> | /bw karma add <permanent|temporary> <user> | /bw karma cause | /bw give <rotating_item> | /bw time_capsule view <user> [time_id] | /bw tp <arena>|lobby | /bw lobby parkour <start|checkpoint [x]|end> | /bw lobby spawnMenuVillager <rotation> | /bw game out [player] | /bw config | /bw reload | /bw setup new <arena> | /bw setup <arena> [key] | /bw creator add <user> | /bw creator remove <user>
   egghunt:
     description: Egg Hunt event commands
     usage: /egghunt add | /egghunt prepare | /egghunt timer <seconds> | /egghunt start | /egghunt start_test | /egghunt stop | /egghunt clear <near/all/scoreboard>
@@ -22,15 +22,6 @@ commands:
     description: Halls of Carnage commands
     usage: /hoc menu | /hoc recipes | /hoc scenarios | /hoc sessions | /hoc debug | /hoc top | /hoc shame [player] | /hoc tp | /hoc leave | /hoc start <scenario> [player...] | /hoc stop <session_id|*> | /hoc floor <session_id> <floor> | /hoc give <item> [amount] | /hoc lobby <setspawn|spawnMenuInteraction> | /hoc reload
 permissions:
-  omgames.bw.start:
-    description: Allows opening the BedWars setup GUI
-    default: op
-  omgames.bw.setup:
-    description: Allows configuring BedWars arenas via /bw setup
-    default: op
-  omgames.bw.reload:
-    description: Allows reloading BedWars configs via /bw reload
-    default: op
   omgames.egghunt.manage:
     description: Allows managing the Egg Hunt event via /egghunt
     default: op

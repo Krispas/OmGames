@@ -14,6 +14,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import krispasi.omGames.storage.YamlFiles;
 import org.apache.commons.lang3.tuple.Pair;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
@@ -52,6 +53,8 @@ public final class HallsOfCarnageManager {
     private final Map<Integer, HallsSession> activeSessions = new HashMap<>();
     private final Map<UUID, Integer> playerSessions = new HashMap<>();
     private final Map<Integer, BukkitTask> disconnectGraceTasks = new HashMap<>();
+    // Stopped sessions whose floor is still being removed.
+    private final List<HallsSession> restoringSessions = new ArrayList<>();
     private final Map<UUID, PendingSession> pendingSessions = new HashMap<>();
     private final Set<UUID> debugPlayers = new HashSet<>();
     private HallsConfig config;
@@ -109,6 +112,10 @@ public final class HallsOfCarnageManager {
         buildingTypes = HallsBuildingTypeLoader.loadBuildingTypes(plugin, getBuildingsFolder());
         shameService.load();
         applyWorldRules();
+        World hallsWorld = config.resolveLobbyWorld();
+        if (hallsWorld != null) {
+            removeAbandonedMonsters(hallsWorld.getEntities());
+        }
         spawnConfiguredMenuInteraction();
         plugin.getLogger().info("Loaded " + scenarios.size() + " Halls of Carnage scenarios and "
                 + levelTypes.size() + " level types, " + breakableTypes.size() + " breakable types, "
@@ -120,6 +127,8 @@ public final class HallsOfCarnageManager {
 
     public void shutdown() {
         stopAllSessions(false);
+        restoringSessions.forEach(HallsSession::finishRestore);
+        restoringSessions.clear();
         shameService.shutdown();
     }
 
@@ -218,7 +227,9 @@ public final class HallsOfCarnageManager {
         if (player == null) {
             return Result.fail("Only a player can set the Halls lobby spawn.");
         }
-        saveLocation("lobby.spawn", player.getLocation());
+        if (!saveLocation("lobby.spawn", player.getLocation())) {
+            return Result.fail("Failed to save the Halls lobby spawn. Check the console.");
+        }
         config = HallsConfig.load(getConfigFile());
         prepareLobbyPlayer(player);
         return Result.ok("Halls lobby spawn set to your current location.");
@@ -232,12 +243,14 @@ public final class HallsOfCarnageManager {
         if (yawOverride != null) {
             location.setYaw(yawOverride);
         }
-        saveLocation("lobby.menu-interaction", location);
-        YamlConfiguration yaml = YamlConfiguration.loadConfiguration(getConfigFile());
-        yaml.set("lobby.menu-interaction.enabled", true);
-        yaml.set("lobby.menu-villager.enabled", false);
+        if (!saveLocation("lobby.menu-interaction", location)) {
+            return Result.fail("Failed to save the Halls menu interaction location. Check the console.");
+        }
         try {
-            yaml.save(getConfigFile());
+            YamlConfiguration yaml = YamlFiles.loadForEdit(getConfigFile());
+            yaml.set("lobby.menu-interaction.enabled", true);
+            yaml.set("lobby.menu-villager.enabled", false);
+            YamlFiles.save(yaml, getConfigFile());
         } catch (IOException ex) {
             return Result.fail("Failed to save Halls menu interaction location: " + ex.getMessage());
         }
@@ -539,7 +552,9 @@ public final class HallsOfCarnageManager {
             }
             players.add(player);
         }
-        DifficultyOption difficulty = new DifficultyOption(save.difficultyId(), save.difficultyId(), save.difficultyMultiplier());
+        // Known difficulties use their own value: older saves stored Easy as Normal.
+        DifficultyOption difficulty = DIFFICULTIES.getOrDefault(save.difficultyId(),
+                new DifficultyOption(save.difficultyId(), save.difficultyId(), save.difficultyMultiplier()));
         return startScenarioInternal(host, save.scenarioId(), players, difficulty, save);
     }
 
@@ -608,6 +623,17 @@ public final class HallsOfCarnageManager {
 
     public boolean isSessionMonster(Entity entity) {
         return entity != null && activeSessions.values().stream().anyMatch(session -> session.isSessionMonster(entity));
+    }
+
+    /**
+     * Removes monsters that a crash left in the world without a session.
+     */
+    public void removeAbandonedMonsters(List<Entity> entities) {
+        for (Entity entity : entities) {
+            if (entity.getScoreboardTags().contains("omgames_hoc_monster") && !isSessionMonster(entity)) {
+                entity.remove();
+            }
+        }
     }
 
     public boolean registerSplitMonster(Entity entity) {
@@ -1002,9 +1028,11 @@ public final class HallsOfCarnageManager {
         player.setGameMode(GameMode.ADVENTURE);
         player.setFoodLevel(20);
         player.setSaturation(20.0f);
-        if (!isActiveSessionParticipant(player)) {
-            healPlayerToFull(player);
+        if (isActiveSessionParticipant(player)) {
+            // Health and respawn point belong to the run.
+            return;
         }
+        healPlayerToFull(player);
         Location spawn = getLobbySpawn();
         if (spawn != null) {
             player.setRespawnLocation(spawn, true);
@@ -1095,8 +1123,10 @@ public final class HallsOfCarnageManager {
         try {
             closeOpenHallsMenus(players);
             session.start();
-        } catch (IOException ex) {
-            session.stop(null);
+        } catch (IOException | RuntimeException ex) {
+            plugin.getLogger().log(java.util.logging.Level.SEVERE, "Failed to start Halls session " + sessionId + ".", ex);
+            session.stop(getLobbySpawn());
+            trackRestore(session);
             return Result.fail("Failed to build Halls floor: " + ex.getMessage());
         }
         activeSessions.put(sessionId, session);
@@ -1200,7 +1230,7 @@ public final class HallsOfCarnageManager {
             return;
         }
         Integer sessionId = playerSessions.get(player.getUniqueId());
-        if (sessionId == null || disconnectGraceTasks.containsKey(sessionId)) {
+        if (sessionId == null) {
             return;
         }
         HallsSession session = activeSessions.get(sessionId);
@@ -1208,12 +1238,19 @@ public final class HallsOfCarnageManager {
             return;
         }
         session.handlePlayerQuit(player);
+        // The grace period counts from the last player who left.
+        BukkitTask previous = disconnectGraceTasks.remove(sessionId);
+        if (previous != null) {
+            previous.cancel();
+        }
         long delayTicks = Math.max(1L, config.disconnectGraceSeconds()) * 20L;
         BukkitTask task = Bukkit.getScheduler().runTaskLater(plugin, () -> {
             disconnectGraceTasks.remove(sessionId);
             HallsSession current = activeSessions.get(sessionId);
             if (current != null && current.participants().stream().noneMatch(id -> Bukkit.getPlayer(id) != null)) {
                 stopSession(sessionId, true);
+            } else if (current != null) {
+                current.endRunIfOnlyGhostsRemain();
             }
         }, delayTicks);
         disconnectGraceTasks.put(sessionId, task);
@@ -1225,16 +1262,14 @@ public final class HallsOfCarnageManager {
         }
         Integer sessionId = playerSessions.get(player.getUniqueId());
         if (sessionId != null) {
-            BukkitTask task = disconnectGraceTasks.remove(sessionId);
-            if (task != null) {
-                task.cancel();
-            }
+            // The grace task keeps running: it checks who is online when it fires.
             HallsSession session = activeSessions.get(sessionId);
             if (session != null) {
                 session.handlePlayerJoin(player);
             }
         } else {
             HallsSession.clearLockedInventoryBarriers(plugin, player);
+            HallsSession.cleanUpEndedSession(plugin, player, isHallsWorld(player.getWorld()), getLobbySpawn());
         }
         prepareLobbyPlayer(player);
     }
@@ -1258,11 +1293,19 @@ public final class HallsOfCarnageManager {
         }
     }
 
+    private void trackRestore(HallsSession session) {
+        if (session.isRestoring()) {
+            restoringSessions.add(session);
+        }
+    }
+
     private int firstFreeSessionSlot() {
+        restoringSessions.removeIf(session -> !session.isRestoring());
         int slot = 0;
         while (true) {
             HallsConfig.BlockPoint candidate = config.sessionOrigin(slot);
-            boolean used = activeSessions.values().stream().anyMatch(session -> session.origin().equals(candidate));
+            boolean used = activeSessions.values().stream().anyMatch(session -> session.origin().equals(candidate))
+                    || restoringSessions.stream().anyMatch(session -> session.origin().equals(candidate));
             if (!used) {
                 return slot;
             }
@@ -1281,6 +1324,7 @@ public final class HallsOfCarnageManager {
         }
         Location fallback = teleportPlayers ? getLobbySpawn() : null;
         session.stop(fallback);
+        trackRestore(session);
         for (UUID playerId : session.participants()) {
             playerSessions.remove(playerId);
         }
@@ -1388,8 +1432,14 @@ public final class HallsOfCarnageManager {
         }
     }
 
-    private void saveLocation(String path, Location location) {
-        YamlConfiguration yaml = YamlConfiguration.loadConfiguration(getConfigFile());
+    private boolean saveLocation(String path, Location location) {
+        YamlConfiguration yaml;
+        try {
+            yaml = YamlFiles.loadForEdit(getConfigFile());
+        } catch (IOException ex) {
+            plugin.getLogger().warning("Halls config was not saved: " + ex.getMessage());
+            return false;
+        }
         yaml.set("lobby.world", location.getWorld().getKey().asString());
         yaml.set(path + ".x", location.getX());
         yaml.set(path + ".y", location.getY());
@@ -1397,9 +1447,11 @@ public final class HallsOfCarnageManager {
         yaml.set(path + ".yaw", location.getYaw());
         yaml.set(path + ".pitch", location.getPitch());
         try {
-            yaml.save(getConfigFile());
+            YamlFiles.save(yaml, getConfigFile());
+            return true;
         } catch (IOException ex) {
             plugin.getLogger().warning("Failed to save Halls config: " + ex.getMessage());
+            return false;
         }
     }
 

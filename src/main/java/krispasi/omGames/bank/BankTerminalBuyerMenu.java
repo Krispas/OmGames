@@ -22,6 +22,8 @@ public final class BankTerminalBuyerMenu implements BankInventoryMenu {
     private final String terminalId;
     private final Inventory inventory;
     private final Map<Integer, String> itemSlots = new HashMap<>();
+    // The total the buyer sees. Paying any other amount is refused.
+    private long shownTotal;
 
     public BankTerminalBuyerMenu(BankManager manager, String terminalId) {
         this.manager = manager;
@@ -51,7 +53,7 @@ public final class BankTerminalBuyerMenu implements BankInventoryMenu {
             return;
         }
         if (event.getRawSlot() == PAY_SLOT) {
-            BankManager.Result result = manager.payCartWithCardInput(player, terminalId, event.getCursor());
+            BankManager.Result result = manager.payCartWithCardInput(player, terminalId, event.getCursor(), shownTotal);
             player.sendMessage(Component.text(result.message(), result.success() ? NamedTextColor.GREEN : NamedTextColor.RED));
             refresh(player);
             return;
@@ -70,12 +72,13 @@ public final class BankTerminalBuyerMenu implements BankInventoryMenu {
         BankTerminal terminal = manager.getTerminal(terminalId);
         List<BankCartLine> cart = player == null ? List.of() : manager.listCart(player, terminalId);
         List<BankTerminalItem> items = manager.listTerminalItems(terminalId);
+        shownTotal = manager.cartTotal(cart);
         inventory.setItem(CART_SLOT, BankMenuItems.item(
                 Material.CHEST,
                 Component.text("Cart", NamedTextColor.AQUA),
                 List.of(
                         Component.text("Lines: " + cart.size(), NamedTextColor.GRAY),
-                        Component.text("Total: " + manager.cartTotal(cart), NamedTextColor.GRAY),
+                        Component.text("Total: " + shownTotal, NamedTextColor.GRAY),
                         Component.text("Click to print cart to chat.", NamedTextColor.DARK_GRAY)
                 )
         ));
@@ -84,7 +87,7 @@ public final class BankTerminalBuyerMenu implements BankInventoryMenu {
                 Component.text("Pay", NamedTextColor.GREEN),
                 List.of(
                         Component.text("Hold a credit card, or click with one on cursor.", NamedTextColor.GRAY),
-                        Component.text("Total: " + manager.cartTotal(cart), NamedTextColor.DARK_GRAY)
+                        Component.text("Total: " + shownTotal, NamedTextColor.DARK_GRAY)
                 )
         ));
         inventory.setItem(SUMMARY_SLOT, BankMenuItems.item(

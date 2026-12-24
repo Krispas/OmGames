@@ -8,9 +8,11 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Statement;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import java.util.logging.Level;
 import java.util.logging.Logger;
@@ -106,6 +108,7 @@ public final class BankDatabaseService {
     private final File databaseFile;
     private final Logger logger;
     private Connection connection;
+    private Set<ClickLocation> clickLocations;
 
     public BankDatabaseService(JavaPlugin plugin) {
         this.databaseFile = OmGamesDatabaseFiles.getMainDatabaseFile(plugin.getDataFolder());
@@ -620,8 +623,53 @@ public final class BankDatabaseService {
         return null;
     }
 
+    /**
+     * True only when the lookup worked and found nothing. A database error is not a deleted terminal.
+     */
+    public boolean isTerminalDeleted(String terminalId) {
+        if (connection == null) {
+            return false;
+        }
+        try (PreparedStatement statement = connection.prepareStatement(
+                "SELECT 1 FROM bank_terminals WHERE terminal_id = ?")) {
+            statement.setString(1, terminalId);
+            try (ResultSet resultSet = statement.executeQuery()) {
+                return !resultSet.next();
+            }
+        } catch (SQLException ex) {
+            logger.log(Level.WARNING, "Failed to look up Bank terminal " + terminalId + ".", ex);
+            return false;
+        }
+    }
+
+    // Asked on every right-click on a block, so blocks that were never bound must not reach the database.
+    private boolean mayBeClickLocation(String worldName, int x, int y, int z) {
+        if (clickLocations == null) {
+            Set<ClickLocation> loaded = new HashSet<>();
+            try (Statement statement = connection.createStatement();
+                 ResultSet resultSet = statement.executeQuery("""
+                         SELECT click_world, click_x, click_y, click_z FROM bank_terminal_items
+                         WHERE click_world IS NOT NULL
+                         """)) {
+                while (resultSet.next()) {
+                    loaded.add(new ClickLocation(resultSet.getString("click_world"), resultSet.getInt("click_x"),
+                            resultSet.getInt("click_y"), resultSet.getInt("click_z")));
+                }
+            } catch (SQLException ex) {
+                logger.log(Level.WARNING, "Failed to load Bank terminal click locations.", ex);
+                return true;
+            }
+            clickLocations = loaded;
+        }
+        return clickLocations.contains(new ClickLocation(worldName, x, y, z));
+    }
+
+    private record ClickLocation(String world, int x, int y, int z) {
+    }
+
     public BankTerminalItem getTerminalItemAt(String worldName, int x, int y, int z) {
-        if (connection == null || worldName == null || worldName.isBlank()) {
+        if (connection == null || worldName == null || worldName.isBlank()
+                || !mayBeClickLocation(worldName, x, y, z)) {
             return null;
         }
         String sql = """
@@ -729,6 +777,7 @@ public final class BankDatabaseService {
                 update.setString(5, itemId);
                 int changed = update.executeUpdate();
                 connection.commit();
+                clickLocations = null;
                 return changed > 0;
             }
         } catch (SQLException ex) {

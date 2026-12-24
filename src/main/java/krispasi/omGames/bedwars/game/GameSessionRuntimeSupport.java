@@ -1757,7 +1757,12 @@ abstract class GameSessionRuntimeSupport extends GameSessionEffectSupport {
         if (sessionSpectator) {
             lockedCommandSpectators.remove(playerId);
         }
-        disconnectedParticipants.remove(playerId);
+        if (state == GameState.STARTING && participant) {
+            // Without this the team would stay "alive" for the whole match if they never return.
+            disconnectedParticipants.add(playerId);
+        } else {
+            disconnectedParticipants.remove(playerId);
+        }
         restoreSidebar(playerId);
     }
 

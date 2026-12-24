@@ -1,8 +1,11 @@
 package krispasi.omGames.bedwars;
 
 import java.io.File;
+import java.io.IOException;
 import java.util.*;
 import java.util.concurrent.ThreadLocalRandom;
+import krispasi.omGames.bedwars.config.BedwarsConfigFile;
+import krispasi.omGames.bedwars.config.BedwarsConfigService;
 import krispasi.omGames.bedwars.skin.BedwarsSkinSelection;
 import krispasi.omGames.bedwars.config.BedwarsConfigLoader;
 import krispasi.omGames.bedwars.event.BedwarsMatchEventConfig;
@@ -23,6 +26,7 @@ import krispasi.omGames.bedwars.timecapsule.TimeCapsuleService;
 import krispasi.omGames.bedwars.shop.ShopConfig;
 import krispasi.omGames.bedwars.shop.ShopConfigLoader;
 import krispasi.omGames.shared.SKIN_TYPE;
+import krispasi.omGames.storage.YamlFiles;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
@@ -82,6 +86,7 @@ public class BedwarsManager {
     private static final double LOBBY_MENU_VILLAGER_MATCH_RADIUS_SQUARED = 4.0;
     private final JavaPlugin plugin;
     private final NamespacedKey lobbyMenuVillagerKey;
+    private final BedwarsConfigService configService;
     private final QuickBuyService quickBuyService;
     private final BedwarsStatsService statsService;
     private final TimeCapsuleService timeCapsuleService;
@@ -110,6 +115,7 @@ public class BedwarsManager {
     public BedwarsManager(JavaPlugin plugin) {
         this.plugin = plugin;
         this.lobbyMenuVillagerKey = new NamespacedKey(plugin, LOBBY_MENU_VILLAGER_TAG);
+        this.configService = new BedwarsConfigService(plugin);
         this.quickBuyService = new QuickBuyService(plugin);
         this.statsService = new BedwarsStatsService(plugin);
         this.timeCapsuleService = new TimeCapsuleService(plugin);
@@ -148,22 +154,34 @@ public class BedwarsManager {
         plugin.getLogger().info("Loaded " + arenas.size() + " BedWars arenas.");
     }
 
+    /**
+     * Loads the bundled shop and item settings together with the changes made in {@code /bw config}.
+     */
+    public void loadConfigService() {
+        configService.load(getBedwarsDataFolder());
+    }
+
+    public BedwarsConfigService getConfigService() {
+        return configService;
+    }
+
+    public void reloadItemConfigs() {
+        loadCustomItems();
+        loadShopConfig();
+    }
+
     public void loadShopConfig() {
-        File configFile = getBedwarsConfigFile("shop.yml");
-        ShopConfig baseConfig = new ShopConfigLoader(configFile, plugin.getLogger()).load();
-        File rotatingFile = getBedwarsConfigFile("rotating-items.yml");
-        if (rotatingFile.exists()) {
-            ShopConfig rotatingConfig = new ShopConfigLoader(rotatingFile, plugin.getLogger()).load();
-            shopConfig = ShopConfig.merge(baseConfig, rotatingConfig);
-        } else {
-            shopConfig = baseConfig;
-        }
+        ShopConfig baseConfig = new ShopConfigLoader(
+                configService.get(BedwarsConfigFile.SHOP), plugin.getLogger()).load();
+        ShopConfig rotatingConfig = new ShopConfigLoader(
+                configService.get(BedwarsConfigFile.ROTATING), plugin.getLogger()).load();
+        shopConfig = ShopConfig.merge(baseConfig, rotatingConfig);
         plugin.getLogger().info("Loaded BedWars shop config.");
     }
 
     public void loadCustomItems() {
-        File configFile = getBedwarsConfigFile("custom-items.yml");
-        CustomItemConfigLoader loader = new CustomItemConfigLoader(configFile, plugin.getLogger());
+        CustomItemConfigLoader loader = new CustomItemConfigLoader(
+                configService.get(BedwarsConfigFile.CUSTOM_ITEMS), plugin.getLogger());
         customItemConfig = loader.load();
         plugin.getLogger().info("Loaded BedWars custom items.");
     }
@@ -190,7 +208,7 @@ public class BedwarsManager {
         if (!file.exists()) {
             return;
         }
-        YamlConfiguration config = YamlConfiguration.loadConfiguration(file);
+        YamlConfiguration config = YamlFiles.loadOrBackup(file, plugin.getLogger());
         ConfigurationSection root = config.getConfigurationSection("skins");
         if (root == null) {
             return;
@@ -497,8 +515,15 @@ public class BedwarsManager {
         if (nearest == null) {
             return false;
         }
+        boolean configuredVillager = isAtConfiguredLobbyMenuVillagerLocation(nearest,
+                parseLobbyMenuVillagerLocation(lobbyMenuVillagerSerializedLocation));
         if (lobbyMenuVillagerId != null && lobbyMenuVillagerId.equals(nearest.getUniqueId())) {
             lobbyMenuVillagerId = null;
+            configuredVillager = true;
+        }
+        if (configuredVillager) {
+            // Otherwise it would be spawned again on the next restart.
+            clearLobbyMenuVillagerLocation();
         }
         nearest.remove();
         return true;
@@ -610,6 +635,7 @@ public class BedwarsManager {
         lobbyLeaderboard.stop();
         parkourLeaderboard.stop();
         lobbyParkour.shutdown();
+        configService.shutdown();
         quickBuyService.shutdown();
         statsService.shutdown();
         timeCapsuleService.shutdown();
@@ -1066,17 +1092,35 @@ public class BedwarsManager {
         }
     }
 
+    private void clearLobbyMenuVillagerLocation() {
+        File configFile = getBedwarsConfigFile("bedwars.yml");
+        try {
+            YamlConfiguration config = YamlFiles.loadForEdit(configFile);
+            config.set("lobby.menu-villager", null);
+            YamlFiles.save(config, configFile);
+            lobbyMenuVillagerSerializedLocation = null;
+        } catch (IOException ex) {
+            plugin.getLogger().warning("Failed to clear lobby menu villager location: " + ex.getMessage());
+        }
+    }
+
     private void saveLobbyMenuVillagerLocation(Location location) {
         if (location == null) {
             return;
         }
         File configFile = getBedwarsConfigFile("bedwars.yml");
-        YamlConfiguration config = YamlConfiguration.loadConfiguration(configFile);
+        YamlConfiguration config;
+        try {
+            config = YamlFiles.loadForEdit(configFile);
+        } catch (IOException ex) {
+            plugin.getLogger().warning("Lobby menu villager location was not saved: " + ex.getMessage());
+            return;
+        }
         String serialized = String.format(Locale.ROOT, "%.3f %.3f %.3f %.2f",
                 location.getX(), location.getY(), location.getZ(), location.getYaw());
         config.set("lobby.menu-villager", serialized);
         try {
-            config.save(configFile);
+            YamlFiles.save(config, configFile);
             lobbyMenuVillagerSerializedLocation = serialized;
         } catch (Exception ex) {
             plugin.getLogger().warning("Failed to save lobby menu villager location: " + ex.getMessage());
@@ -1279,7 +1323,7 @@ public class BedwarsManager {
             }
         }
         try {
-            config.save(file);
+            YamlFiles.save(config, file);
         } catch (Exception ex) {
             plugin.getLogger().warning("Failed to save BedWars skins.yml: " + ex.getMessage());
         }

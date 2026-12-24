@@ -44,6 +44,7 @@ public final class FortunaMapDisplay {
     private final FortunaManager manager;
     private List<Integer> mapIds = DEFAULT_MAP_IDS;
     private BufferedImage cachedImage;
+    private int version;
 
     public FortunaMapDisplay(FortunaManager manager) {
         this.manager = manager;
@@ -83,12 +84,18 @@ public final class FortunaMapDisplay {
 
     public void invalidate() {
         cachedImage = null;
+        version++;
         sendMaps();
     }
 
     public void cleanBoard() {
         cachedImage = renderCleanArtwork();
+        version++;
         sendMaps();
+    }
+
+    int version() {
+        return version;
     }
 
     BufferedImage getTile(int column, int row) {

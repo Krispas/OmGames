@@ -14,6 +14,7 @@ import krispasi.omGames.bedwars.BedwarsManager;
 import krispasi.omGames.bedwars.game.GameSession;
 import krispasi.omGames.bedwars.model.BlockPoint;
 import krispasi.omGames.bedwars.stats.BedwarsStatsService;
+import krispasi.omGames.storage.YamlFiles;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.Bukkit;
@@ -553,7 +554,13 @@ public class BedwarsLobbyParkour {
 
     private boolean saveConfig() {
         File configFile = bedwarsManager.getBedwarsConfigFile("bedwars.yml");
-        YamlConfiguration config = YamlConfiguration.loadConfiguration(configFile);
+        YamlConfiguration config;
+        try {
+            config = YamlFiles.loadForEdit(configFile);
+        } catch (IOException ex) {
+            bedwarsManager.getPlugin().getLogger().warning("Lobby parkour was not saved: " + ex.getMessage());
+            return false;
+        }
         ConfigurationSection section = config.getConfigurationSection(CONFIG_ROOT);
         if (section == null) {
             section = config.createSection(CONFIG_ROOT);
@@ -575,7 +582,7 @@ public class BedwarsLobbyParkour {
             checkpoints.set(String.valueOf(entry.getKey()), formatPoint(entry.getValue()));
         }
         try {
-            config.save(configFile);
+            YamlFiles.save(config, configFile);
             return true;
         } catch (IOException ex) {
             bedwarsManager.getPlugin().getLogger().warning("Failed to save bedwars.yml: " + ex.getMessage());

@@ -13,13 +13,16 @@ import java.util.Random;
 import java.util.Set;
 import java.util.Optional;
 import java.util.UUID;
+import krispasi.omGames.storage.YamlFiles;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.Bukkit;
 import org.bukkit.ChatColor;
+import org.bukkit.ChunkSnapshot;
 import org.bukkit.GameMode;
 import org.bukkit.Location;
 import org.bukkit.Material;
+import org.bukkit.NamespacedKey;
 import org.bukkit.Particle;
 import org.bukkit.Sound;
 import org.bukkit.World;
@@ -76,6 +79,8 @@ public final class HallsSession {
     private static final double DROP_SETTLE_VELOCITY_SQUARED = 0.0016;
     private static final String STARTER_ITEM_ID = "vagabonds_club";
     private static final long LEFT_BEHIND_MODIFIER_DELAY_TICKS = 100L;
+    private static final long RESTORE_NANOS_PER_TICK = 10_000_000L;
+    private static final String IN_SESSION_KEY = "hoc_in_session";
     private static final String HEALTH_TOTEM_MODIFIER_PREFIX = "hoc_health_totem_";
     private static final String SPEED_TOTEM_MODIFIER_PREFIX = "hoc_speed_totem_";
     private static final long SCULK_MAUL_SPLASH_COOLDOWN_MILLIS = 350L;
@@ -110,12 +115,20 @@ public final class HallsSession {
     private final String difficultyId;
     private final double difficultyMultiplier;
     private final HallsSaveData initialSave;
-    private final List<BlockSnapshot> snapshots = new ArrayList<>();
+    // First original block of every changed position, by packed coordinates. AIR written over AIR is skipped.
+    private final Map<Long, BlockData> originalBlocks = new HashMap<>();
+    // Equal block data is shared, since most of a floor is a handful of materials.
+    private final Map<BlockData, BlockData> sharedBlockData = new HashMap<>();
+    private BukkitTask restoreTask;
+    private long[] restoreQueue;
+    private int restoreIndex;
+    // Participants who are offline right now, as they were when they left.
+    private final Map<UUID, OfflineParticipant> offlineParticipants = new HashMap<>();
     private final Map<UUID, BreakableProp> breakableProps = new HashMap<>();
     private final Set<UUID> vegetationDisplays = new HashSet<>();
     private final Map<UUID, PhysicsDrop> physicsDrops = new HashMap<>();
     private Set<HallsExplorationGenerator.Cell> activeLiquidCells = Set.of();
-    private Set<HallsExplorationGenerator.Cell> activeVentGateCells = Set.of();
+    private volatile Set<HallsExplorationGenerator.Cell> activeVentGateCells = Set.of();
     private final Map<String, Long> utilityCooldowns = new HashMap<>();
     private final Map<String, Long> sculkMaulSplashCooldowns = new HashMap<>();
     private final Set<UUID> weaponChaining = new HashSet<>();
@@ -168,18 +181,18 @@ public final class HallsSession {
     private int lastCampFloor;
     private HallsCampCheckpoint lastCampCheckpoint;
     private ItemStack[] elevatorChestContents = new ItemStack[27];
-    private int activeClearRadius = CLEAR_RADIUS;
-    private String activeLevelTypeId = "howling_corridors";
-    private int activeTargetRooms;
-    private int activeGeneratedRooms;
+    private volatile int activeClearRadius = CLEAR_RADIUS;
+    private volatile String activeLevelTypeId = "howling_corridors";
+    private volatile int activeTargetRooms;
+    private volatile int activeGeneratedRooms;
     private boolean transitioning;
     private boolean running;
     private boolean elevatorChestSnapshotLocked;
     private boolean completingScenario;
     private Location startRoomSpawn;
     private long floorStartedAtMillis;
-    private HallsFloorModifiers activeFloorModifiers = HallsFloorModifiers.none();
-    private Set<HallsExplorationGenerator.Cell> activeFloorMapCells = Set.of();
+    private volatile HallsFloorModifiers activeFloorModifiers = HallsFloorModifiers.none();
+    private volatile Set<HallsExplorationGenerator.Cell> activeFloorMapCells = Set.of();
     private int compassTrailCountdown;
     private ResearchCrate researchCrate;
     private boolean researchCrateDepositedThisFloor;
@@ -836,12 +849,27 @@ public final class HallsSession {
         if (player == null || !running || !participants.contains(player.getUniqueId())) {
             return;
         }
+        OfflineParticipant offline = offlineParticipants.remove(player.getUniqueId());
+        boolean floorChanged = offline != null
+                && (transitioning || offline.floorStartedAtMillis() != floorStartedAtMillis);
         setPlayerElevatorRespawn(player);
-        applyInventoryLimit(player);
+        if (offline != null) {
+            restoreSavedPlayer(player, offline.state());
+        } else {
+            applyInventoryLimit(player);
+        }
+        reapplyActiveTotemBuffs(player);
+        if (floorChanged) {
+            // The floor they left is gone, and ghosts are revived on a new floor.
+            clearGhostState(player);
+            teleportSessionPlayer(player, elevatorSpawnLocation());
+        }
         if (ghostPlayers.contains(player.getUniqueId())) {
             applyGhostState(player);
         }
-        reapplyActiveTotemBuffs(player);
+        if (offline != null) {
+            restoreSavedHealth(player, offline.state());
+        }
     }
 
     public void handlePlayerQuit(Player player) {
@@ -849,7 +877,10 @@ public final class HallsSession {
             return;
         }
         removeCarriedResearchCrate(player.getUniqueId());
-        clearTotemBuffs(player);
+        offlineParticipants.put(player.getUniqueId(), new OfflineParticipant(
+                capturePlayerState(player.getUniqueId(), player), floorStartedAtMillis));
+        // Only the modifiers go; the levels stay, so the totems still work after a reconnect.
+        clearTotemAttributeModifiers(player);
         player.setInvisible(false);
         player.setFlying(false);
         player.setAllowFlight(false);
@@ -858,8 +889,67 @@ public final class HallsSession {
         player.setGameMode(GameMode.ADVENTURE);
         player.setFoodLevel(20);
         player.setSaturation(20.0f);
-        healPlayerToFull(player);
         sidebar.restore(player.getUniqueId());
+    }
+
+    /**
+     * Ends the attempt when everyone who is still online is a ghost and nobody came back to revive them.
+     */
+    void endRunIfOnlyGhostsRemain() {
+        if (!running || transitioning || completingScenario) {
+            return;
+        }
+        boolean anyoneOnline = participants.stream().anyMatch(id -> Bukkit.getPlayer(id) != null);
+        if (anyoneOnline && allParticipantsGhosts()) {
+            scheduleGameOver();
+        }
+    }
+
+    /**
+     * Cleans up a player whose session ended while they were offline or when the server went down.
+     */
+    static void cleanUpEndedSession(JavaPlugin plugin, Player player, boolean inHallsWorld, Location lobbySpawn) {
+        NamespacedKey marker = new NamespacedKey(plugin, IN_SESSION_KEY);
+        if (!player.getPersistentDataContainer().has(marker, PersistentDataType.BYTE)) {
+            return;
+        }
+        player.getPersistentDataContainer().remove(marker);
+        removeSessionModifiers(plugin, player.getAttribute(Attribute.MAX_HEALTH));
+        removeSessionModifiers(plugin, player.getAttribute(Attribute.MOVEMENT_SPEED));
+        player.removePotionEffect(PotionEffectType.INVISIBILITY);
+        player.removePotionEffect(PotionEffectType.GLOWING);
+        player.setInvisible(false);
+        if (!inHallsWorld) {
+            // Already playing elsewhere; that inventory is not ours to touch.
+            return;
+        }
+        player.getInventory().clear();
+        if (lobbySpawn != null) {
+            player.teleport(lobbySpawn);
+            player.setFallDistance(0.0f);
+        }
+    }
+
+    private static void removeSessionModifiers(JavaPlugin plugin, AttributeInstance attribute) {
+        if (attribute == null) {
+            return;
+        }
+        String namespace = new NamespacedKey(plugin, IN_SESSION_KEY).getNamespace();
+        for (AttributeModifier modifier : List.copyOf(attribute.getModifiers())) {
+            NamespacedKey key = modifier.getKey();
+            if (key.getNamespace().equals(namespace)
+                    && (key.getKey().startsWith("hoc_health_totem") || key.getKey().startsWith("hoc_speed_totem"))) {
+                attribute.removeModifier(modifier);
+            }
+        }
+    }
+
+    private record OfflineParticipant(HallsSaveData.PlayerState state, long floorStartedAtMillis) {
+    }
+
+    private void replaceOfflineState(UUID playerId, HallsSaveData.PlayerState state) {
+        // Floor time 0 never matches, so the player is brought to the elevator when they return.
+        offlineParticipants.put(playerId, new OfflineParticipant(state, 0L));
     }
 
     public void pushOutOfSessionProps(Player player) {
@@ -1618,6 +1708,8 @@ public final class HallsSession {
             player.setSaturation(20.0f);
             setPlayerElevatorRespawn(player);
             player.getInventory().clear();
+            player.getPersistentDataContainer().set(new NamespacedKey(plugin, IN_SESSION_KEY),
+                    PersistentDataType.BYTE, (byte) 1);
             applyInventoryLimit(player);
             if (initialSave == null) {
                 giveStarterItem(player);
@@ -1643,12 +1735,16 @@ public final class HallsSession {
     }
 
     public void stop(Location fallback) {
-        if (!running && snapshots.isEmpty()) {
+        if (!running && originalBlocks.isEmpty()) {
             return;
         }
         cancelFloorBuildTask();
         for (UUID playerId : participants) {
             Player player = Bukkit.getPlayer(playerId);
+            if (player != null && fallback != null) {
+                // Without a fallback the player stays in the removed floor and is moved out on the next join.
+                player.getPersistentDataContainer().remove(new NamespacedKey(plugin, IN_SESSION_KEY));
+            }
             if (player != null && fallback != null && player.getWorld().equals(world)) {
                 restoreInventoryLimit(player);
                 player.getInventory().clear();
@@ -1680,13 +1776,14 @@ public final class HallsSession {
                 }
             }
         }
-        restoreBlocks();
         removeSessionEntities();
         removeElevatorWaypoint();
         stopHudTask();
         sidebar.clear();
         cancelGameOverTask();
         running = false;
+        // Last, because the cleanup above can still change blocks.
+        restoreBlocks();
     }
 
     private void buildStartArea() throws IOException {
@@ -1775,7 +1872,7 @@ public final class HallsSession {
         captureElevatorChestContents();
         removeSessionEntities();
         activeClearRadius = clearRadiusFor(floorDefinition(floor));
-        ExplorationBuild build = planExplorationBuild(floor);
+        ExplorationBuild build = planExplorationBuild(floor, scannedFloorModifiers.remove(floor));
         clearBuildVolume();
         buildElevator();
         currentFloor = floor;
@@ -2259,12 +2356,13 @@ public final class HallsSession {
         return leftBehind;
     }
 
-    private ExplorationBuild planExplorationBuild(int floor) {
+    // Usually runs off the main thread, so it must not touch the session's collections.
+    private ExplorationBuild planExplorationBuild(int floor, HallsFloorModifiers scannedModifiers) {
         long started = System.nanoTime();
         HallsScenario.FloorDefinition rawFloorDefinition = adjustedDifficulty(floorDefinition(floor));
         HallsLevelType levelType = levelTypeFor(rawFloorDefinition);
         Random random = floorRandom();
-        activeFloorModifiers = scannedFloorModifiers.remove(floor);
+        activeFloorModifiers = scannedModifiers;
         if (activeFloorModifiers == null) {
             activeFloorModifiers = selectFloorModifiers(rawFloorDefinition, levelType, random, false);
         }
@@ -3680,13 +3778,25 @@ public final class HallsSession {
     }
 
     void clearBuildVolumeColumns(int minX, int maxX, int radius) {
-        for (int x = minX; x <= maxX; x++) {
-            for (int y = origin.y() - 16; y <= origin.y() + CLEAR_HEIGHT; y++) {
-                for (int z = origin.z() - radius; z <= origin.z() + radius; z++) {
-                    if (isProtectedElevatorTransferCell(x, z)) {
-                        continue;
+        // Almost all of the volume is air already. Chunk snapshots make skipping it far cheaper than world lookups.
+        int minZ = origin.z() - radius;
+        int maxZ = origin.z() + radius;
+        int minY = Math.max(world.getMinHeight(), origin.y() - 16);
+        int maxY = Math.min(world.getMaxHeight() - 1, origin.y() + CLEAR_HEIGHT);
+        for (int chunkX = minX >> 4; chunkX <= maxX >> 4; chunkX++) {
+            for (int chunkZ = minZ >> 4; chunkZ <= maxZ >> 4; chunkZ++) {
+                ChunkSnapshot chunk = world.getChunkAt(chunkX, chunkZ).getChunkSnapshot(false, false, false);
+                for (int x = Math.max(minX, chunkX << 4); x <= Math.min(maxX, (chunkX << 4) + 15); x++) {
+                    for (int z = Math.max(minZ, chunkZ << 4); z <= Math.min(maxZ, (chunkZ << 4) + 15); z++) {
+                        if (isProtectedElevatorTransferCell(x, z)) {
+                            continue;
+                        }
+                        for (int y = minY; y <= maxY; y++) {
+                            if (chunk.getBlockType(x & 15, y, z & 15) != Material.AIR) {
+                                setBlock(x, y, z, Material.AIR);
+                            }
+                        }
                     }
-                    setBlock(x, y, z, Material.AIR);
                 }
             }
         }
@@ -4701,15 +4811,54 @@ public final class HallsSession {
     }
 
     private void restoreBlocks() {
-        for (int i = snapshots.size() - 1; i >= 0; i--) {
-            BlockSnapshot snapshot = snapshots.get(i);
-            Block block = world.getBlockAt(snapshot.x(), snapshot.y(), snapshot.z());
-            if (block.getState(false) instanceof Container container) {
-                container.getInventory().clear();
-            }
-            block.setBlockData(snapshot.blockData(), false);
+        restoreQueue = originalBlocks.keySet().stream().mapToLong(Long::longValue).sorted().toArray();
+        restoreIndex = 0;
+        if (!plugin.isEnabled()) {
+            // The server is stopping, so there are no more ticks to spread the work over.
+            finishRestore();
+            return;
         }
-        snapshots.clear();
+        restoreTask = Bukkit.getScheduler().runTaskTimer(plugin, () -> {
+            long deadline = System.nanoTime() + RESTORE_NANOS_PER_TICK;
+            while (restoreIndex < restoreQueue.length && System.nanoTime() < deadline) {
+                restoreBlock(restoreQueue[restoreIndex++]);
+            }
+            if (restoreIndex >= restoreQueue.length) {
+                finishRestore();
+            }
+        }, 1L, 1L);
+    }
+
+    /**
+     * True while the floor of a stopped session is still being removed. Its slot must not be reused yet.
+     */
+    boolean isRestoring() {
+        return restoreQueue != null;
+    }
+
+    void finishRestore() {
+        if (restoreTask != null) {
+            restoreTask.cancel();
+            restoreTask = null;
+        }
+        while (restoreQueue != null && restoreIndex < restoreQueue.length) {
+            restoreBlock(restoreQueue[restoreIndex++]);
+        }
+        restoreQueue = null;
+        originalBlocks.clear();
+        sharedBlockData.clear();
+    }
+
+    private void restoreBlock(long key) {
+        Block block = world.getBlockAt((int) (key >> 38), (int) (key << 52 >> 52), (int) (key << 26 >> 38));
+        if (block.getState(false) instanceof Container container) {
+            container.getInventory().clear();
+        }
+        block.setBlockData(originalBlocks.get(key), false);
+    }
+
+    private static long packBlockPosition(int x, int y, int z) {
+        return ((long) x & 0x3FFFFFFL) << 38 | ((long) z & 0x3FFFFFFL) << 12 | (long) y & 0xFFFL;
     }
 
     private void captureElevatorChestContents() {
@@ -6231,6 +6380,14 @@ public final class HallsSession {
                 giveStarterItem(player);
                 teleportSessionPlayer(player, spawn);
                 player.sendTitle("Run Lost", "Back to floor 1.", 0, 45, 15);
+            } else if (offlineParticipants.containsKey(playerId)) {
+                // The run restarted without them, so their old gear is gone as well.
+                ItemStack[] hotbar = new ItemStack[9];
+                HallsItemType starter = itemTypes.get(STARTER_ITEM_ID);
+                hotbar[0] = starter == null ? null : HallsItemFactory.create(plugin, starter, 1);
+                replaceOfflineState(playerId, new HallsSaveData.PlayerState(
+                        offlineParticipants.get(playerId).state().name(), false, -1.0, 0.0, 0, 0,
+                        hotbar, new ItemStack[4], null));
             }
         }
         save("game-over-restart");
@@ -6281,6 +6438,11 @@ public final class HallsSession {
                 applyInventoryLimit(player);
                 teleportSessionPlayer(player, spawn);
                 player.sendTitle("Life Lost", remainingLives + " lives remain.", 0, 55, 15);
+            } else if (offlineParticipants.containsKey(playerId)) {
+                HallsSaveData.PlayerState state = checkpoint == null ? null : checkpoint.players().get(playerId);
+                replaceOfflineState(playerId, state != null ? state : new HallsSaveData.PlayerState(
+                        offlineParticipants.get(playerId).state().name(), false, -1.0, 0.0, 0, 0,
+                        new ItemStack[9], new ItemStack[4], null));
             }
         }
         save("life-camp-restart");
@@ -6395,7 +6557,7 @@ public final class HallsSession {
             if (lastCampCheckpoint != null) {
                 lastCampCheckpoint.save(yaml);
             }
-            yaml.save(saveFile());
+            YamlFiles.save(yaml, saveFile());
         } catch (IOException | RuntimeException ex) {
             plugin.getLogger().warning("Failed to save Halls session " + id + ": " + ex.getMessage());
         }
@@ -6500,6 +6662,15 @@ public final class HallsSession {
     }
 
     private HallsSaveData.PlayerState capturePlayerState(UUID playerId, Player player) {
+        OfflineParticipant offline = player == null ? offlineParticipants.get(playerId) : null;
+        if (offline != null) {
+            HallsSaveData.PlayerState last = offline.state();
+            return new HallsSaveData.PlayerState(last.name(), ghostPlayers.contains(playerId), last.health(),
+                    sculkRuntime.sculkPercent(playerId),
+                    aggregateTotemLevel(healthTotemLevels, playerId),
+                    aggregateTotemLevel(speedTotemLevels, playerId),
+                    cloneArray(last.hotbar(), 9), cloneArray(last.armor(), 4), cloneOrNull(last.offhand()));
+        }
         String name = player == null ? playerId.toString().substring(0, 8) : player.getName();
         ItemStack[] hotbar = new ItemStack[9];
         ItemStack[] armor = new ItemStack[4];
@@ -6528,24 +6699,20 @@ public final class HallsSession {
     private void savePlayers(YamlConfiguration yaml) {
         for (UUID playerId : participants) {
             Player player = Bukkit.getPlayer(playerId);
+            HallsSaveData.PlayerState state = capturePlayerState(playerId, player);
             String path = "players." + playerId;
             yaml.set(path + ".ghost", ghostPlayers.contains(playerId));
-            yaml.set(path + ".health", player == null ? -1.0 : Math.max(0.0, player.getHealth()));
+            yaml.set(path + ".health", state.health());
             yaml.set(path + ".sculk", sculkRuntime.sculkPercent(playerId));
             yaml.set(path + ".health-totem-level", aggregateTotemLevel(healthTotemLevels, playerId));
             yaml.set(path + ".speed-totem-level", aggregateTotemLevel(speedTotemLevels, playerId));
-            if (player == null) {
+            if (player == null && !offlineParticipants.containsKey(playerId)) {
                 continue;
             }
-            yaml.set(path + ".name", player.getName());
-            PlayerInventory inventory = player.getInventory();
-            List<ItemStack> hotbar = new ArrayList<>();
-            for (int slot = 0; slot <= 8; slot++) {
-                hotbar.add(cloneOrNull(inventory.getItem(slot)));
-            }
-            yaml.set(path + ".hotbar", hotbar);
-            yaml.set(path + ".armor", java.util.Arrays.asList(inventory.getArmorContents()));
-            yaml.set(path + ".offhand", cloneOrNull(inventory.getItemInOffHand()));
+            yaml.set(path + ".name", state.name());
+            yaml.set(path + ".hotbar", java.util.Arrays.asList(state.hotbar()));
+            yaml.set(path + ".armor", java.util.Arrays.asList(state.armor()));
+            yaml.set(path + ".offhand", state.offhand());
         }
     }
 
@@ -7302,7 +7469,15 @@ public final class HallsSession {
 
     private void setBlock(int x, int y, int z, Material material, BlockFace facing, boolean lightRedstoneLamp) {
         Block block = world.getBlockAt(x, y, z);
-        snapshots.add(new BlockSnapshot(x, y, z, block.getBlockData().clone()));
+        if (material == Material.AIR && block.getType() == Material.AIR) {
+            return;
+        }
+        long key = packBlockPosition(x, y, z);
+        if (!originalBlocks.containsKey(key)) {
+            BlockData original = block.getBlockData();
+            BlockData shared = sharedBlockData.putIfAbsent(original, original);
+            originalBlocks.put(key, shared == null ? original : shared);
+        }
         if (block.getState(false) instanceof Container container) {
             container.getInventory().clear();
         }
@@ -7359,9 +7534,10 @@ public final class HallsSession {
         planningFloor = floor;
         floorPlanningStarted = true;
         pendingFloorBuild = null;
+        HallsFloorModifiers scannedModifiers = scannedFloorModifiers.remove(floor);
         Bukkit.getScheduler().runTaskAsynchronously(plugin, () -> {
             try {
-                ExplorationBuild planned = planExplorationBuild(floor);
+                ExplorationBuild planned = planExplorationBuild(floor, scannedModifiers);
                 Bukkit.getScheduler().runTask(plugin, () -> {
                     if (running && floorPlanningStarted && planningFloor == floor) {
                         pendingFloorBuild = planned;
@@ -7479,9 +7655,6 @@ public final class HallsSession {
         private boolean contains(int x, int z) {
             return x >= minX && x <= maxX && z >= minZ && z <= maxZ;
         }
-    }
-
-    private record BlockSnapshot(int x, int y, int z, BlockData blockData) {
     }
 
     record ExplorationBuild(int floor,

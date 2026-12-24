@@ -38,7 +38,7 @@ public class BedwarsKarmaService {
             VALUES (?, ?)
             ON CONFLICT(player_uuid)
             DO UPDATE SET
-              karma = excluded.karma
+              karma = MAX(0, MIN(2147483647, karma + ?))
             """;
 
     private final File databaseFile;
@@ -73,7 +73,10 @@ public class BedwarsKarmaService {
         if (cached != null) {
             return cached;
         }
-        int loaded = loadKarma(playerId);
+        Integer loaded = loadKarma(playerId);
+        if (loaded == null) {
+            return 0;
+        }
         cache.put(playerId, loaded);
         return loaded;
     }
@@ -100,15 +103,17 @@ public class BedwarsKarmaService {
         }
         int before = getPermanentKarma(playerId);
         int after = clampToNonNegativeInt((long) before + delta);
-        cache.put(playerId, after);
-        saveKarma(playerId, after);
+        if (cache.containsKey(playerId)) {
+            cache.put(playerId, after);
+        }
+        applyKarmaDelta(playerId, delta);
         return new KarmaChange(before, after);
     }
 
-    private int loadKarma(UUID playerId) {
+    private Integer loadKarma(UUID playerId) {
         if (connection == null) {
             logger.warning("Karma database is not available.");
-            return 0;
+            return null;
         }
         try (PreparedStatement statement = connection.prepareStatement(SELECT_SQL)) {
             statement.setString(1, playerId.toString());
@@ -119,18 +124,21 @@ public class BedwarsKarmaService {
             }
         } catch (SQLException ex) {
             logger.log(Level.WARNING, "Failed to load karma for " + playerId, ex);
+            return null;
         }
         return 0;
     }
 
-    private void saveKarma(UUID playerId, int karma) {
+    // Adds to the stored value instead of replacing it, so a failed read can never reset a player.
+    private void applyKarmaDelta(UUID playerId, int delta) {
         if (connection == null) {
             logger.warning("Karma database is not available.");
             return;
         }
         try (PreparedStatement statement = connection.prepareStatement(UPSERT_SQL)) {
             statement.setString(1, playerId.toString());
-            statement.setInt(2, Math.max(0, karma));
+            statement.setInt(2, Math.max(0, delta));
+            statement.setInt(3, delta);
             statement.executeUpdate();
         } catch (SQLException ex) {
             logger.log(Level.WARNING, "Failed to save karma for " + playerId, ex);

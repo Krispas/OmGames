@@ -96,6 +96,8 @@ public class BedwarsStatsService {
     private final Logger logger;
     private Connection connection;
     private final Map<UUID, BedwarsPlayerStats> cache = new HashMap<>();
+    // Changes made while a player's row could not be read. Saving over an unread row would erase it.
+    private final Map<UUID, List<Consumer<BedwarsPlayerStats>>> pendingUpdates = new HashMap<>();
 
     public BedwarsStatsService(JavaPlugin plugin) {
         this.databaseFile = OmGamesDatabaseFiles.getMainDatabaseFile(plugin.getDataFolder());
@@ -113,6 +115,13 @@ public class BedwarsStatsService {
     }
 
     public void shutdown() {
+        for (UUID playerId : List.copyOf(pendingUpdates.keySet())) {
+            if (getOrLoadStats(playerId) == null) {
+                logger.warning("Could not save " + pendingUpdates.get(playerId).size()
+                        + " BedWars stat changes for " + playerId + ". The stored stats were left as they were.");
+            }
+        }
+        pendingUpdates.clear();
         closeConnection();
         cache.clear();
     }
@@ -121,7 +130,8 @@ public class BedwarsStatsService {
         if (playerId == null) {
             return new BedwarsPlayerStats();
         }
-        return getOrLoadStats(playerId).copy();
+        BedwarsPlayerStats stats = getOrLoadStats(playerId);
+        return stats == null ? new BedwarsPlayerStats() : stats.copy();
     }
 
     public List<String> getModifiableStatKeys() {
@@ -213,6 +223,9 @@ public class BedwarsStatsService {
         }
         long normalizedAmount = operation == StatOperation.SET ? amount : safeAbs(amount);
         List<StatChange> changes = new ArrayList<>();
+        if (getOrLoadStats(playerId) == null) {
+            return List.of();
+        }
         updateStats(playerId, stats -> {
             for (MutableStat target : targets) {
                 long before = readStat(stats, target);
@@ -228,24 +241,39 @@ public class BedwarsStatsService {
             return;
         }
         BedwarsPlayerStats stats = getOrLoadStats(playerId);
+        if (stats == null) {
+            pendingUpdates.computeIfAbsent(playerId, ignored -> new ArrayList<>()).add(updater);
+            return;
+        }
         updater.accept(stats);
         saveStats(playerId, stats);
     }
 
+    /**
+     * Returns the player's stats, or {@code null} when they could not be read.
+     */
     private BedwarsPlayerStats getOrLoadStats(UUID playerId) {
         BedwarsPlayerStats cached = cache.get(playerId);
         if (cached != null) {
             return cached;
         }
         BedwarsPlayerStats stats = loadStats(playerId);
+        if (stats == null) {
+            return null;
+        }
         cache.put(playerId, stats);
+        List<Consumer<BedwarsPlayerStats>> pending = pendingUpdates.remove(playerId);
+        if (pending != null) {
+            pending.forEach(update -> update.accept(stats));
+            saveStats(playerId, stats);
+        }
         return stats;
     }
 
     private BedwarsPlayerStats loadStats(UUID playerId) {
         if (connection == null) {
             logger.warning("Stats database is not available.");
-            return new BedwarsPlayerStats();
+            return null;
         }
         try (PreparedStatement statement = connection.prepareStatement(SELECT_SQL)) {
             statement.setString(1, playerId.toString());
@@ -278,6 +306,7 @@ public class BedwarsStatsService {
             }
         } catch (SQLException ex) {
             logger.log(Level.WARNING, "Failed to load stats for " + playerId, ex);
+            return null;
         }
         return new BedwarsPlayerStats();
     }

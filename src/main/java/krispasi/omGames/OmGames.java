@@ -1,7 +1,10 @@
 package krispasi.omGames;
 
+import java.util.function.Consumer;
+import java.util.logging.Level;
 import krispasi.omGames.bedwars.BedwarsManager;
 import krispasi.omGames.bedwars.command.BedwarsCommand;
+import krispasi.omGames.bedwars.config.BedwarsConfigEditor;
 import krispasi.omGames.bedwars.listener.BedwarsListener;
 import krispasi.omGames.bedwars.setup.BedwarsSetupManager;
 import krispasi.omGames.bank.BankCommand;
@@ -23,7 +26,10 @@ import krispasi.omGames.random.RandomCommand;
 import krispasi.omGames.random.RandomGifManager;
 import krispasi.omGames.random.RandomListener;
 import krispasi.omGames.storage.OmGamesDatabaseBackupService;
+import org.bukkit.command.CommandExecutor;
 import org.bukkit.command.PluginCommand;
+import org.bukkit.command.TabCompleter;
+import org.bukkit.event.Listener;
 import org.bukkit.plugin.java.JavaPlugin;
 
 /**
@@ -36,18 +42,6 @@ import org.bukkit.plugin.java.JavaPlugin;
  * @see krispasi.omGames.bedwars.listener.BedwarsListener
  */
 public final class OmGames extends JavaPlugin {
-    private static final String[] BEDWARS_CONFIG_FILES = {
-            "bedwars.yml",
-            "shop.yml",
-            "rotating-items.yml",
-            "custom-items.yml"
-    };
-    private static final String[] BEDWARS_VERSION_REFRESH_FILES = {
-            "shop.yml",
-            "rotating-items.yml",
-            "custom-items.yml"
-    };
-    private static final String BEDWARS_VERSION_MARKER_FILE = ".config-sync-version";
     private static OmGames instance;
     private BedwarsManager bedwarsManager;
     private BedwarsSetupManager setupManager;
@@ -66,78 +60,69 @@ public final class OmGames extends JavaPlugin {
         databaseBackupService = new OmGamesDatabaseBackupService(this);
         databaseBackupService.start();
 
-        synchronizeBedwarsConfigs();
+        ensureBedwarsConfig("bedwars.yml");
 
-        bedwarsManager = new BedwarsManager(this);
-        bedwarsManager.loadArenas();
-        bedwarsManager.loadCustomItems();
-        bedwarsManager.loadShopConfig();
-        bedwarsManager.loadRotationHistory();
-        bedwarsManager.loadQuickBuy();
-        bedwarsManager.loadStats();
-        bedwarsManager.loadTimeCapsules();
-        bedwarsManager.loadKarma();
-        bedwarsManager.loadSkins();
-        bedwarsManager.startLobbyLeaderboard();
-        setupManager = new BedwarsSetupManager(this, bedwarsManager);
-        eggHuntManager = new EggHuntManager(this);
-        eggHuntManager.load();
-        chessManager = new ChessManager(this);
-        chessManager.load();
-        bankManager = new BankManager(this);
-        bankManager.load();
-        OmGamesAPI.setBankManager(bankManager);
-        fortunaManager = new FortunaManager(this);
-        fortunaManager.load();
-        randomGifManager = new RandomGifManager(this);
-        randomGifManager.load();
-        hallsOfCarnageManager = new HallsOfCarnageManager(this);
-        hallsOfCarnageManager.load();
-
-        PluginCommand command = getCommand("bw");
-        if (command != null) {
-            BedwarsCommand executor = new BedwarsCommand(bedwarsManager, setupManager);
-            command.setExecutor(executor);
-            command.setTabCompleter(executor);
-        }
-        PluginCommand eggHuntCommand = getCommand("egghunt");
-        if (eggHuntCommand != null) {
-            EggHuntCommand executor = new EggHuntCommand(eggHuntManager);
-            eggHuntCommand.setExecutor(executor);
-            eggHuntCommand.setTabCompleter(executor);
-        }
-        PluginCommand chessCommand = getCommand("chess");
-        if (chessCommand != null) {
-            ChessCommand executor = new ChessCommand(chessManager);
-            chessCommand.setExecutor(executor);
-            chessCommand.setTabCompleter(executor);
-        }
-        PluginCommand bankCommand = getCommand("bank");
-        if (bankCommand != null) {
-            BankCommand executor = new BankCommand(bankManager, new FortunaCommand(fortunaManager));
-            bankCommand.setExecutor(executor);
-            bankCommand.setTabCompleter(executor);
-        }
-        PluginCommand omGamesCommand = getCommand("omgames");
-        if (omGamesCommand != null) {
-            RandomCommand executor = new RandomCommand(randomGifManager);
-            omGamesCommand.setExecutor(executor);
-            omGamesCommand.setTabCompleter(executor);
-        }
-        PluginCommand hallsCommand = getCommand("hoc");
-        if (hallsCommand != null) {
-            HallsOfCarnageCommand executor = new HallsOfCarnageCommand(hallsOfCarnageManager);
-            hallsCommand.setExecutor(executor);
-            hallsCommand.setTabCompleter(executor);
-        }
-
-        getServer().getPluginManager().registerEvents(new BedwarsListener(bedwarsManager), this);
-        getServer().getPluginManager().registerEvents(new EggHuntListener(eggHuntManager), this);
-        getServer().getPluginManager().registerEvents(new ChessListener(chessManager, this), this);
-        getServer().getPluginManager().registerEvents(new BankListener(bankManager, this), this);
-        getServer().getPluginManager().registerEvents(new FortunaListener(fortunaManager, this), this);
-        getServer().getPluginManager().registerEvents(new RandomListener(randomGifManager, this), this);
-        getServer().getPluginManager().registerEvents(new HallsOfCarnageListener(hallsOfCarnageManager), this);
+        // Each module is started on its own, so one broken minigame does not take the others down.
+        startModule("BedWars", () -> {
+            BedwarsManager manager = new BedwarsManager(this);
+            manager.loadConfigService();
+            manager.loadArenas();
+            manager.loadCustomItems();
+            manager.loadShopConfig();
+            manager.loadRotationHistory();
+            manager.loadQuickBuy();
+            manager.loadStats();
+            manager.loadTimeCapsules();
+            manager.loadKarma();
+            manager.loadSkins();
+            manager.startLobbyLeaderboard();
+            bedwarsManager = manager;
+            setupManager = new BedwarsSetupManager(this, manager);
+            BedwarsConfigEditor configEditor = new BedwarsConfigEditor(manager);
+            registerCommand("bw", new BedwarsCommand(manager, setupManager, configEditor));
+            registerListener(configEditor);
+            registerListener(new BedwarsListener(manager));
+        });
+        startModule("EggHunt", () -> {
+            EggHuntManager manager = new EggHuntManager(this);
+            manager.load();
+            eggHuntManager = manager;
+            registerCommand("egghunt", new EggHuntCommand(manager));
+            registerListener(new EggHuntListener(manager));
+        });
+        startModule("Chess", () -> {
+            ChessManager manager = new ChessManager(this);
+            manager.load();
+            chessManager = manager;
+            registerCommand("chess", new ChessCommand(manager));
+            registerListener(new ChessListener(manager, this));
+        });
+        startModule("Bank", () -> {
+            BankManager manager = new BankManager(this);
+            manager.load();
+            FortunaManager fortuna = new FortunaManager(this);
+            fortuna.load();
+            bankManager = manager;
+            fortunaManager = fortuna;
+            OmGamesAPI.setBankManager(manager);
+            registerCommand("bank", new BankCommand(manager, new FortunaCommand(fortuna)));
+            registerListener(new BankListener(manager, this));
+            registerListener(new FortunaListener(fortuna, this));
+        });
+        startModule("Random", () -> {
+            RandomGifManager manager = new RandomGifManager(this);
+            manager.load();
+            randomGifManager = manager;
+            registerCommand("omgames", new RandomCommand(manager));
+            registerListener(new RandomListener(manager, this));
+        });
+        startModule("Halls of Carnage", () -> {
+            HallsOfCarnageManager manager = new HallsOfCarnageManager(this);
+            manager.load();
+            hallsOfCarnageManager = manager;
+            registerCommand("hoc", new HallsOfCarnageCommand(manager));
+            registerListener(new HallsOfCarnageListener(manager));
+        });
 /*      setupBedwars();
         setupBedwars1();
         setupBedwars2();
@@ -147,31 +132,49 @@ public final class OmGames extends JavaPlugin {
 
     @Override
     public void onDisable() {
-        if (eggHuntManager != null) {
-            eggHuntManager.shutdown();
+        // A failing module must not stop the ones after it from saving.
+        stopModule("EggHunt", eggHuntManager, EggHuntManager::shutdown);
+        stopModule("Chess", chessManager, ChessManager::shutdown);
+        stopModule("Fortuna", fortunaManager, FortunaManager::shutdown);
+        stopModule("Bank", bankManager, manager -> {
+            OmGamesAPI.clearBankManager(manager);
+            manager.shutdown();
+        });
+        stopModule("Random", randomGifManager, RandomGifManager::shutdown);
+        stopModule("Halls of Carnage", hallsOfCarnageManager, HallsOfCarnageManager::shutdown);
+        stopModule("BedWars", bedwarsManager, BedwarsManager::shutdown);
+        stopModule("Database backup", databaseBackupService, OmGamesDatabaseBackupService::shutdown);
+    }
+
+    private void startModule(String name, Runnable start) {
+        try {
+            start.run();
+        } catch (RuntimeException | LinkageError ex) {
+            getLogger().log(Level.SEVERE, name + " failed to start and is disabled until the next restart.", ex);
         }
-        if (chessManager != null) {
-            chessManager.shutdown();
+    }
+
+    private <T> void stopModule(String name, T module, Consumer<T> stop) {
+        if (module == null) {
+            return;
         }
-        if (fortunaManager != null) {
-            fortunaManager.shutdown();
+        try {
+            stop.accept(module);
+        } catch (RuntimeException | LinkageError ex) {
+            getLogger().log(Level.SEVERE, name + " failed to shut down cleanly.", ex);
         }
-        if (bankManager != null) {
-            OmGamesAPI.clearBankManager(bankManager);
-            bankManager.shutdown();
+    }
+
+    private <T extends CommandExecutor & TabCompleter> void registerCommand(String name, T executor) {
+        PluginCommand command = getCommand(name);
+        if (command != null) {
+            command.setExecutor(executor);
+            command.setTabCompleter(executor);
         }
-        if (randomGifManager != null) {
-            randomGifManager.shutdown();
-        }
-        if (hallsOfCarnageManager != null) {
-            hallsOfCarnageManager.shutdown();
-        }
-        if (bedwarsManager != null) {
-            bedwarsManager.shutdown();
-        }
-        if (databaseBackupService != null) {
-            databaseBackupService.shutdown();
-        }
+    }
+
+    private void registerListener(Listener listener) {
+        getServer().getPluginManager().registerEvents(listener, this);
     }
 
     private void ensureBedwarsConfig(String name) {
@@ -191,66 +194,6 @@ public final class OmGames extends JavaPlugin {
             java.nio.file.Files.copy(input, target.toPath(), java.nio.file.StandardCopyOption.REPLACE_EXISTING);
         } catch (java.io.IOException ex) {
             getLogger().warning("Failed to save Bedwars config " + name + ": " + ex.getMessage());
-        }
-    }
-
-    private void synchronizeBedwarsConfigs() {
-        for (String configName : BEDWARS_CONFIG_FILES) {
-            ensureBedwarsConfig(configName);
-        }
-        String pluginVersion = getDescription().getVersion();
-        String storedVersion = readBedwarsConfigSyncVersion();
-        if (pluginVersion.equalsIgnoreCase(storedVersion)) {
-            return;
-        }
-        getLogger().info("Detected plugin version change for BedWars config sync (" + storedVersion + " -> "
-                + pluginVersion + "). Refreshing shop/rotating/custom item defaults.");
-        for (String configName : BEDWARS_VERSION_REFRESH_FILES) {
-            copyBedwarsConfig(configName);
-        }
-        writeBedwarsConfigSyncVersion(pluginVersion);
-    }
-
-    private void copyBedwarsConfig(String name) {
-        java.io.File dataFolder = getDataFolder();
-        java.io.File bedwarsFolder = new java.io.File(dataFolder, "Bedwars");
-        if (!bedwarsFolder.exists()) {
-            bedwarsFolder.mkdirs();
-        }
-        java.io.File target = new java.io.File(bedwarsFolder, name);
-        try (java.io.InputStream input = getResource(name)) {
-            if (input == null) {
-                return;
-            }
-            java.nio.file.Files.copy(input, target.toPath(), java.nio.file.StandardCopyOption.REPLACE_EXISTING);
-        } catch (java.io.IOException ex) {
-            getLogger().warning("Failed to refresh Bedwars config " + name + ": " + ex.getMessage());
-        }
-    }
-
-    private String readBedwarsConfigSyncVersion() {
-        java.io.File markerFile = new java.io.File(new java.io.File(getDataFolder(), "Bedwars"), BEDWARS_VERSION_MARKER_FILE);
-        if (!markerFile.exists()) {
-            return null;
-        }
-        try {
-            return java.nio.file.Files.readString(markerFile.toPath()).trim();
-        } catch (java.io.IOException ex) {
-            getLogger().warning("Failed to read Bedwars config sync marker: " + ex.getMessage());
-            return null;
-        }
-    }
-
-    private void writeBedwarsConfigSyncVersion(String version) {
-        java.io.File bedwarsFolder = new java.io.File(getDataFolder(), "Bedwars");
-        if (!bedwarsFolder.exists()) {
-            bedwarsFolder.mkdirs();
-        }
-        java.io.File markerFile = new java.io.File(bedwarsFolder, BEDWARS_VERSION_MARKER_FILE);
-        try {
-            java.nio.file.Files.writeString(markerFile.toPath(), version == null ? "" : version);
-        } catch (java.io.IOException ex) {
-            getLogger().warning("Failed to write Bedwars config sync marker: " + ex.getMessage());
         }
     }
 

@@ -83,9 +83,23 @@ public final class BankTerminalPlacementService {
         if (terminalId == null) {
             return false;
         }
+        if (manager.isTerminalDeleted(terminalId)) {
+            // Left behind in a chunk that was not loaded when the terminal was deleted.
+            entity.getNearbyEntities(1.0, 1.5, 1.0).stream()
+                    .filter(nearby -> terminalId.equals(terminalId(nearby)))
+                    .forEach(Entity::remove);
+            entity.remove();
+            player.sendMessage(Component.text("This terminal no longer exists and was removed.", NamedTextColor.YELLOW));
+            return true;
+        }
         String placementId = placementId(entity);
         manager.openTerminalForPlayer(player, terminalId, placementId);
         return true;
+    }
+
+    public boolean isPlacedNear(String terminalId, Block block, double radius) {
+        return block.getWorld().getNearbyEntities(block.getLocation().add(0.5, 0.5, 0.5), radius, radius, radius,
+                entity -> terminalId.equals(terminalId(entity))).stream().findAny().isPresent();
     }
 
     public BankManager.Result deconstruct(Player player, String terminalId, String placementId) {

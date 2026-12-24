@@ -60,6 +60,8 @@ final class HallsSessionMonsterRuntime {
     private final Consumer<String> debugSink;
     private final NamespacedKey monsterTypeKey;
     private final Set<UUID> spawnedMonsters = new HashSet<>();
+    // Tells the monsters of parallel sessions apart.
+    private final String sessionTag = "omgames_hoc_session_" + UUID.randomUUID();
     private final Map<UUID, Long> concealedParticipants = new java.util.HashMap<>();
     private List<HallsExplorationGenerator.Cell> spawnCells = List.of();
     private List<HallsMonsterType> commonPool = List.of();
@@ -234,6 +236,7 @@ final class HallsSessionMonsterRuntime {
             mob.setRemoveWhenFarAway(false);
         }
         living.addScoreboardTag("omgames_hoc_monster");
+        living.addScoreboardTag(sessionTag);
         if (typeId != null) {
             living.getPersistentDataContainer().set(monsterTypeKey, PersistentDataType.STRING, typeId);
         }
@@ -327,6 +330,7 @@ final class HallsSessionMonsterRuntime {
                 display.setBillboard(Display.Billboard.FIXED);
                 display.setPersistent(false);
                 display.addScoreboardTag("omgames_hoc_monster");
+                display.addScoreboardTag(sessionTag);
                 display.setTransformation(new Transformation(
                         new Vector3f(-0.3f, 0.0f, -0.3f),
                         new Quaternionf(),
@@ -487,6 +491,7 @@ final class HallsSessionMonsterRuntime {
             hoglin.setImmuneToZombification(true);
         }
         living.addScoreboardTag("omgames_hoc_monster");
+        living.addScoreboardTag(sessionTag);
         living.getPersistentDataContainer().set(monsterTypeKey, PersistentDataType.STRING, type.id());
         double health = Math.max(1.0, type.health() * monsterHealthMultiplier);
         AttributeInstance maxHealth = living.getAttribute(Attribute.MAX_HEALTH);
@@ -534,6 +539,7 @@ final class HallsSessionMonsterRuntime {
         slime.setPersistent(true);
         slime.setRemoveWhenFarAway(false);
         slime.addScoreboardTag("omgames_hoc_monster");
+        slime.addScoreboardTag(sessionTag);
         EntityEquipment equipment = slime.getEquipment();
         if (equipment != null) {
             equipment.clear();
@@ -561,7 +567,7 @@ final class HallsSessionMonsterRuntime {
 
     boolean isSessionMonster(Entity entity) {
         return entity != null && (spawnedMonsters.contains(entity.getUniqueId())
-                || entity.getScoreboardTags().contains("omgames_hoc_monster"));
+                || entity.getScoreboardTags().contains(sessionTag));
     }
 
     private void pruneDeadMonsters() {

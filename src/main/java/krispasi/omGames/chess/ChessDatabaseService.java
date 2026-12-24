@@ -109,6 +109,7 @@ public final class ChessDatabaseService {
               check_bonus_millis INTEGER NOT NULL DEFAULT 0,
               move_bonus_millis INTEGER NOT NULL DEFAULT 0,
               turn_started_millis INTEGER NOT NULL DEFAULT 0,
+              paused INTEGER NOT NULL DEFAULT 0,
               en_passant_square TEXT,
               en_passant_pawn_id TEXT,
               white_king_moved INTEGER NOT NULL,
@@ -161,7 +162,8 @@ public final class ChessDatabaseService {
             long blackTimerMillis,
             long checkBonusMillis,
             long moveBonusMillis,
-            long turnStartedMillis
+            long turnStartedMillis,
+            boolean paused
     ) {
     }
 
@@ -201,6 +203,7 @@ public final class ChessDatabaseService {
             ensureActiveMatchColumn("check_bonus_millis", "INTEGER NOT NULL DEFAULT 0");
             ensureActiveMatchColumn("move_bonus_millis", "INTEGER NOT NULL DEFAULT 0");
             ensureActiveMatchColumn("turn_started_millis", "INTEGER NOT NULL DEFAULT 0");
+            ensureActiveMatchColumn("paused", "INTEGER NOT NULL DEFAULT 0");
         } catch (SQLException ex) {
             logger.log(Level.SEVERE, "Failed to load Chess database tables.", ex);
         }
@@ -340,8 +343,9 @@ public final class ChessDatabaseService {
                   black_kingside_rook_moved,
                   black_queenside_rook_moved,
                   pieces,
-                  pending_promotion
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                  pending_promotion,
+                  paused
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 """;
         try (PreparedStatement statement = connection.prepareStatement(sql)) {
             ChessMatchRuntime.BoardContext board = state.board();
@@ -380,15 +384,11 @@ public final class ChessDatabaseService {
             statement.setInt(33, state.blackQueensideRookMoved() ? 1 : 0);
             statement.setString(34, serializePieces(state.pieces()));
             statement.setString(35, state.pendingPromotion());
+            statement.setInt(36, state.paused() ? 1 : 0);
             statement.executeUpdate();
         } catch (SQLException ex) {
             logger.log(Level.WARNING, "Failed to save active Chess match state.", ex);
         }
-    }
-
-    public ActiveMatchState loadActiveMatchState() {
-        List<ActiveMatchState> states = loadActiveMatchStates();
-        return states.isEmpty() ? null : states.getLast();
     }
 
     public List<ActiveMatchState> loadActiveMatchStates() {
@@ -446,7 +446,8 @@ public final class ChessDatabaseService {
                         resultSet.getLong("black_timer_millis"),
                         resultSet.getLong("check_bonus_millis"),
                         resultSet.getLong("move_bonus_millis"),
-                        resultSet.getLong("turn_started_millis")
+                        resultSet.getLong("turn_started_millis"),
+                        resultSet.getInt("paused") != 0
                 ));
             }
         } catch (SQLException | IllegalArgumentException ex) {

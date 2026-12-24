@@ -150,7 +150,12 @@ abstract class GameSessionMatchFlowSupport extends GameSessionRuntimeSupport {
         for (Map.Entry<UUID, TeamColor> entry : assignments.entrySet()) {
             Player player = Bukkit.getPlayer(entry.getKey());
             TeamColor team = entry.getValue();
-            if (player == null || team == null) {
+            if (player == null) {
+                // Counts as disconnected, so the team can still be eliminated without them.
+                disconnectedParticipants.add(entry.getKey());
+                continue;
+            }
+            if (team == null) {
                 continue;
             }
             Location spawn = arena.getSpawn(team);
@@ -221,6 +226,17 @@ abstract class GameSessionMatchFlowSupport extends GameSessionRuntimeSupport {
         cleanupWorld();
         resetState();
         state = GameState.IDLE;
+    }
+
+    /**
+     * True when dying now would eliminate the player instead of starting a respawn.
+     */
+    public boolean isFinalDeath(UUID playerId) {
+        if (playerId == null || !isRunning() || !isParticipant(playerId)) {
+            return false;
+        }
+        TeamColor team = getTeam(playerId);
+        return team != null && getBedState(team) != BedState.ALIVE && !respawnGracePlayers.contains(playerId);
     }
 
     public boolean handlePlayerDeath(Player player) {
@@ -1303,8 +1319,8 @@ abstract class GameSessionMatchFlowSupport extends GameSessionRuntimeSupport {
             player.setFlying(false);
             player.getInventory().clear();
             clearUpgradeEffects(player);
-            setAttributeToValue(player, DEFAULT_PLAYER_MOVEMENT_SPEED, "MOVEMENT_SPEED", "GENERIC_MOVEMENT_SPEED");
-            setAttributeToValue(player, DEFAULT_PLAYER_STEP_HEIGHT, "STEP_HEIGHT", "GENERIC_STEP_HEIGHT");
+            setAttributeToValue(player, DEFAULT_PLAYER_MOVEMENT_SPEED, "MOVEMENT_SPEED");
+            setAttributeToValue(player, DEFAULT_PLAYER_STEP_HEIGHT, "STEP_HEIGHT");
             giveStarterKit(player, team);
             applyPermanentItemsWithShield(player, team);
             grantRespawnProtection(player);
@@ -1316,9 +1332,9 @@ abstract class GameSessionMatchFlowSupport extends GameSessionRuntimeSupport {
                     () -> {
                         applyPermanentItemsWithShield(player, team);
                         setAttributeToValue(player, DEFAULT_PLAYER_MOVEMENT_SPEED,
-                                "MOVEMENT_SPEED", "GENERIC_MOVEMENT_SPEED");
+                                "MOVEMENT_SPEED");
                         setAttributeToValue(player, DEFAULT_PLAYER_STEP_HEIGHT,
-                                "STEP_HEIGHT", "GENERIC_STEP_HEIGHT");
+                                "STEP_HEIGHT");
                     },
                     1L);
             if (beaconRevive) {
@@ -1593,6 +1609,8 @@ abstract class GameSessionMatchFlowSupport extends GameSessionRuntimeSupport {
         for (BlockPoint point : placedBlocks) {
             world.getBlockAt(point.x(), point.y(), point.z()).setType(Material.AIR, false);
         }
+        originalBlocks.forEach((point, original) ->
+                world.getBlockAt(point.x(), point.y(), point.z()).setBlockData(original, false));
         restoreBeds();
         Location lobby = bedwarsManager.getLobbyLocation();
         Set<UUID> relocatedPlayers = new HashSet<>();
@@ -1979,6 +1997,7 @@ abstract class GameSessionMatchFlowSupport extends GameSessionRuntimeSupport {
         eliminatedTeams.clear();
         eliminationOrder.clear();
         placedBlocks.clear();
+        originalBlocks.clear();
         placedBlockItems.clear();
         moonBigAsteroidCrateLoot.clear();
         temporaryMapLobbyIslandBlocks.clear();

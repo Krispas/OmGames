@@ -117,7 +117,8 @@ public final class ChessListener implements Listener {
 
     @EventHandler
     public void onInventoryDrag(InventoryDragEvent event) {
-        if (event.getView().getTopInventory().getHolder() instanceof ChessGuiController.ChessGuiHolder) {
+        if (event.getView().getTopInventory().getHolder() instanceof ChessGuiController.ChessGuiHolder
+                || chessManager.isPromotionInventory(event.getView().getTopInventory())) {
             event.setCancelled(true);
         }
     }

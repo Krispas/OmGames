@@ -39,7 +39,7 @@ monsters:
   common:
     - piglin
     - blaze
-    - magma_cube
+    - magma_cube_large
     - hoglin_slow
   special:
     - piglin_brute

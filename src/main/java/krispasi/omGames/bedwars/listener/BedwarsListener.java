@@ -71,6 +71,8 @@ import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.block.BlockBreakEvent;
 import org.bukkit.event.block.BlockExplodeEvent;
+import org.bukkit.event.block.BlockFormEvent;
+import org.bukkit.event.block.BlockFromToEvent;
 import org.bukkit.event.block.BlockIgniteEvent;
 import org.bukkit.event.block.BlockMultiPlaceEvent;
 import org.bukkit.event.block.BlockPlaceEvent;
@@ -78,7 +80,10 @@ import org.bukkit.event.entity.EntityDamageByEntityEvent;
 import org.bukkit.event.entity.EntityDamageEvent;
 import org.bukkit.event.entity.EntityChangeBlockEvent;
 import org.bukkit.event.entity.EntityDeathEvent;
+import org.bukkit.event.entity.EntityEvent;
 import org.bukkit.event.entity.EntityShootBowEvent;
+import org.bukkit.event.player.PlayerBucketEmptyEvent;
+import org.bukkit.event.player.PlayerBucketFillEvent;
 import org.bukkit.event.player.PlayerItemDamageEvent;
 import org.bukkit.event.player.PlayerItemConsumeEvent;
 import org.bukkit.event.entity.EntityExplodeEvent;
@@ -998,13 +1003,10 @@ public class BedwarsListener extends BedwarsListenerRuntimeSupport implements Li
     public void onEntityExplode(EntityExplodeEvent event) {
         safeHandle("onEntityExplode", () -> {
             GameSession session = bedwarsManager.getActiveSession();
-            if (session == null || !session.isRunning()) {
+            if (session == null || !session.isRunning() || !session.isInArenaWorld(event.getEntity().getWorld())) {
                 if (bedwarsManager.isBedwarsWorld(event.getEntity().getWorld().getName())) {
                     event.blockList().clear();
                 }
-                return;
-            }
-            if (!session.isInArenaWorld(event.getEntity().getWorld())) {
                 return;
             }
             if (event.getEntity() instanceof EnderCrystal crystal) {
@@ -1143,13 +1145,10 @@ public class BedwarsListener extends BedwarsListenerRuntimeSupport implements Li
     public void onBlockExplode(BlockExplodeEvent event) {
         safeHandle("onBlockExplode", () -> {
             GameSession session = bedwarsManager.getActiveSession();
-            if (session == null || !session.isRunning()) {
+            if (session == null || !session.isRunning() || !session.isInArenaWorld(event.getBlock().getWorld())) {
                 if (bedwarsManager.isBedwarsWorld(event.getBlock().getWorld().getName())) {
                     event.blockList().clear();
                 }
-                return;
-            }
-            if (!session.isInArenaWorld(event.getBlock().getWorld())) {
                 return;
             }
             filterExplosionBlocks(session, event.blockList(), false);
@@ -1164,7 +1163,7 @@ public class BedwarsListener extends BedwarsListenerRuntimeSupport implements Li
             Location to = event.getTo();
             bedwarsManager.getLobbyParkour().handleMove(player, from, to);
             GameSession session = bedwarsManager.getActiveSession();
-            if (isOutsideRunningBedwarsGame(player, session)) {
+            if (event.hasChangedBlock() && isOutsideRunningBedwarsGame(player, session)) {
                 applyOutsideGameBedwarsBuffs(player);
             }
             if (session != null) {
@@ -1208,14 +1207,10 @@ public class BedwarsListener extends BedwarsListenerRuntimeSupport implements Li
         safeHandle("onBlockPlace", () -> {
             Player player = event.getPlayer();
             GameSession session = bedwarsManager.getActiveSession();
-            if (session == null) {
-                if (!canEditProtectedBedwarsWorld(player, null)
-                        && bedwarsManager.isBedwarsWorld(player.getWorld().getName())) {
+            if (session == null || !session.isInArenaWorld(player.getWorld())) {
+                if (isBuildingBlocked(player)) {
                     event.setCancelled(true);
                 }
-                return;
-            }
-            if (!session.isInArenaWorld(player.getWorld())) {
                 return;
             }
             if (session.isEditor(player.getUniqueId())) {
@@ -1271,7 +1266,94 @@ public class BedwarsListener extends BedwarsListenerRuntimeSupport implements Li
                 }
                 return;
             }
+            session.rememberOriginalBlock(event.getBlockReplacedState());
             session.recordPlacedBlock(point, event.getItemInHand());
+        });
+    }
+
+    @EventHandler(ignoreCancelled = true)
+    public void onPlayerBucketEmpty(PlayerBucketEmptyEvent event) {
+        safeHandle("onPlayerBucketEmpty", () -> {
+            Player player = event.getPlayer();
+            GameSession session = bedwarsManager.getActiveSession();
+            if (session == null || !session.isInArenaWorld(player.getWorld())) {
+                if (isBuildingBlocked(player)) {
+                    event.setCancelled(true);
+                }
+                return;
+            }
+            if (session.isEditor(player.getUniqueId())) {
+                return;
+            }
+            if (!session.isParticipant(player.getUniqueId())) {
+                if (session.isActive()) {
+                    event.setCancelled(true);
+                }
+                return;
+            }
+            if (!session.isRunning()) {
+                event.setCancelled(true);
+                return;
+            }
+            Block block = event.getBlock();
+            BlockPoint point = new BlockPoint(block.getX(), block.getY(), block.getZ());
+            if (!session.isInsideMap(point) || session.isPlacementBlocked(point)) {
+                event.setCancelled(true);
+                player.sendMessage(Component.text("You cannot place blocks here.", NamedTextColor.RED));
+                return;
+            }
+            session.rememberOriginalBlock(block.getState());
+        });
+    }
+
+    @EventHandler(ignoreCancelled = true)
+    public void onPlayerBucketFill(PlayerBucketFillEvent event) {
+        safeHandle("onPlayerBucketFill", () -> {
+            Player player = event.getPlayer();
+            GameSession session = bedwarsManager.getActiveSession();
+            if (session == null || !session.isInArenaWorld(player.getWorld())) {
+                if (isBuildingBlocked(player)) {
+                    event.setCancelled(true);
+                }
+                return;
+            }
+            if (session.isEditor(player.getUniqueId()) || !session.isActive()) {
+                return;
+            }
+            Block block = event.getBlock();
+            // Water that belongs to the map stays; only fluid from this match can be picked up.
+            if (!session.isRunning()
+                    || !session.isParticipant(player.getUniqueId())
+                    || !session.isChangedBlock(new BlockPoint(block.getX(), block.getY(), block.getZ()))) {
+                event.setCancelled(true);
+            }
+        });
+    }
+
+    @EventHandler(ignoreCancelled = true)
+    public void onFluidFlow(BlockFromToEvent event) {
+        safeHandle("onFluidFlow", () -> {
+            GameSession session = bedwarsManager.getActiveSession();
+            if (session == null || !session.isRunning() || !session.isInArenaWorld(event.getBlock().getWorld())) {
+                return;
+            }
+            Block target = event.getToBlock();
+            if (!session.isInsideMap(new BlockPoint(target.getX(), target.getY(), target.getZ()))) {
+                event.setCancelled(true);
+                return;
+            }
+            session.rememberOriginalBlock(target.getState());
+        });
+    }
+
+    @EventHandler(ignoreCancelled = true)
+    public void onBlockForm(BlockFormEvent event) {
+        safeHandle("onBlockForm", () -> {
+            GameSession session = bedwarsManager.getActiveSession();
+            if (session == null || !session.isRunning() || !session.isInArenaWorld(event.getBlock().getWorld())) {
+                return;
+            }
+            session.rememberOriginalBlock(event.getBlock().getState());
         });
     }
 
@@ -1280,14 +1362,10 @@ public class BedwarsListener extends BedwarsListenerRuntimeSupport implements Li
         safeHandle("onBlockMultiPlace", () -> {
             Player player = event.getPlayer();
             GameSession session = bedwarsManager.getActiveSession();
-            if (session == null) {
-                if (!canEditProtectedBedwarsWorld(player, null)
-                        && bedwarsManager.isBedwarsWorld(player.getWorld().getName())) {
+            if (session == null || !session.isInArenaWorld(player.getWorld())) {
+                if (isBuildingBlocked(player)) {
                     event.setCancelled(true);
                 }
-                return;
-            }
-            if (!session.isInArenaWorld(player.getWorld())) {
                 return;
             }
             if (session.isEditor(player.getUniqueId())) {
@@ -1327,6 +1405,7 @@ public class BedwarsListener extends BedwarsListenerRuntimeSupport implements Li
             }
             for (org.bukkit.block.BlockState state : event.getReplacedBlockStates()) {
                 Block block = state.getBlock();
+                session.rememberOriginalBlock(state);
                 session.recordPlacedBlock(new BlockPoint(block.getX(), block.getY(), block.getZ()), placedItem);
             }
         });
@@ -1337,14 +1416,10 @@ public class BedwarsListener extends BedwarsListenerRuntimeSupport implements Li
         safeHandle("onBlockBreak", () -> {
             Player player = event.getPlayer();
             GameSession session = bedwarsManager.getActiveSession();
-            if (session == null) {
-                if (!canEditProtectedBedwarsWorld(player, null)
-                        && bedwarsManager.isBedwarsWorld(player.getWorld().getName())) {
+            if (session == null || !session.isInArenaWorld(player.getWorld())) {
+                if (isBuildingBlocked(player)) {
                     event.setCancelled(true);
                 }
-                return;
-            }
-            if (!session.isInArenaWorld(player.getWorld())) {
                 return;
             }
             if (session.isEditor(player.getUniqueId())) {
@@ -1412,7 +1487,7 @@ public class BedwarsListener extends BedwarsListenerRuntimeSupport implements Li
                 event.setCancelled(true);
                 return;
             }
-            if (session == null) {
+            if (session == null || !session.isInArenaWorld(event.getEntity().getWorld())) {
                 if (event.getEntity() instanceof Player victim
                         && bedwarsManager.isBedwarsWorld(victim.getWorld().getName())) {
                     event.setCancelled(true);
@@ -1420,9 +1495,6 @@ public class BedwarsListener extends BedwarsListenerRuntimeSupport implements Li
                 return;
             }
             if (!(event.getEntity() instanceof Player victim)) {
-                if (!session.isInArenaWorld(event.getEntity().getWorld())) {
-                    return;
-                }
                 if (session.isWardenFamilyEntity(event.getEntity())) {
                     return;
                 }
@@ -1444,9 +1516,6 @@ public class BedwarsListener extends BedwarsListenerRuntimeSupport implements Li
                         event.setCancelled(true);
                     }
                 }
-                return;
-            }
-            if (!session.isInArenaWorld(victim.getWorld())) {
                 return;
             }
             if (isSummon(event.getDamager())) {
@@ -1634,14 +1703,11 @@ public class BedwarsListener extends BedwarsListenerRuntimeSupport implements Li
                 }
                 return;
             }
-            if (session == null) {
+            if (session == null || !session.isInArenaWorld(player.getWorld())) {
                 if (bedwarsManager.isBedwarsWorld(player.getWorld().getName())
                         && event.getCause() != EntityDamageEvent.DamageCause.VOID) {
                     event.setCancelled(true);
                 }
-                return;
-            }
-            if (!session.isInArenaWorld(player.getWorld())) {
                 return;
             }
             if (event.getCause() == EntityDamageEvent.DamageCause.VOID) {
@@ -2022,6 +2088,14 @@ public class BedwarsListener extends BedwarsListenerRuntimeSupport implements Li
             if (participant) {
                 event.getDrops().removeIf(session::isActiveElytraStrikeItem);
                 tryAutoActivateSoloRespawnBeacon(player, session);
+                // An elimination can end the match and pay out party EXP, so the kill is credited first.
+                if (killerId != null && !killerId.equals(player.getUniqueId())) {
+                    session.addKill(killerId);
+                    session.handleInThisEconomyKill(killerId, player.getUniqueId(), player.getLocation());
+                    if (session.isFinalDeath(player.getUniqueId())) {
+                        session.rewardFinalKill(killerId);
+                    }
+                }
                 finalDeath = session.handlePlayerDeath(player);
                 if (!finalDeath) {
                     session.recordPendingDeathCredit(player.getUniqueId(), killerId);
@@ -2034,10 +2108,8 @@ public class BedwarsListener extends BedwarsListenerRuntimeSupport implements Li
                 }
             }
             if (killerId != null && !killerId.equals(player.getUniqueId())) {
-                session.addKill(killerId);
-                session.handleInThisEconomyKill(killerId, player.getUniqueId(), player.getLocation());
-                if (finalDeath) {
-                    session.rewardFinalKill(killerId);
+                if (!participant) {
+                    session.addKill(killerId);
                 }
                 if (statsEnabled) {
                     bedwarsManager.getStatsService().addKill(killerId);
@@ -2352,7 +2424,8 @@ public class BedwarsListener extends BedwarsListenerRuntimeSupport implements Li
     @EventHandler(ignoreCancelled = true)
     public void onPotionEffectChange(EntityPotionEffectEvent event) {
         safeHandle("onPotionEffectChange", () -> {
-            if (!(event.getEntity() instanceof Player player)) {
+            // The return type of EntityPotionEffectEvent#getEntity differs between 26.1 and 26.2.
+            if (!(((EntityEvent) event).getEntity() instanceof Player player)) {
                 return;
             }
             GameSession session = bedwarsManager.getActiveSession();

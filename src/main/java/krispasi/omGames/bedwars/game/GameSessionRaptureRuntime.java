@@ -100,7 +100,7 @@ final class GameSessionRaptureRuntime {
             player.addPotionEffect(new PotionEffect(PotionEffectType.WEAKNESS, Integer.MAX_VALUE, 0, true, false, true));
         }
         if (Math.abs(healthScaleMultiplier - 1.0) > 0.00001) {
-            session.setAttributeToDefaultMultiplier(player, healthScaleMultiplier, "MAX_HEALTH", "GENERIC_MAX_HEALTH");
+            session.setAttributeToDefaultMultiplier(player, healthScaleMultiplier, "MAX_HEALTH");
             session.clampPlayerHealthToMax(player);
         }
     }

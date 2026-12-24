@@ -15,9 +15,12 @@ import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
 import org.bukkit.Sound;
+import org.bukkit.Tag;
 import org.bukkit.block.Block;
 import org.bukkit.entity.Player;
+import org.bukkit.event.inventory.InventoryCloseEvent;
 import org.bukkit.inventory.EquipmentSlot;
+import org.bukkit.inventory.InventoryHolder;
 import org.bukkit.inventory.ItemFlag;
 import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.ItemStack;
@@ -26,6 +29,7 @@ import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.plugin.java.JavaPlugin;
 
 public final class BankManager {
+    private static final double CLICK_BLOCK_RADIUS = 32.0;
     private static final String CREDIT_CARD_ITEM_ID = "credit_card";
     private static final String CASH_REGISTER_ITEM_ID = "cash_register";
     private static final List<String> CREDIT_IDS = List.of("credit1", "credit10", "credit50", "credit100", "credit1000", "credit5000");
@@ -65,6 +69,13 @@ public final class BankManager {
     public void shutdown() {
         prompts.clear();
         pendingTerminalItemClickLocations.clear();
+        // Listeners no longer run at this point, so items inside open menus are handed back here.
+        for (Player player : List.copyOf(plugin.getServer().getOnlinePlayers())) {
+            if (player.getOpenInventory().getTopInventory().getHolder() instanceof BankInventoryMenu menu) {
+                menu.handleClose(new InventoryCloseEvent(player.getOpenInventory()));
+                player.closeInventory();
+            }
+        }
         database.shutdown();
     }
 
@@ -389,6 +400,10 @@ public final class BankManager {
         if (account == null) {
             return Result.fail("Bank account not found.");
         }
+        if (receiver != null && !OmVeinsAPI.isInitialized()) {
+            // Checked first, so no card is stored that nobody can hold.
+            return Result.fail("OmVeins credit_card item is not available.");
+        }
         String cardId = newId("card");
         BankCard card = database.createCard(account.accountId(), account.playerId(), account.displayName(), cardId, System.currentTimeMillis());
         if (card == null) {
@@ -508,6 +523,7 @@ public final class BankManager {
             return Result.fail("Terminal not found.");
         }
         if (database.deleteTerminal(terminalId)) {
+            placementService.removeTerminalEntities(List.of(terminalId));
             return Result.ok("Deleted terminal " + terminal.name() + ".");
         }
         return Result.fail("Failed to delete terminal.");
@@ -738,6 +754,12 @@ public final class BankManager {
                 player.sendMessage(Component.text("Terminal item not found for this editor.", NamedTextColor.RED));
                 return true;
             }
+            String rejection = clickBlockRejection(terminalId, clickedBlock);
+            if (rejection != null) {
+                pendingTerminalItemClickLocations.put(player.getUniqueId(), itemId);
+                player.sendMessage(Component.text(rejection, NamedTextColor.RED));
+                return true;
+            }
             boolean updated = database.updateTerminalItemClickLocation(
                     terminalItem.itemId(),
                     clickedBlock.getWorld().getName(),
@@ -754,6 +776,29 @@ public final class BankManager {
             return true;
         }
         return true;
+    }
+
+    // A click block swallows right-clicks from everyone, so owners may only use plain blocks at their own shop.
+    private String clickBlockRejection(String terminalId, Block block) {
+        if (!placementService.isPlacedNear(terminalId, block, CLICK_BLOCK_RADIUS)) {
+            return "Click blocks must be within " + (int) CLICK_BLOCK_RADIUS + " blocks of the placed terminal.";
+        }
+        Material type = block.getType();
+        if (block.getState() instanceof InventoryHolder
+                || type == Material.ENDER_CHEST
+                || type == Material.LEVER
+                || Tag.DOORS.isTagged(type)
+                || Tag.TRAPDOORS.isTagged(type)
+                || Tag.FENCE_GATES.isTagged(type)
+                || Tag.BUTTONS.isTagged(type)
+                || Tag.BEDS.isTagged(type)) {
+            return "This block has its own use. Choose a plain block.";
+        }
+        return null;
+    }
+
+    public boolean isTerminalDeleted(String terminalId) {
+        return database.isTerminalDeleted(terminalId);
     }
 
     public boolean handleTerminalItemBlockClick(Player player, Block clickedBlock) {
@@ -804,7 +849,8 @@ public final class BankManager {
         long total = 0L;
         for (BankCartLine line : lines) {
             if (line != null) {
-                total += line.lineTotal();
+                long lineTotal = line.lineTotal();
+                total = total > Long.MAX_VALUE - lineTotal ? Long.MAX_VALUE : total + lineTotal;
             }
         }
         return total;
@@ -913,7 +959,7 @@ public final class BankManager {
                 + ". Total: " + cartTotal(lines) + ".");
     }
 
-    public Result payCart(Player player, String terminalId, String cardId) {
+    public Result payCart(Player player, String terminalId, String cardId, long shownTotal) {
         Result preview = previewCardCheckout(player, terminalId, cardId);
         if (!preview.success()) {
             return preview;
@@ -925,6 +971,10 @@ public final class BankManager {
         if (terminal == null || card == null || total <= 0L) {
             return Result.fail("Checkout is no longer valid.");
         }
+        if (total != shownTotal) {
+            return Result.fail("Prices changed: the total is now " + total + ", not " + shownTotal
+                    + ". Check the cart and click Pay again.");
+        }
         if (!database.transferAndClearCart(card.accountId(), terminal.accountId(), player.getUniqueId(), terminalId, total)) {
             return Result.fail("Payment failed. Check your card balance.");
         }
@@ -933,12 +983,12 @@ public final class BankManager {
                 + ". Balance: " + accountBalance(card.accountId()) + ".");
     }
 
-    public Result payCartWithCardInput(Player player, String terminalId, ItemStack cursorItem) {
+    public Result payCartWithCardInput(Player player, String terminalId, ItemStack cursorItem, long shownTotal) {
         String cardId = firstCardId(player, cursorItem);
         if (cardId == null) {
             return Result.fail("Hold a credit card or click Pay with a card on your cursor.");
         }
-        return payCart(player, terminalId, cardId);
+        return payCart(player, terminalId, cardId, shownTotal);
     }
 
     public Result depositHeldCredits(Player player) {

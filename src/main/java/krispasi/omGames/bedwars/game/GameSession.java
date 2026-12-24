@@ -808,6 +808,21 @@ public class GameSession extends GameSessionMatchFlowSupport {
                 && point.z() >= minZ && point.z() <= maxZ;
     }
 
+    public void rememberOriginalBlock(BlockState replaced) {
+        if (replaced == null) {
+            return;
+        }
+        BlockPoint point = new BlockPoint(replaced.getX(), replaced.getY(), replaced.getZ());
+        // A block placed during this match is not part of the map.
+        if (!placedBlocks.contains(point)) {
+            originalBlocks.putIfAbsent(point, replaced.getBlockData());
+        }
+    }
+
+    public boolean isChangedBlock(BlockPoint point) {
+        return placedBlocks.contains(point) || originalBlocks.containsKey(point);
+    }
+
     public void recordPlacedBlock(BlockPoint point) {
         recordPlacedBlock(point, null);
     }
@@ -1201,12 +1216,12 @@ public class GameSession extends GameSessionMatchFlowSupport {
         }
         double speed = custom.getSpeed();
         if (speed > 0.0) {
-            applyAttribute(entity, "GENERIC_MOVEMENT_SPEED", speed);
-            applyAttribute(entity, "GENERIC_FLYING_SPEED", speed);
+            applyAttribute(entity, "MOVEMENT_SPEED", speed);
+            applyAttribute(entity, "FLYING_SPEED", speed);
         }
         double range = custom.getRange();
         if (range > 0.0) {
-            applyAttribute(entity, "GENERIC_FOLLOW_RANGE", range);
+            applyAttribute(entity, "FOLLOW_RANGE", range);
         }
     }
 

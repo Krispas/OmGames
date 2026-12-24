@@ -5,6 +5,7 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.nio.file.Files;
 import java.nio.file.StandardCopyOption;
+import java.time.DateTimeException;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
@@ -17,7 +18,9 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.logging.Level;
+import krispasi.omGames.storage.YamlFiles;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.Material;
@@ -46,7 +49,8 @@ public final class FortunaManager {
     private final JavaPlugin plugin;
     private final FortunaMapDisplay mapDisplay;
     private final List<FortunaMatch> matches = new ArrayList<>();
-    private final Map<UUID, FortunaPromptSession> prompts = new LinkedHashMap<>();
+    // Read by the async chat event.
+    private final Map<UUID, FortunaPromptSession> prompts = new ConcurrentHashMap<>();
     private int nextMatchId = 1;
     private Integer pinnedFinishedDisplayMatchId;
 
@@ -68,7 +72,7 @@ public final class FortunaManager {
         prompts.clear();
         ensureConfigFile();
 
-        YamlConfiguration config = YamlConfiguration.loadConfiguration(getConfigFile());
+        YamlConfiguration config = YamlFiles.loadOrBackup(getConfigFile(), plugin.getLogger());
         List<Integer> mapIds = config.getIntegerList("map-display.map-ids");
         if (mapIds.size() != FortunaMapDisplay.MAP_COLUMNS * FortunaMapDisplay.MAP_ROWS) {
             mapIds = FortunaMapDisplay.DEFAULT_MAP_IDS;
@@ -487,7 +491,7 @@ public final class FortunaManager {
         }
         config.set("matches", rows);
         try {
-            config.save(getConfigFile());
+            YamlFiles.save(config, getConfigFile());
         } catch (IOException ex) {
             plugin.getLogger().log(Level.WARNING, "Failed to save Fortuna config.", ex);
         }
@@ -614,7 +618,7 @@ public final class FortunaManager {
                         parsed.get(java.time.temporal.ChronoField.MINUTE_OF_HOUR)
                 );
                 return LocalDateTime.of(date, time);
-            } catch (DateTimeParseException ignored) {
+            } catch (DateTimeException ignored) {
                 // Try the next accepted player input format.
             }
         }

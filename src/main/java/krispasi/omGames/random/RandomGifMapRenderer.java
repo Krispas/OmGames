@@ -9,6 +9,7 @@ import org.bukkit.map.MapView;
 final class RandomGifMapRenderer extends MapRenderer {
     private final RandomGifManager manager;
     private final int mapId;
+    private BufferedImage renderedFrame;
 
     RandomGifMapRenderer(RandomGifManager manager, int mapId) {
         super(false);
@@ -19,8 +20,10 @@ final class RandomGifMapRenderer extends MapRenderer {
     @Override
     public void render(MapView view, MapCanvas canvas, Player player) {
         BufferedImage frame = manager.getCurrentTileFrame(mapId);
-        if (frame != null) {
+        // The canvas keeps its pixels, so an unchanged frame needs no redraw.
+        if (frame != null && frame != renderedFrame) {
             canvas.drawImage(0, 0, frame);
+            renderedFrame = frame;
         }
     }
 }

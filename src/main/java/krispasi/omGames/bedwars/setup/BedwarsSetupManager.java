@@ -16,6 +16,7 @@ import krispasi.omGames.bedwars.model.BlockPoint;
 import krispasi.omGames.bedwars.model.EventSettings;
 import krispasi.omGames.bedwars.model.ShopType;
 import krispasi.omGames.bedwars.model.TeamColor;
+import krispasi.omGames.storage.YamlFiles;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.Location;
@@ -132,7 +133,10 @@ public class BedwarsSetupManager {
     }
 
     public void createArena(Player player, String arenaId) {
-        YamlConfiguration config = loadConfig();
+        YamlConfiguration config = loadConfigForEdit(player);
+        if (config == null) {
+            return;
+        }
         ConfigurationSection arenas = config.getConfigurationSection(ARENAS_PATH);
         if (arenas == null) {
             arenas = config.createSection(ARENAS_PATH);
@@ -206,7 +210,10 @@ public class BedwarsSetupManager {
             player.sendMessage(Component.text("Unknown setup key: " + rawTarget, NamedTextColor.RED));
             return;
         }
-        YamlConfiguration config = loadConfig();
+        YamlConfiguration config = loadConfigForEdit(player);
+        if (config == null) {
+            return;
+        }
         ConfigurationSection arena = getOrCreateArena(config, arenaId, false);
         if (arena == null) {
             player.sendMessage(Component.text("Arena not found: " + arenaId, NamedTextColor.RED));
@@ -330,7 +337,7 @@ public class BedwarsSetupManager {
     private boolean saveAndReload(Player player, YamlConfiguration config) {
         File file = getConfigFile();
         try {
-            config.save(file);
+            YamlFiles.save(config, file);
         } catch (IOException ex) {
             player.sendMessage(Component.text("Failed to save bedwars.yml.", NamedTextColor.RED));
             plugin.getLogger().warning("Failed to save bedwars.yml: " + ex.getMessage());
@@ -521,9 +528,20 @@ public class BedwarsSetupManager {
         return list;
     }
 
+    // Broken YAML must not be treated as an empty config: saving it would erase every arena.
+    private YamlConfiguration loadConfigForEdit(Player player) {
+        try {
+            return YamlFiles.loadForEdit(getConfigFile());
+        } catch (IOException ex) {
+            player.sendMessage(Component.text("bedwars.yml cannot be read, so nothing was changed. Check the console.",
+                    NamedTextColor.RED));
+            plugin.getLogger().warning("Setup stopped: " + ex.getMessage());
+            return null;
+        }
+    }
+
     private YamlConfiguration loadConfig() {
-        File file = getConfigFile();
-        return YamlConfiguration.loadConfiguration(file);
+        return YamlConfiguration.loadConfiguration(getConfigFile());
     }
 
     private File getConfigFile() {

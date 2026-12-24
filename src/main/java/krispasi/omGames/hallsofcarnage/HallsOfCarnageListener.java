@@ -33,6 +33,7 @@ import org.bukkit.event.player.PlayerMoveEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.event.player.PlayerRespawnEvent;
 import org.bukkit.event.player.PlayerToggleSneakEvent;
+import org.bukkit.event.world.EntitiesLoadEvent;
 import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.PlayerInventory;
 import net.kyori.adventure.text.Component;
@@ -115,6 +116,11 @@ public final class HallsOfCarnageListener implements Listener {
             return;
         }
         manager.handlePlayerDamage(event);
+    }
+
+    @EventHandler
+    public void onEntitiesLoad(EntitiesLoadEvent event) {
+        manager.removeAbandonedMonsters(event.getEntities());
     }
 
     @EventHandler

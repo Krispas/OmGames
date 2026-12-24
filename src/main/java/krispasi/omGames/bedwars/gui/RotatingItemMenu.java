@@ -63,7 +63,7 @@ public class RotatingItemMenu implements InventoryHolder {
         if (!player.getUniqueId().equals(viewerId)) {
             return;
         }
-        if (!player.hasPermission("omgames.bw.start")) {
+        if (!player.isOp()) {
             return;
         }
         int slot = event.getRawSlot();

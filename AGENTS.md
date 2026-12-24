@@ -16,7 +16,7 @@ Primary goal: keep BedWars stable while allowing fast config-first iteration.
 - Main package: `krispasi.omGames`
 - Active game mode: BedWars
 - Java target: 25
-- API target: Paper `26.2.build.121-stable`
+- API target: Paper `26.1` and newer (compiled against the oldest supported version, `paper.version` in `pom.xml`)
 - Build tool: Maven (`mvn clean package`)
 - Plugin main class: `krispasi.omGames.OmGames`
 - Bukkit command root: `/bw`
@@ -30,7 +30,9 @@ Primary goal: keep BedWars stable while allowing fast config-first iteration.
 - Prefer extracting support/runtime/helper classes by concern while preserving ownership boundaries and cleanup invariants.
 - If defaults need to change, update the resource files in `src/main/resources/`.
 - If an existing server config needs the new defaults, the expected workflow is to delete that file and let the plugin recreate it.
-- Target Paper `26.2` only; do not keep backward-compatibility shims for older Minecraft/Paper versions.
+- Support the current Minecraft version and the one before it (now `26.2` and `26.1`), so servers can update smoothly. Drop shims for anything older.
+- Content that exists only in a newer version must be looked up by name with a fallback, not referenced directly (see `ChessBoardPalette`).
+- Read YAML files that are written back through `storage/YamlFiles`; never save over a file that failed to parse.
 - When verifying Halls of Carnage work, run Maven compile with tests skipped unless the user specifically asks for tests; the current environment is not set up for Maven test runs.
 - Preserve saved data compatibility (configs/SQLite/player data) so existing servers can be updated without data loss.
 - Prefer native Bukkit/Paper APIs; only use reflection when no public API exists and the cost is justified.
@@ -116,10 +118,6 @@ Primary goal: keep BedWars stable while allowing fast config-first iteration.
 
 1. Ensure these files exist inside `plugins/OmGames/Bedwars/`:
    - `bedwars.yml`
-   - `shop.yml`
-   - `rotating-items.yml`
-   - `custom-items.yml`
-   - `.config-sync-version` (created on demand for BedWars version-based sync tracking)
    - `rotating-history.yml` (created on demand after first normal auto-rotation roll)
 2. Construct `BedwarsManager`.
 3. Load:
@@ -138,10 +136,12 @@ Primary goal: keep BedWars stable while allowing fast config-first iteration.
 6. Register `/bw`.
 7. Register `BedwarsListener`.
 
-BedWars config sync behavior on plugin version change:
-- only `shop.yml`, `rotating-items.yml`, and `custom-items.yml` are regenerated from bundled defaults
-- `bedwars.yml` is preserved
-- sync version state is tracked in `plugins/OmGames/Bedwars/.config-sync-version`
+BedWars shop and item config (`bedwars/config/`):
+- `shop.yml`, `rotating-items.yml`, and `custom-items.yml` exist only inside the plugin jar; copies in the server folder are deleted on startup
+- OPs change values in game with `/bw config`; the changes are stored in `OmGames.db` (`bedwars_config_overrides`) and survive restarts
+- the changes are temporary on purpose: a new plugin version or different bundled defaults deletes them on startup
+- new item fields must be added to `BedwarsConfigCatalog` to be editable when an item does not set them
+- `bedwars.yml` (arenas) stays a server file and is preserved
 
 #### 2.2.2 onDisable
 
@@ -221,6 +221,7 @@ Admin subcommands:
 - `/bw game join <team|spectate> [player]`
 - `/bw game revive <team>`
 - `/bw game skipphase`
+- `/bw config`
 - `/bw reload`
 - `/bw setup new <arena>`
 - `/bw setup <arena> [key]`
@@ -229,10 +230,7 @@ Admin subcommands:
 - `/bw time_capsule view <user> [time_id]`
 - `/bw test_time_capsule view <user> [time_id]`
 
-Permissions declared in `plugin.yml`:
-- `omgames.bw.start`
-- `omgames.bw.setup`
-- `omgames.bw.reload`
+BedWars has no permission nodes: admin commands and menus are OP-only, except for temporary creators.
 
 Temporary creator notes:
 - `/bw creator add <user>` and `/bw creator remove <user>` are OP-only management commands
@@ -288,9 +286,6 @@ BedWars runtime files live in:
 
 Files:
 - `bedwars.yml`
-- `shop.yml`
-- `rotating-items.yml`
-- `custom-items.yml`
 - `rotating-history.yml`
 - `../Skins/bedwars.yml`
 - `../OmGames.db`
@@ -829,17 +824,16 @@ Do not re-introduce large BedWars god classes; use the existing support/runtime 
 
 #### 2.13.1 Rebalance a shop item
 
-1. Edit `shop.yml`.
+1. Temporary, on the server: change it in `/bw config`. Permanent: edit the bundled `shop.yml` and release an update.
 2. Confirm category entry slot exists.
-3. `/bw reload`
-4. Test the purchase path in game.
+3. Test the purchase path in game.
 
 #### 2.13.2 Add a rotating item
 
-1. Add the item to `rotating-items.yml`.
+1. Add the item to the bundled `rotating-items.yml`.
 2. Add the category entry under `shop.categories.rotating.entries`.
 3. If needed, add a linked custom item in `custom-items.yml`.
-4. `/bw reload`
+4. Build and install the plugin.
 5. Validate in the rotating shop tab.
 
 If the entry is a rotating team upgrade:
@@ -850,10 +844,9 @@ If the entry is a rotating team upgrade:
 
 #### 2.13.3 Tune a custom item
 
-1. Edit `custom-items.yml`.
+1. Temporary, on the server: change it in `/bw config`. Permanent: edit the bundled `custom-items.yml` and release an update.
 2. Keep the same `type` unless behavior is intentionally changing.
-3. `/bw reload`
-4. Test spawn, impact, cleanup, and edge cases.
+3. Test spawn, impact, cleanup, and edge cases.
 
 #### 2.13.4 Tune match events
 

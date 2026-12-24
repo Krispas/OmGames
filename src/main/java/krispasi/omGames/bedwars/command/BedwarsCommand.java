@@ -12,6 +12,7 @@ import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import krispasi.omGames.OmVeinsAPI;
 import krispasi.omGames.bedwars.BedwarsManager;
+import krispasi.omGames.bedwars.config.BedwarsConfigEditor;
 import krispasi.omGames.bedwars.game.GameSession;
 import krispasi.omGames.bedwars.gui.SkinTypeMenu;
 import krispasi.omGames.bedwars.gui.TimeCapsuleViewMenu;
@@ -61,10 +62,13 @@ public class BedwarsCommand implements CommandExecutor, TabCompleter {
 
     private final BedwarsManager bedwarsManager;
     private final BedwarsSetupManager setupManager;
+    private final BedwarsConfigEditor configEditor;
 
-    public BedwarsCommand(BedwarsManager bedwarsManager, BedwarsSetupManager setupManager) {
+    public BedwarsCommand(BedwarsManager bedwarsManager, BedwarsSetupManager setupManager,
+                          BedwarsConfigEditor configEditor) {
         this.bedwarsManager = bedwarsManager;
         this.setupManager = setupManager;
+        this.configEditor = configEditor;
     }
 
     @Override
@@ -110,16 +114,9 @@ public class BedwarsCommand implements CommandExecutor, TabCompleter {
             sender.sendMessage(Component.text("Only OP can use this command (except /bw stats, /bw quick-buy, and /bw skins).", NamedTextColor.RED));
             return true;
         }
-        if (!sender.hasPermission("omgames.bw.start")
-                && !sender.hasPermission("omgames.bw.setup")
-                && !sender.hasPermission("omgames.bw.reload")
-                && !temporaryCreator) {
-            sender.sendMessage(Component.text("You do not have permission to use this command.", NamedTextColor.RED));
-            return true;
-        }
 
         if (args.length == 0 || args[0].equalsIgnoreCase("start")) {
-            if (!sender.hasPermission("omgames.bw.start")) {
+            if (!player.isOp()) {
                 sender.sendMessage(Component.text("You do not have permission to use this command.", NamedTextColor.RED));
                 return true;
             }
@@ -127,7 +124,7 @@ public class BedwarsCommand implements CommandExecutor, TabCompleter {
             return true;
         }
         if (args[0].equalsIgnoreCase("stop")) {
-            if (!sender.hasPermission("omgames.bw.start")) {
+            if (!player.isOp()) {
                 sender.sendMessage(Component.text("You do not have permission to use this command.", NamedTextColor.RED));
                 return true;
             }
@@ -135,7 +132,7 @@ public class BedwarsCommand implements CommandExecutor, TabCompleter {
             return true;
         }
         if (args[0].equalsIgnoreCase("test")) {
-            if (!sender.hasPermission("omgames.bw.start")) {
+            if (!player.isOp()) {
                 sender.sendMessage(Component.text("You do not have permission to use this command.", NamedTextColor.RED));
                 return true;
             }
@@ -148,7 +145,7 @@ public class BedwarsCommand implements CommandExecutor, TabCompleter {
             return true;
         }
         if (args[0].equalsIgnoreCase("tp")) {
-            if (!canUseMapSetupCommands(sender, player)) {
+            if (!canUseMapSetupCommands(player)) {
                 sender.sendMessage(Component.text("You do not have permission to use this command.", NamedTextColor.RED));
                 return true;
             }
@@ -194,7 +191,7 @@ public class BedwarsCommand implements CommandExecutor, TabCompleter {
             return true;
         }
         if (args[0].equalsIgnoreCase("lobby")) {
-            if (!sender.hasPermission("omgames.bw.start")) {
+            if (!player.isOp()) {
                 sender.sendMessage(Component.text("You do not have permission to use this command.", NamedTextColor.RED));
                 return true;
             }
@@ -205,10 +202,6 @@ public class BedwarsCommand implements CommandExecutor, TabCompleter {
             return true;
         }
         if (args[0].equalsIgnoreCase("game")) {
-            if (!sender.hasPermission("omgames.bw.start")) {
-                sender.sendMessage(Component.text("You do not have permission to use this command.", NamedTextColor.RED));
-                return true;
-            }
             if (!player.isOp()) {
                 sender.sendMessage(Component.text("Only OP can use /bw game commands.", NamedTextColor.RED));
                 return true;
@@ -296,8 +289,16 @@ public class BedwarsCommand implements CommandExecutor, TabCompleter {
             sender.sendMessage(Component.text("Usage: /bw game out [player] | /bw game join <team|spectate> [player] | /bw game spectate [player] | /bw game revive <team> | /bw game skipphase", NamedTextColor.YELLOW));
             return true;
         }
+        if (args[0].equalsIgnoreCase("config")) {
+            if (!player.isOp()) {
+                sender.sendMessage(Component.text("You do not have permission to use this command.", NamedTextColor.RED));
+                return true;
+            }
+            configEditor.open(player);
+            return true;
+        }
         if (args[0].equalsIgnoreCase("reload")) {
-            if (!sender.hasPermission("omgames.bw.reload")) {
+            if (!player.isOp()) {
                 sender.sendMessage(Component.text("You do not have permission to use this command.", NamedTextColor.RED));
                 return true;
             }
@@ -313,7 +314,7 @@ public class BedwarsCommand implements CommandExecutor, TabCompleter {
             return true;
         }
         if (args[0].equalsIgnoreCase("setup")) {
-            if (!canUseMapSetupCommands(sender, player)) {
+            if (!canUseMapSetupCommands(player)) {
                 sender.sendMessage(Component.text("You do not have permission to use this command.", NamedTextColor.RED));
                 return true;
             }
@@ -341,7 +342,7 @@ public class BedwarsCommand implements CommandExecutor, TabCompleter {
             }
         }
 
-        sender.sendMessage(Component.text("Usage: /bw start | /bw test start | /bw test_time_capsule view <user> [time_id] | /bw stop | /bw tp <arena>|lobby | /bw lobby parkour <start|checkpoint [x]|end> | /bw lobby spawnMenuVillager <rotation> | /bw lobby removeMenuVillager | /bw game out [player] | /bw game join <team|spectate> [player] | /bw game spectate [player] | /bw game revive <team> | /bw karma <user> | /bw karma add <permanent|temporary> <user> | /bw karma cause | /bw give <player> <rotating_item> <amount> | /bw time_capsule view <user> [time_id] | /bw quick_buy | /bw skins | /bw stats [user] | /bw stats modify <user> <stat|all> <+|-|set|+1|-1> [amount] | /bw reload | /bw setup new <arena> | /bw setup <arena> [key] | /bw creator add <user> | /bw creator remove <user>", NamedTextColor.YELLOW));
+        sender.sendMessage(Component.text("Usage: /bw start | /bw test start | /bw test_time_capsule view <user> [time_id] | /bw stop | /bw tp <arena>|lobby | /bw lobby parkour <start|checkpoint [x]|end> | /bw lobby spawnMenuVillager <rotation> | /bw lobby removeMenuVillager | /bw game out [player] | /bw game join <team|spectate> [player] | /bw game spectate [player] | /bw game revive <team> | /bw karma <user> | /bw karma add <permanent|temporary> <user> | /bw karma cause | /bw give <player> <rotating_item> <amount> | /bw time_capsule view <user> [time_id] | /bw quick_buy | /bw skins | /bw stats [user] | /bw stats modify <user> <stat|all> <+|-|set|+1|-1> [amount] | /bw config | /bw reload | /bw setup new <arena> | /bw setup <arena> [key] | /bw creator add <user> | /bw creator remove <user>", NamedTextColor.YELLOW));
         return true;
     }
 
@@ -350,7 +351,7 @@ public class BedwarsCommand implements CommandExecutor, TabCompleter {
         if (args.length == 1) {
             String input = args[0].toLowerCase(Locale.ROOT);
             return Stream.of("start", "test", "stop", "tp", "lobby", "game", "karma", "give", "time_capsule",
-                            "test_time_capsule", "quick_buy", "skins", "stats", "reload", "setup", "creator")
+                            "test_time_capsule", "quick_buy", "skins", "stats", "config", "reload", "setup", "creator")
                     .filter(option -> option.startsWith(input))
                     .toList();
         }
@@ -650,10 +651,6 @@ public class BedwarsCommand implements CommandExecutor, TabCompleter {
             sender.sendMessage(Component.text("Only OP can use /bw creator.", NamedTextColor.RED));
             return true;
         }
-        if (!sender.hasPermission("omgames.bw.setup") && !sender.hasPermission("omgames.bw.start")) {
-            sender.sendMessage(Component.text("You do not have permission to use this command.", NamedTextColor.RED));
-            return true;
-        }
         if (args.length < 3) {
             sender.sendMessage(Component.text("Usage: /bw creator add <user> | /bw creator remove <user>", NamedTextColor.YELLOW));
             return true;
@@ -691,10 +688,8 @@ public class BedwarsCommand implements CommandExecutor, TabCompleter {
         return true;
     }
 
-    private boolean canUseMapSetupCommands(CommandSender sender, Player player) {
-        return bedwarsManager.isTemporaryCreator(player.getUniqueId())
-                || sender.hasPermission("omgames.bw.setup")
-                || sender.hasPermission("omgames.bw.start");
+    private boolean canUseMapSetupCommands(Player player) {
+        return player.isOp() || bedwarsManager.isTemporaryCreator(player.getUniqueId());
     }
 
     private boolean isCreatorCommand(String command) {

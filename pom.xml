@@ -13,6 +13,8 @@
 
     <properties>
         <java.version>25</java.version>
+        <!-- The oldest supported Minecraft version. Building against it keeps newer-only API out of the plugin. -->
+        <paper.version>26.1.2.build.64-stable</paper.version>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
     </properties>
 
@@ -91,7 +93,7 @@
         <dependency>
             <groupId>io.papermc.paper</groupId>
             <artifactId>paper-api</artifactId>
-            <version>26.2.build.121-stable</version>
+            <version>${paper.version}</version>
             <scope>provided</scope>
         </dependency>
 

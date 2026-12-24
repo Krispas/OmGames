@@ -56,7 +56,7 @@ public record HallsSaveData(File file,
             return null;
         }
         String difficultyId = normalizeId(yaml.getString("difficulty.id", "normal"));
-        double difficultyMultiplier = Math.max(1.0, yaml.getDouble("difficulty.multiplier", 1.0));
+        double difficultyMultiplier = Math.max(0.1, yaml.getDouble("difficulty.multiplier", 1.0));
         Map<UUID, PlayerState> players = players(yaml, "players", participants);
         return new HallsSaveData(
                 file,

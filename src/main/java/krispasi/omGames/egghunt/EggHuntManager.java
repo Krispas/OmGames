@@ -9,7 +9,9 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
+import krispasi.omGames.storage.YamlFiles;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.Bukkit;
@@ -24,6 +26,7 @@ import org.bukkit.scoreboard.Objective;
 import org.bukkit.scoreboard.Scoreboard;
 
 public class EggHuntManager {
+    private static final Set<String> MINIGAME_SIDEBAR_IDS = Set.of("bedwars", "hoc");
     private static final int DEFAULT_TIMER_SECONDS = 180;
     private static final double START_RADIUS = 50.0;
     private static final double MAX_EGG_DISTANCE = 1000.0;
@@ -77,7 +80,7 @@ public class EggHuntManager {
             return;
         }
 
-        YamlConfiguration config = YamlConfiguration.loadConfiguration(configFile);
+        YamlConfiguration config = YamlFiles.loadOrBackup(configFile, plugin.getLogger());
         timerSeconds = Math.max(1, config.getInt("timer-seconds", DEFAULT_TIMER_SECONDS));
         sidebarDisplaySeconds = timerSeconds;
 
@@ -417,6 +420,11 @@ public class EggHuntManager {
         if (player == null || sidebarScoreboard == null) {
             return;
         }
+        // A player inside another minigame keeps that minigame's sidebar.
+        Objective shown = player.getScoreboard().getObjective(DisplaySlot.SIDEBAR);
+        if (shown != null && MINIGAME_SIDEBAR_IDS.contains(shown.getName())) {
+            return;
+        }
         if (player.getScoreboard() != sidebarScoreboard) {
             previousScoreboards.putIfAbsent(player.getUniqueId(), player.getScoreboard());
             player.setScoreboard(sidebarScoreboard);
@@ -598,7 +606,7 @@ public class EggHuntManager {
         }
         config.set("points", serializedPoints);
         try {
-            config.save(getConfigFile());
+            YamlFiles.save(config, getConfigFile());
         } catch (IOException ex) {
             plugin.getLogger().warning("Failed to save Egg Hunt points: " + ex.getMessage());
         }

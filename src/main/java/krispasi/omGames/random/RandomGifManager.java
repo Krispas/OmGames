@@ -13,7 +13,9 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.logging.Level;
+import krispasi.omGames.storage.YamlFiles;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.Bukkit;
@@ -34,12 +36,18 @@ public final class RandomGifManager {
     private static final String CONFIG_FILE_NAME = "gifs.yml";
     private static final String GIF_FOLDER_NAME = "gifs";
     private static final double ACTIVE_RANGE_BLOCKS = 20.0d;
+    // Walking every item frame in every world is far too slow to do each tick.
+    private static final long VIEWER_SCAN_INTERVAL_TICKS = 10L;
     private static final double ACTIVE_RANGE_SQUARED = ACTIVE_RANGE_BLOCKS * ACTIVE_RANGE_BLOCKS;
 
     private final JavaPlugin plugin;
     private final Map<Integer, RandomGifBinding> bindingsByBaseMapId = new LinkedHashMap<>();
     private final Map<Integer, RandomGifBinding> bindingByMapId = new HashMap<>();
-    private final Map<UUID, RandomGifPromptSession> prompts = new HashMap<>();
+    // Read by the async chat event.
+    private final Map<UUID, RandomGifPromptSession> prompts = new ConcurrentHashMap<>();
+    // Links whose GIF could not be loaded. They stay in gifs.yml so restoring the file restores the link.
+    private final List<Map<?, ?>> unavailableRows = new ArrayList<>();
+    private Map<Integer, Set<UUID>> nearbyViewerIds = Map.of();
     private final Map<Integer, Set<UUID>> lastViewerIdsByMapId = new HashMap<>();
     private BukkitTask animationTask;
     private long tickCounter;
@@ -53,9 +61,11 @@ public final class RandomGifManager {
         bindingsByBaseMapId.clear();
         bindingByMapId.clear();
         lastViewerIdsByMapId.clear();
+        unavailableRows.clear();
+        nearbyViewerIds = Map.of();
         ensureFolders();
 
-        YamlConfiguration config = YamlConfiguration.loadConfiguration(getConfigFile());
+        YamlConfiguration config = YamlFiles.loadOrBackup(getConfigFile(), plugin.getLogger());
         for (Map<?, ?> row : config.getMapList("gifs")) {
             Object rawMapId = row.containsKey("base-map-id") ? row.get("base-map-id") : row.get("map-id");
             Integer mapId = asInt(rawMapId);
@@ -68,12 +78,14 @@ public final class RandomGifManager {
             File file = getGifFile(fileName);
             if (!file.isFile()) {
                 plugin.getLogger().warning("Random GIF file is missing: " + fileName);
+                unavailableRows.add(row);
                 continue;
             }
             try {
                 addBinding(new RandomGifBinding(fileName, mapId, width, height, RandomGifImage.load(file, width, height)));
             } catch (IOException ex) {
                 plugin.getLogger().log(Level.WARNING, "Failed to load Random GIF " + fileName + ".", ex);
+                unavailableRows.add(row);
             }
         }
 
@@ -289,7 +301,9 @@ public final class RandomGifManager {
             return;
         }
 
-        Map<Integer, Set<UUID>> nearbyViewerIds = scanNearbyViewerIds();
+        if (tickCounter % VIEWER_SCAN_INTERVAL_TICKS == 0L) {
+            nearbyViewerIds = scanNearbyViewerIds();
+        }
         for (RandomGifBinding binding : bindingsByBaseMapId.values()) {
             Set<UUID> viewers = nearbyViewerIds.getOrDefault(binding.baseMapId(), Set.of());
             Set<UUID> previousViewers = lastViewerIdsByMapId.getOrDefault(binding.baseMapId(), Set.of());
@@ -434,9 +448,19 @@ public final class RandomGifManager {
             row.put("file", binding.fileName());
             rows.add(row);
         }
+        for (Map<?, ?> unavailable : unavailableRows) {
+            Integer baseMapId = asInt(unavailable.containsKey("base-map-id")
+                    ? unavailable.get("base-map-id") : unavailable.get("map-id"));
+            if (baseMapId == null || bindingsByBaseMapId.containsKey(baseMapId)) {
+                continue;
+            }
+            Map<String, Object> row = new LinkedHashMap<>();
+            unavailable.forEach((key, value) -> row.put(String.valueOf(key), value));
+            rows.add(row);
+        }
         config.set("gifs", rows);
         try {
-            config.save(getConfigFile());
+            YamlFiles.save(config, getConfigFile());
         } catch (IOException ex) {
             plugin.getLogger().log(Level.WARNING, "Failed to save Random GIF config.", ex);
         }

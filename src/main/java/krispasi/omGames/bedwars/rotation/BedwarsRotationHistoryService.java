@@ -8,6 +8,7 @@ import java.util.LinkedHashSet;
 import java.util.Map;
 import java.util.Set;
 import java.util.logging.Level;
+import krispasi.omGames.storage.YamlFiles;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.plugin.java.JavaPlugin;
@@ -29,7 +30,7 @@ public final class BedwarsRotationHistoryService {
         if (!historyFile.exists()) {
             return;
         }
-        YamlConfiguration config = YamlConfiguration.loadConfiguration(historyFile);
+        YamlConfiguration config = YamlFiles.loadOrBackup(historyFile, plugin.getLogger());
         loadSection(config.getConfigurationSection("items"), itemPickCounts);
         loadSection(config.getConfigurationSection("upgrades"), upgradePickCounts);
     }
@@ -110,7 +111,7 @@ public final class BedwarsRotationHistoryService {
         writeSection(config, "items", itemPickCounts);
         writeSection(config, "upgrades", upgradePickCounts);
         try {
-            config.save(historyFile);
+            YamlFiles.save(config, historyFile);
         } catch (IOException ex) {
             plugin.getLogger().log(Level.WARNING, "Failed to save rotating history.", ex);
         }

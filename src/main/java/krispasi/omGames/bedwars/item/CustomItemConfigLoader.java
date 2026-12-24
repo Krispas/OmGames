@@ -1,6 +1,5 @@
 package krispasi.omGames.bedwars.item;
 
-import java.io.File;
 import java.util.HashMap;
 import java.util.Locale;
 import java.util.Map;
@@ -16,21 +15,15 @@ import org.bukkit.configuration.file.YamlConfiguration;
  * for omitted fields.</p>
  */
 public class CustomItemConfigLoader {
-    private final File file;
+    private final YamlConfiguration config;
     private final Logger logger;
 
-    public CustomItemConfigLoader(File file, Logger logger) {
-        this.file = file;
+    public CustomItemConfigLoader(YamlConfiguration config, Logger logger) {
+        this.config = config;
         this.logger = logger;
     }
 
     public CustomItemConfig load() {
-        if (!file.exists()) {
-            logger.warning("Custom item config not found: " + file.getAbsolutePath());
-            return CustomItemConfig.empty();
-        }
-
-        YamlConfiguration config = YamlConfiguration.loadConfiguration(file);
         ConfigurationSection root = config.getConfigurationSection("custom-items");
         if (root == null) {
             logger.warning("Missing custom-items section in custom-items.yml.");

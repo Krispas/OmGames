@@ -21,26 +21,27 @@ public final class ChessManager {
     private final ChessMatchRuntime setupRuntime;
     private final ChessGuiController guiController;
     private final Map<String, ChessMatchRuntime> activeMatches = new LinkedHashMap<>();
+    // Copy of the matches for the async chat event, which must not touch activeMatches.
+    private volatile List<ChessMatchRuntime> chatMatches = List.of();
 
     public ChessManager(JavaPlugin plugin) {
         this.plugin = plugin;
         this.databaseService = new ChessDatabaseService(plugin);
         this.timestampKey = new org.bukkit.NamespacedKey(plugin, "chess_timestamp");
-        this.setupRuntime = new ChessMatchRuntime(plugin);
+        this.setupRuntime = new ChessMatchRuntime(plugin, databaseService);
         this.guiController = new ChessGuiController(plugin, this);
         this.setupRuntime.setGuiController(guiController);
     }
 
     public void load() {
         databaseService.load();
-        setupRuntime.openStorage();
         for (ChessDatabaseService.ActiveMatchState state : databaseService.loadActiveMatchStates()) {
-            ChessMatchRuntime runtime = new ChessMatchRuntime(plugin);
+            ChessMatchRuntime runtime = new ChessMatchRuntime(plugin, databaseService);
             runtime.setGuiController(guiController);
-            runtime.openStorage();
             runtime.restoreActiveMatchState(state);
             if (runtime.isMatchActive()) {
                 activeMatches.put(runtime.matchCommandName(), runtime);
+                chatMatches = List.copyOf(activeMatches.values());
             } else {
                 runtime.shutdown();
             }
@@ -71,8 +72,8 @@ public final class ChessManager {
             for (ChessDatabaseService.BoardRef board : boards) {
                 ChessMatchRuntime runtime = activeMatchByBoard(board.timestamp());
                 if (runtime != null) {
-                    runtime.cancelMatch(runtime.matchCommandName());
-                    activeMatches.remove(runtime.matchCommandName());
+                    runtime.cancel();
+                    purgeInactiveMatches();
                 }
                 if (setupRuntime.resetBoard(board.timestamp()).success()) reset++;
             }
@@ -84,8 +85,8 @@ public final class ChessManager {
         }
         ChessMatchRuntime runtime = activeMatchByBoard(resolved);
         if (runtime != null) {
-            runtime.cancelMatch(runtime.matchCommandName());
-            activeMatches.remove(runtime.matchCommandName());
+            runtime.cancel();
+            purgeInactiveMatches();
         }
         return setupRuntime.resetBoard(resolved);
     }
@@ -128,8 +129,8 @@ public final class ChessManager {
         } else {
             ChessMatchRuntime runtime = activeMatchByIdentifier(timestamp);
             if (runtime != null) {
-                runtime.cancelMatch(timestamp);
-                activeMatches.remove(runtime.matchCommandName());
+                runtime.cancel();
+                purgeInactiveMatches();
                 reapplyActivePlayerStates();
             }
         }
@@ -175,9 +176,8 @@ public final class ChessManager {
             return Result.fail("Chess board " + resolvedBoardTimestamp + " already has active match "
                     + activeOnBoard.activeMatchStartedAt() + ".");
         }
-        ChessMatchRuntime runtime = new ChessMatchRuntime(plugin);
+        ChessMatchRuntime runtime = new ChessMatchRuntime(plugin, databaseService);
         runtime.setGuiController(guiController);
-        runtime.openStorage();
         copyPendingSetupTo(runtime);
         Result result = runtime.startMatch(resolvedBoardTimestamp);
         if (!result.success()) {
@@ -185,6 +185,7 @@ public final class ChessManager {
             return result;
         }
         activeMatches.put(runtime.matchCommandName(), runtime);
+        chatMatches = List.copyOf(activeMatches.values());
         return Result.ok(result.message() + " Log: " + runtime.activeMatchStartedAt() + ".");
     }
 
@@ -392,15 +393,15 @@ public final class ChessManager {
         int active = 0;
         if (timestamp.equals("*")) {
             for (ChessMatchRuntime runtime : new ArrayList<>(activeMatches.values())) {
-                runtime.cancelMatch("*");
+                runtime.cancel();
                 active++;
             }
             activeMatches.clear();
         } else {
             ChessMatchRuntime runtime = activeMatchByIdentifier(timestamp);
             if (runtime != null) {
-                runtime.cancelMatch(timestamp);
-                activeMatches.remove(runtime.matchCommandName());
+                runtime.cancel();
+                purgeInactiveMatches();
                 active = 1;
             }
         }
@@ -461,8 +462,12 @@ public final class ChessManager {
     }
 
     public boolean hasPendingPromotion(Player player) {
-        ChessMatchRuntime runtime = activeMatchForPlayer(player);
-        return runtime != null && runtime.hasPendingPromotion(player);
+        for (ChessMatchRuntime runtime : chatMatches) {
+            if (runtime.hasPendingPromotion(player)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     public boolean handlePromotionChat(Player player, String message) {
@@ -486,6 +491,10 @@ public final class ChessManager {
         for (ChessMatchRuntime runtime : activeMatches.values()) {
             runtime.handleWorldChange(player);
         }
+    }
+
+    public boolean isPromotionInventory(org.bukkit.inventory.Inventory inventory) {
+        return activeMatchForPromotionInventory(inventory) != null;
     }
 
     public boolean handlePromotionInventoryClick(Player player, org.bukkit.inventory.Inventory inventory, int slot) {
@@ -656,7 +665,9 @@ public final class ChessManager {
     }
 
     private void purgeInactiveMatches() {
-        activeMatches.entrySet().removeIf(entry -> !entry.getValue().isMatchActive());
+        if (activeMatches.entrySet().removeIf(entry -> !entry.getValue().isMatchActive())) {
+            chatMatches = List.copyOf(activeMatches.values());
+        }
     }
 
     private void reapplyActivePlayerStates() {

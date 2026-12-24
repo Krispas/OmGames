@@ -130,7 +130,8 @@ public final class ChessMatchRuntime {
     private int captureSequence;
     private boolean reviewMode;
     private boolean paused;
-    private PendingPromotion pendingPromotion;
+    // Read by the async chat event.
+    private volatile PendingPromotion pendingPromotion;
     private Inventory pendingPromotionInventory;
     private int timerTaskId = -1;
     private long whiteTimerMillis;
@@ -140,9 +141,10 @@ public final class ChessMatchRuntime {
     private long turnStartedMillis;
     private boolean timerEnabled;
 
-    public ChessMatchRuntime(JavaPlugin plugin) {
+    // The database connection belongs to ChessManager; every match shares it.
+    public ChessMatchRuntime(JavaPlugin plugin, ChessDatabaseService databaseService) {
         this.plugin = plugin;
-        this.databaseService = new ChessDatabaseService(plugin);
+        this.databaseService = databaseService;
         this.entityTypeKey = new NamespacedKey(plugin, "chess_entity_type");
         this.pieceIdKey = new NamespacedKey(plugin, "chess_piece_id");
         this.squareKey = new NamespacedKey(plugin, "chess_square");
@@ -153,22 +155,15 @@ public final class ChessMatchRuntime {
         this.guiController = guiController;
     }
 
-    public void load() {
-        openStorage();
-        restoreActiveMatchState();
-    }
-
-    public void openStorage() {
-        databaseService.load();
-    }
-
     public void shutdown() {
         if (matchActive) {
+            // Settle the running turn now, so time spent offline is not taken from the player.
+            updateTimerBeforeTurnChange(turn);
+            turnStartedMillis = 0L;
             saveActiveMatchState();
         }
         clearTurnGlow();
         clearPlayerRuntimeEffects();
-        databaseService.shutdown();
     }
 
     public boolean isMatchActive() {
@@ -282,6 +277,8 @@ public final class ChessMatchRuntime {
         paused = !paused;
         if (paused) {
             updateTimerBeforeTurnChange(turn);
+            // No turn is running while paused.
+            turnStartedMillis = 0L;
             stopTimerTask();
             clearSelection();
             setFigureDisplaysHidden(true);
@@ -594,6 +591,13 @@ public final class ChessMatchRuntime {
         return Result.ok("Printed most recent chess match log.");
     }
 
+    /**
+     * Cancels only this match, whatever name the caller knows it by.
+     */
+    public void cancel() {
+        abortActiveMatch("Cancelled");
+    }
+
     public Result cancelMatch(String timestamp) {
         if (timestamp == null || timestamp.isBlank()) {
             return Result.fail("Usage: /chess match cancel <timestamp|*>");
@@ -788,8 +792,8 @@ public final class ChessMatchRuntime {
         player.setFlying(false);
         player.setAllowFlight(false);
         player.removePotionEffect(PotionEffectType.INVISIBILITY);
-        restoreAttributeBaseValue(player, 4.5D, "BLOCK_INTERACTION_RANGE", "PLAYER_BLOCK_INTERACTION_RANGE");
-        restoreAttributeBaseValue(player, 3.0D, "ENTITY_INTERACTION_RANGE", "PLAYER_ENTITY_INTERACTION_RANGE");
+        restoreAttributeBaseValue(player, 4.5D, "BLOCK_INTERACTION_RANGE");
+        restoreAttributeBaseValue(player, 3.0D, "ENTITY_INTERACTION_RANGE");
     }
 
     public boolean handleEntityInteraction(Player player, Entity entity) {
@@ -852,7 +856,8 @@ public final class ChessMatchRuntime {
     }
 
     public boolean hasPendingPromotion(Player player) {
-        return player != null && pendingPromotion != null && pendingPromotion.actorId().equals(player.getUniqueId());
+        PendingPromotion promotion = pendingPromotion;
+        return player != null && promotion != null && promotion.actorId().equals(player.getUniqueId());
     }
 
     public boolean ownsPromotionInventory(Inventory inventory) {
@@ -1512,13 +1517,9 @@ public final class ChessMatchRuntime {
                 blackTimerMillis,
                 checkBonusMillis,
                 moveBonusMillis,
-                turnStartedMillis
+                turnStartedMillis,
+                paused
         ));
-    }
-
-    private void restoreActiveMatchState() {
-        ChessDatabaseService.ActiveMatchState state = databaseService.loadActiveMatchState();
-        restoreActiveMatchState(state);
     }
 
     public void restoreActiveMatchState(ChessDatabaseService.ActiveMatchState state) {
@@ -1568,11 +1569,11 @@ public final class ChessMatchRuntime {
         blackTimerMillis = state.blackTimerMillis();
         checkBonusMillis = state.checkBonusMillis();
         moveBonusMillis = state.moveBonusMillis();
-        turnStartedMillis = state.turnStartedMillis();
+        turnStartedMillis = state.paused() ? 0L : System.currentTimeMillis();
         matchActive = true;
         testMode = false;
         pendingTestMode = false;
-        paused = false;
+        paused = state.paused();
         selectedPieceId = null;
         captureSequence = 0;
         for (ChessDatabaseService.StoredPiece storedPiece : state.pieces()) {
@@ -1615,10 +1616,7 @@ public final class ChessMatchRuntime {
         }
         applyTurnGlow();
         setFigureDisplaysHidden(paused);
-        if (timerEnabled) {
-            if (turnStartedMillis <= 0L) {
-                turnStartedMillis = System.currentTimeMillis();
-            }
+        if (timerEnabled && !paused) {
             startTimerTask();
         }
         updateAnnotations();
@@ -2601,14 +2599,14 @@ public final class ChessMatchRuntime {
                 player.getGameMode(),
                 player.getAllowFlight(),
                 player.isFlying(),
-                getAttributeBaseValue(player, "BLOCK_INTERACTION_RANGE", "PLAYER_BLOCK_INTERACTION_RANGE"),
-                getAttributeBaseValue(player, "ENTITY_INTERACTION_RANGE", "PLAYER_ENTITY_INTERACTION_RANGE")
+                getAttributeBaseValue(player, "BLOCK_INTERACTION_RANGE"),
+                getAttributeBaseValue(player, "ENTITY_INTERACTION_RANGE")
         ));
         player.setGameMode(GameMode.ADVENTURE);
         player.setAllowFlight(true);
         player.setFlying(true);
-        setAttributeBaseValue(player, CHESS_REACH, "BLOCK_INTERACTION_RANGE", "PLAYER_BLOCK_INTERACTION_RANGE");
-        setAttributeBaseValue(player, CHESS_REACH, "ENTITY_INTERACTION_RANGE", "PLAYER_ENTITY_INTERACTION_RANGE");
+        setAttributeBaseValue(player, CHESS_REACH, "BLOCK_INTERACTION_RANGE");
+        setAttributeBaseValue(player, CHESS_REACH, "ENTITY_INTERACTION_RANGE");
     }
 
     private void clearPlayerRuntimeEffects() {
@@ -2626,8 +2624,8 @@ public final class ChessMatchRuntime {
                 player.getGameMode(),
                 player.getAllowFlight(),
                 player.isFlying(),
-                getAttributeBaseValue(player, "BLOCK_INTERACTION_RANGE", "PLAYER_BLOCK_INTERACTION_RANGE"),
-                getAttributeBaseValue(player, "ENTITY_INTERACTION_RANGE", "PLAYER_ENTITY_INTERACTION_RANGE")
+                getAttributeBaseValue(player, "BLOCK_INTERACTION_RANGE"),
+                getAttributeBaseValue(player, "ENTITY_INTERACTION_RANGE")
         ));
         player.setGameMode(GameMode.ADVENTURE);
         player.setAllowFlight(true);
@@ -2664,8 +2662,8 @@ public final class ChessMatchRuntime {
         player.setGameMode(state.gameMode());
         player.setAllowFlight(state.allowFlight());
         player.setFlying(state.flying() && state.allowFlight());
-        restoreAttributeBaseValue(player, state.blockInteractionRange(), "BLOCK_INTERACTION_RANGE", "PLAYER_BLOCK_INTERACTION_RANGE");
-        restoreAttributeBaseValue(player, state.entityInteractionRange(), "ENTITY_INTERACTION_RANGE", "PLAYER_ENTITY_INTERACTION_RANGE");
+        restoreAttributeBaseValue(player, state.blockInteractionRange(), "BLOCK_INTERACTION_RANGE");
+        restoreAttributeBaseValue(player, state.entityInteractionRange(), "ENTITY_INTERACTION_RANGE");
     }
 
     private void restorePlayerRuntimeEffects(Player player) {
@@ -2690,8 +2688,8 @@ public final class ChessMatchRuntime {
         player.setGameMode(state.gameMode());
         player.setAllowFlight(state.allowFlight());
         player.setFlying(state.flying() && state.allowFlight());
-        restoreAttributeBaseValue(player, state.blockInteractionRange(), "BLOCK_INTERACTION_RANGE", "PLAYER_BLOCK_INTERACTION_RANGE");
-        restoreAttributeBaseValue(player, state.entityInteractionRange(), "ENTITY_INTERACTION_RANGE", "PLAYER_ENTITY_INTERACTION_RANGE");
+        restoreAttributeBaseValue(player, state.blockInteractionRange(), "BLOCK_INTERACTION_RANGE");
+        restoreAttributeBaseValue(player, state.entityInteractionRange(), "ENTITY_INTERACTION_RANGE");
     }
 
     private Double getAttributeBaseValue(Player player, String... attributeNames) {
