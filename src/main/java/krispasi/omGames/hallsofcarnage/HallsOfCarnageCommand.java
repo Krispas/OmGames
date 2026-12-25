@@ -127,6 +127,19 @@ public final class HallsOfCarnageCommand implements CommandExecutor, TabComplete
                 }
                 result = handleGive(sender, args);
             }
+            case "revive" -> {
+                if (!requireOp(sender)) {
+                    return true;
+                }
+                if (args.length != 2) {
+                    result = HallsOfCarnageManager.Result.fail("Usage: /hoc revive <player>");
+                } else {
+                    Player target = Bukkit.getPlayerExact(args[1]);
+                    result = target == null
+                            ? HallsOfCarnageManager.Result.fail("Player " + args[1] + " is not online.")
+                            : manager.revivePlayer(target);
+                }
+            }
             case "reload" -> {
                 if (!requireOp(sender)) {
                     return true;
@@ -343,13 +356,13 @@ public final class HallsOfCarnageCommand implements CommandExecutor, TabComplete
     }
 
     private Component usage() {
-        return Component.text("Usage: /hoc menu | /hoc recipes | /hoc scenarios | /hoc scenario <scenario> | /hoc sessions | /hoc debug | /hoc top | /hoc shame [player] | /hoc shame <set|add> <player> <amount> | /hoc tp | /hoc leave | /hoc start <scenario> [player...] | /hoc stop <session_id|*> | /hoc floor <session_id> <floor> | /hoc give <item> [amount] | /hoc lobby <setspawn|spawnMenuInteraction> | /hoc reload | /hoc reset confirm", NamedTextColor.YELLOW);
+        return Component.text("Usage: /hoc menu | /hoc recipes | /hoc scenarios | /hoc scenario <scenario> | /hoc sessions | /hoc debug | /hoc top | /hoc shame [player] | /hoc shame <set|add> <player> <amount> | /hoc tp | /hoc leave | /hoc start <scenario> [player...] | /hoc stop <session_id|*> | /hoc floor <session_id> <floor> | /hoc give <item> [amount] | /hoc revive <player> | /hoc lobby <setspawn|spawnMenuInteraction> | /hoc reload | /hoc reset confirm", NamedTextColor.YELLOW);
     }
 
     @Override
     public List<String> onTabComplete(CommandSender sender, Command command, String alias, String[] args) {
         if (args.length == 1) {
-            return filter(args[0], "menu", "recipes", "scenarios", "scenario", "sessions", "debug", "top", "shame", "tp", "leave", "start", "stop", "floor", "give", "lobby", "reload", "reset");
+            return filter(args[0], "menu", "recipes", "scenarios", "scenario", "sessions", "debug", "top", "shame", "tp", "leave", "start", "stop", "floor", "give", "revive", "lobby", "reload", "reset");
         }
         if (args.length == 2 && args[0].equalsIgnoreCase("give")) {
             List<String> options = new ArrayList<>(manager.getItemIds());
@@ -359,6 +372,9 @@ public final class HallsOfCarnageCommand implements CommandExecutor, TabComplete
             options.add("redstone_scrap");
             options.add("research_points");
             return filter(args[1], options.toArray(String[]::new));
+        }
+        if (args.length == 2 && args[0].equalsIgnoreCase("revive")) {
+            return filter(args[1], manager.getGhostNames().toArray(String[]::new));
         }
         if (args.length == 2 && args[0].equalsIgnoreCase("reset")) {
             return filter(args[1], "confirm");

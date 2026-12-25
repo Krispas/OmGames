@@ -1278,6 +1278,7 @@ Operator subcommands:
 - `/hoc floor <session_id> <floor>`
 - `/hoc scenario <scenario>`
 - `/hoc give <item> [amount]`
+- `/hoc revive <player>`: brings a ghost back at the elevator with half health, and calls off a game over that is counting down
 - `/hoc reset confirm`
 - `/hoc shame set <player> <amount>`
 - `/hoc shame add <player> <amount>`
@@ -1453,6 +1454,9 @@ SQLite tables:
 - Placeholder Halls scrap items are split into single-item drops and use max stack size `1` so they do not stack in player inventories.
 - Elevator scrap deposit consumes only the currently selected hotbar stack, not every scrap item in the player hotbar/offhand.
 - Halls room mask files use `O` for open interior and `X` for internal blocked cells only; do not define outer walls, lights, or prop locations in those room files.
+- Every exploration level type ships 50 rooms, `exploration_1.txt` to `exploration_50.txt`; `HallsRoomsTest` checks them. Rooms are turned at runtime, so a turned copy is not a new room. Keep passages at least two blocks wide for large monsters, and three open cells next to each other on the edges for the wide entrances.
+- Room styles: Backrooms has few long thin walls, Bunker has cut corners, thick walls, cells and bunk rows, Deep Crypt has square tomb corners, gates and pillars, Factory has symmetrical machine blocks, Frozen Halls has round caves with ice lumps, Howling Corridors has small rooms with scattered rubble, Infernal Chambers has free-standing walls, Library has shelf rows with aisles and reading corners, and Sewer has bent pipe walls.
+- Bunker floors lay out wide corridors first, about as long as the rooms need, by branching off the existing ones. Rooms stand along them.
 - `HallsLayoutLoader` tolerates old copied room files by stripping a full `X` perimeter and treating non-`X` marker characters as open cells; this is runtime parsing tolerance, not file migration.
 - If every participant in a session disconnects, the session is stopped after `sessions.disconnect-grace-seconds`.
 - Current Halls implementation is still early; full dungeon generation, real floor progression, polished elevator transitions, full item definitions, full camp building behavior, persistent floor sculk patches, polished trap visuals/config, and polished monster AI/combat are pending.
@@ -1529,7 +1533,7 @@ SQLite tables:
 - Steam vents are Factory-only timed floor traps. They render as a display fixture and alternate between safe and harmful intervals; during the harmful interval they emit smoke/cloud particles and damage players and nearby session monsters in a 3x3 area.
 - Frozen Halls defaults to `cave` corridor generation, which uses organic biased tunnel paths. `large_corridors` is reserved for simple 3-wide orthogonal corridors.
 - Deep Crypt defaults to `maze` corridor generation, which uses close room placement plus mostly open grid-locked halls with some pillars/wall ribs and extra entrances. The prior room-local maze field remains available as `open_halls`.
-- Infernal Chambers defaults to `large_corridors` corridor generation and currently has one bundled exploration room for testing.
-- Factory defaults to `open_halls` corridor generation and currently has one bundled exploration room for testing.
-- Backrooms defaults to `backrooms` corridor generation and currently has one bundled exploration room for testing.
+- Infernal Chambers defaults to `large_corridors` corridor generation.
+- Factory defaults to `open_halls` corridor generation.
+- Backrooms defaults to `backrooms` corridor generation.
 - Sewer defaults to `sewer` corridor generation and water liquid generation. Sewer corridors are 5 blocks wide with the 3 inner cells rendered as 2-block-deep liquid channels, with short dry one-cell offshoots into rooms/elevator. Sewer first-room placement branches off a main corridor instead of opening directly in front of the elevator. Sewer room puddles are intentionally very common, may touch room borders, may merge with other liquid without separating walls, and are non-blocking; breakables may spawn in liquid cells and should be placed two blocks lower.

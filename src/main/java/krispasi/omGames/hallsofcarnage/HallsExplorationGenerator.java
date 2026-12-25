@@ -22,6 +22,9 @@ final class HallsExplorationGenerator {
     private static final int LOGICAL_RADIUS = 256;
     private static final int MAX_CONNECTOR_TARGETS = 18;
     private static final int CONNECTOR_CANDIDATE_ATTEMPTS = 28;
+    private static final int BUNKER_FAILURES_BEFORE_EXPANSION = 8;
+    private static final double BUNKER_CORRIDOR_PER_ROOM_SIDE = 0.9;
+    private static final int BUNKER_CORRIDOR_SPACING = 14;
 
     private final int originX;
     private final int originZ;
@@ -1093,49 +1096,105 @@ final class HallsExplorationGenerator {
             trunk = bunkerTrunkPath(trunkRadius);
         }
         rememberBunkerMainCorridor(trunk);
+        // Rooms stand along the corridors, so there have to be enough of them before the rooms close them in.
+        double roomSide = layouts.stream().mapToInt(HallsLayout::width).average().orElse(10.0);
+        int corridorLength = trunk.size();
+        while (corridorLength < targetRooms * roomSide * BUNKER_CORRIDOR_PER_ROOM_SIDE) {
+            int added = branchBunkerMainCorridor(trunkRadius);
+            if (added == 0) {
+                if (trunkRadius >= maximumTrunkRadius) {
+                    break;
+                }
+                trunkRadius = Math.min(maximumTrunkRadius, trunkRadius + 18);
+            }
+            corridorLength += added;
+        }
+        trunk = new ArrayList<>(corridorCells);
         int attempts = 0;
         int failedPlacements = 0;
-        int expansionThreshold = Math.max(8, targetRooms / 2);
+        int failedBranches = 0;
         while (rooms.size() < targetRooms && attempts++ < targetRooms * 120) {
             HallsLayout layout = layouts.get(random.nextInt(layouts.size()));
             if (placeBunkerRoom(layout, trunk)) {
                 failedPlacements = 0;
                 continue;
             }
-            trunk = new ArrayList<>(corridorCells);
-            if (++failedPlacements >= expansionThreshold && trunkRadius < maximumTrunkRadius) {
-                int expandedRadius = Math.min(maximumTrunkRadius, trunkRadius + 18);
-                if (expandBunkerMainCorridor(expandedRadius)) {
-                    trunkRadius = expandedRadius;
-                    trunk = new ArrayList<>(corridorCells);
-                    failedPlacements = 0;
-                }
+            // Every failed try has already looked at the whole corridor, so more of the same does not help.
+            if (++failedPlacements % BUNKER_FAILURES_BEFORE_EXPANSION != 0) {
+                continue;
             }
+            int expandedRadius = Math.min(maximumTrunkRadius, trunkRadius + 18);
+            if (branchBunkerMainCorridor(expandedRadius) == 0) {
+                if (trunkRadius >= maximumTrunkRadius && ++failedBranches >= 4) {
+                    // The planner tries again with a larger floor.
+                    break;
+                }
+            } else {
+                failedBranches = 0;
+            }
+            trunkRadius = expandedRadius;
+            trunk = new ArrayList<>(corridorCells);
         }
         addRoomToRoomLoops();
     }
 
-    private boolean expandBunkerMainCorridor(int radius) {
-        for (int attempt = 0; attempt < 24; attempt++) {
-            List<Cell> candidate = bunkerTrunkPath(radius);
-            if (crossesElevator(candidate)) {
-                continue;
+    /**
+     * Adds a wide corridor that starts somewhere on the existing ones and turns once or twice. Returns its length.
+     */
+    private int branchBunkerMainCorridor(int radius) {
+        Bounds area = new Bounds(originX - radius, originX + radius, originZ - radius, originZ + radius);
+        List<Cell> starts = new ArrayList<>(networkCells);
+        List<Cell> best = List.of();
+        for (int attempt = 0; attempt < 400; attempt++) {
+            Cell current = starts.get(random.nextInt(starts.size()));
+            BlockFace direction = randomFace();
+            List<Cell> branch = new ArrayList<>(List.of(current));
+            int legs = 2 + random.nextInt(2);
+            for (int leg = 0; leg < legs; leg++) {
+                int length = 18 + random.nextInt(22);
+                int walked = 0;
+                Cell next = step(current, direction);
+                while (walked < length && area.contains(next.x(), next.z()) && fitsBunkerBranch(next, branch.size() > BUNKER_CORRIDOR_SPACING + 1)) {
+                    branch.add(next);
+                    current = next;
+                    next = step(current, direction);
+                    walked++;
+                }
+                if (walked < 6) {
+                    break;
+                }
+                direction = randomTurn(direction);
             }
-            Set<Cell> widened = largeCorridorCells(candidate);
-            boolean overlapsRoom = widened.stream().anyMatch(cell ->
-                    (roomShellCells.contains(cell) || roomInteriorCells.contains(cell))
-                            && !corridorCells.contains(cell));
-            if (overlapsRoom) {
-                continue;
+            if (branch.size() > best.size()) {
+                best = branch;
             }
-            long newCells = widened.stream().filter(cell -> !corridorCells.contains(cell)).count();
-            if (newCells < 32) {
-                continue;
-            }
-            rememberBunkerMainCorridor(candidate);
-            return true;
         }
-        return false;
+        if (best.size() < 20) {
+            return 0;
+        }
+        rememberBunkerMainCorridor(best);
+        return best.size();
+    }
+
+    private boolean fitsBunkerBranch(Cell cell, boolean awayFromStart) {
+        for (int dx = -2; dx <= 2; dx++) {
+            for (int dz = -2; dz <= 2; dz++) {
+                Cell near = new Cell(cell.x() + dx, cell.z() + dz);
+                if (roomShellCells.contains(near) || roomInteriorCells.contains(near)
+                        || protectedElevator.inflate(2).contains(near.x(), near.z())) {
+                    return false;
+                }
+            }
+        }
+        // Two corridors next to each other leave no space for rooms in between.
+        for (int distance = 1; awayFromStart && distance <= BUNKER_CORRIDOR_SPACING; distance++) {
+            for (BlockFace face : CARDINAL_FACES) {
+                if (corridorCells.contains(new Cell(cell.x() + face.getModX() * distance, cell.z() + face.getModZ() * distance))) {
+                    return false;
+                }
+            }
+        }
+        return true;
     }
 
     private boolean crossesElevator(List<Cell> path) {
@@ -1186,15 +1245,20 @@ final class HallsExplorationGenerator {
     private boolean placeBunkerRoom(HallsLayout layout, List<Cell> trunk) {
         List<Cell> anchors = new ArrayList<>(trunk);
         Collections.shuffle(anchors, random);
+        Map<BlockFace, List<Integer>> doorOffsets = new HashMap<>();
+        for (BlockFace face : CARDINAL_FACES) {
+            doorOffsets.put(face, validDoorOffsets(layout, face));
+        }
+        List<BlockFace> faces = new ArrayList<>(List.of(CARDINAL_FACES));
         for (Cell anchor : anchors) {
-            List<BlockFace> faces = new ArrayList<>(List.of(CARDINAL_FACES));
             Collections.shuffle(faces, random);
             for (BlockFace attachFace : faces) {
                 BlockFace roomFace = attachFace.getOppositeFace();
-                if (validDoorOffsets(layout, roomFace).isEmpty()) {
+                List<Integer> offsets = doorOffsets.get(roomFace);
+                if (offsets.isEmpty()) {
                     continue;
                 }
-                int offset = doorOffset(layout, roomFace);
+                int offset = offsets.get(random.nextInt(offsets.size()));
                 int gap = 3 + random.nextInt(4);
                 Cell door = anchor;
                 for (int i = 0; i < gap; i++) {

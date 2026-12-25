@@ -25,6 +25,8 @@ import org.bukkit.scheduler.BukkitTask;
  * Ghosts, lives and what happens when everyone is dead.
  */
 final class HallsLives {
+    private static final int GAME_OVER_SHAME = 50;
+
     private final HallsSession session;
     private final JavaPlugin plugin;
     private final HallsScenario scenario;
@@ -179,6 +181,43 @@ final class HallsLives {
         player.removePotionEffect(PotionEffectType.GLOWING);
     }
 
+    /**
+     * Brings a ghost back before the next floor. They start at the elevator, because ghosts can hover above pits and traps.
+     */
+    boolean revive(Player player) {
+        if (!session.running || session.transitioning || !ghostPlayers.contains(player.getUniqueId())) {
+            return false;
+        }
+        if (gameOverTask != null) {
+            cancelGameOverTask();
+            if (!scenario.endless()) {
+                session.storage().runShame = Math.max(0, session.storage().runShame - GAME_OVER_SHAME);
+            }
+            for (UUID playerId : participants) {
+                Player participant = Bukkit.getPlayer(playerId);
+                if (participant != null) {
+                    // The game over title would stay for several seconds.
+                    participant.clearTitle();
+                }
+            }
+        }
+        clearGhostState(player);
+        healForElevatorArrival(player, true);
+        session.elevator().teleportSessionPlayer(player, session.elevator().elevatorSpawnLocation());
+        player.setFallDistance(0.0f);
+        player.sendTitle("Revived", "You are back among the living.", 10, 50, 20);
+        world.playSound(player.getLocation(), Sound.ITEM_TOTEM_USE, 0.6f, 1.2f);
+        Component message = Component.empty().append(player.displayName())
+                .append(Component.text(" was brought back to life.", NamedTextColor.GREEN));
+        for (UUID playerId : participants) {
+            Player participant = Bukkit.getPlayer(playerId);
+            if (participant != null && participant.getWorld().equals(world)) {
+                participant.sendMessage(message);
+            }
+        }
+        return true;
+    }
+
     void healForElevatorArrival(Player player, boolean wasGhost) {
         double maxHealth = player.getAttribute(org.bukkit.attribute.Attribute.MAX_HEALTH) == null
                 ? player.getMaxHealth()
@@ -205,7 +244,7 @@ final class HallsLives {
             session.completionHandler.accept(new HallsSession.CompletedRun(session.id, scenario.id(), session.difficultyId, 0,
                     Set.copyOf(participants), session.saver().saveFile(), true, session.currentFloor));
         }
-        session.storage().addRunShame(50);
+        session.storage().addRunShame(GAME_OVER_SHAME);
         for (UUID playerId : participants) {
             Player player = Bukkit.getPlayer(playerId);
             if (player != null && player.getWorld().equals(world)) {

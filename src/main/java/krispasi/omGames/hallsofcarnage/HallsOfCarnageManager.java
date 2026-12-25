@@ -1526,6 +1526,30 @@ public final class HallsOfCarnageManager {
         };
     }
 
+    public Result revivePlayer(Player player) {
+        Integer sessionId = playerSessions.get(player.getUniqueId());
+        HallsSession session = sessionId == null ? null : activeSessions.get(sessionId);
+        if (session == null) {
+            return Result.fail(player.getName() + " is not in an active Halls session.");
+        }
+        if (!session.lives().ghostPlayers.contains(player.getUniqueId())) {
+            return Result.fail(player.getName() + " is not a ghost.");
+        }
+        if (!session.lives().revive(player)) {
+            return Result.fail("The elevator is moving. " + player.getName() + " comes back on the next floor anyway.");
+        }
+        return Result.ok("Revived " + player.getName() + ".");
+    }
+
+    List<String> getGhostNames() {
+        return activeSessions.values().stream()
+                .flatMap(session -> session.lives().ghostPlayers.stream())
+                .map(Bukkit::getPlayer)
+                .filter(java.util.Objects::nonNull)
+                .map(Player::getName)
+                .toList();
+    }
+
     public Result toggleDebug(Player player) {
         if (player == null) {
             return Result.fail("Only players can toggle Halls debug mode.");

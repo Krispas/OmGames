@@ -200,6 +200,37 @@ class HallsSessionTest extends MockServerTest {
         assertTrue(ghosts.isEmpty());
     }
 
+    @Test
+    void adminsCanReviveGhosts() {
+        HallsSession session = start("untold_depths");
+        assertTrue(session.forceBuildFloor(2));
+        tick(5);
+        host.performCommand("hoc revive Friend");
+        assertFalse(manager.revivePlayer(friend).success());
+        kill(friend);
+        host.setOp(false);
+        host.performCommand("hoc revive Friend");
+        assertEquals(Set.of(friend.getUniqueId()), Set.copyOf(session.lives().ghostPlayers));
+        host.setOp(true);
+        host.performCommand("hoc revive Friend");
+        assertTrue(session.lives().ghostPlayers.isEmpty());
+        assertFalse(friend.isInvisible());
+        assertFalse(friend.getAllowFlight());
+        assertEquals(10, friend.getHealth());
+        assertTrue(session.elevator().isInsideElevator(friend.getLocation()));
+
+        // Also in time to stop a game over.
+        session.monsterRuntime.clear();
+        kill(host);
+        int shame = session.storage().runShame;
+        kill(friend);
+        host.performCommand("hoc revive Friend");
+        assertEquals(shame + 5, session.storage().runShame);
+        tick(300);
+        assertEquals(2, session.currentFloor());
+        assertEquals(Set.of(host.getUniqueId()), Set.copyOf(session.lives().ghostPlayers));
+    }
+
     /** Pits, bridges and walls must leave a way to everything. Pits may not even block it together. */
     @Test
     void everythingOnAFloorCanBeReached() {
