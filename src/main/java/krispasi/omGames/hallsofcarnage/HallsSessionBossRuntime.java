@@ -34,8 +34,10 @@ import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.bukkit.potion.PotionEffectType;
 import org.bukkit.scheduler.BukkitTask;
+import org.bukkit.util.Transformation;
 import org.bukkit.util.Vector;
 import org.joml.Quaternionf;
+import org.joml.Vector3f;
 
 final class HallsSessionBossRuntime {
     private static final String BOSS_TAG = "omgames_hoc_boss";
@@ -118,7 +120,7 @@ final class HallsSessionBossRuntime {
             return;
         }
         activeFloorDifficulty = Math.max(0, floorDifficulty);
-        List<UUID> displayIds = spawnDisplays(type, location, 0.0f, 0.0);
+        List<UUID> displayIds = spawnDisplays(type, location);
         Interaction hitbox = world.spawn(location.clone().add(0.0, 0.1, 0.0), Interaction.class, entity -> {
             setHitboxSize(entity, type, type.overdrive().initialScaleMultiplier());
             entity.setResponsive(true);
@@ -1432,57 +1434,56 @@ final class HallsSessionBossRuntime {
     }
 
     private List<HallsBossType.DisplayPart> displayParts(HallsBossType type) {
-        if (!type.itemModel().isBlank()) {
-            return List.of(new HallsBossType.DisplayPart("core", type.displayMaterial(), 0.0, 2.5, 0.0, 5.0, 5.0, 5.0));
-        }
-        return type.displayParts().isEmpty()
-                ? List.of(new HallsBossType.DisplayPart("core", type.displayMaterial(), -2.5, 0.0, -2.5, 5.0, 5.0, 5.0))
+        return !type.itemModel().isBlank() || type.displayParts().isEmpty()
+                ? List.of(new HallsBossType.DisplayPart("core", type.displayMaterial(), 0.0, 0.0, 0.0, 5.0, 5.0, 5.0))
                 : type.displayParts();
     }
 
-    private List<UUID> spawnDisplays(HallsBossType type, Location base, float yaw, double yOffset) {
-        List<HallsBossType.DisplayPart> parts = displayParts(type);
+    private List<UUID> spawnDisplays(HallsBossType type, Location location) {
+        boolean itemModel = !type.itemModel().isBlank();
         List<UUID> ids = new ArrayList<>();
-        if (!type.itemModel().isBlank()) {
-            HallsBossType.DisplayPart part = parts.get(0);
-            ItemStack stack = new ItemStack(type.displayMaterial());
-            ItemMeta meta = stack.getItemMeta();
-            if (meta != null) {
-                NamespacedKey model = NamespacedKey.fromString(type.itemModel());
-                if (model != null) {
-                    meta.setItemModel(model);
-                    stack.setItemMeta(meta);
-                }
-            }
-            Location location = displayLocation(base, part, yOffset, new Vector(), yaw, true);
-            ItemDisplay display = world.spawn(location, ItemDisplay.class, entity -> {
-                entity.setItemStack(stack);
-                entity.setBillboard(Display.Billboard.FIXED);
-                entity.setPersistent(false);
-                entity.setTeleportDuration(DISPLAY_SMOOTHING_TICKS);
-                entity.setTransformation(HallsDisplayTransforms.centeredBlock(
-                        part.scaleX(), part.scaleY(), part.scaleZ(),
-                        bossDisplayRotation(yaw, true, 0.0)));
-                entity.addScoreboardTag(BOSS_TAG);
-            });
-            ids.add(display.getUniqueId());
-            return ids;
-        }
-        for (HallsBossType.DisplayPart part : parts) {
-            Location location = displayLocation(base, part, yOffset, new Vector(), yaw, true);
-            BlockDisplay display = world.spawn(location, BlockDisplay.class, entity -> {
-                entity.setBlock(part.material().createBlockData());
-                entity.setBillboard(Display.Billboard.FIXED);
-                entity.setPersistent(false);
-                entity.setTeleportDuration(DISPLAY_SMOOTHING_TICKS);
-                entity.setTransformation(HallsDisplayTransforms.centeredBlock(
-                        part.scaleX(), part.scaleY(), part.scaleZ(),
-                        bossDisplayRotation(yaw, true, 0.0)));
-                entity.addScoreboardTag(BOSS_TAG);
-            });
+        for (HallsBossType.DisplayPart part : displayParts(type)) {
+            Display display = itemModel
+                    ? world.spawn(location, ItemDisplay.class, entity -> entity.setItemStack(bossItem(type)))
+                    : world.spawn(location, BlockDisplay.class, entity -> entity.setBlock(part.material().createBlockData()));
+            display.setBillboard(Display.Billboard.FIXED);
+            display.setPersistent(false);
+            display.setTeleportDuration(DISPLAY_SMOOTHING_TICKS);
+            display.setTransformation(partTransformation(part, itemModel, AnimationPose.IDENTITY,
+                    type.overdrive().initialScaleMultiplier()));
+            display.addScoreboardTag(BOSS_TAG);
             ids.add(display.getUniqueId());
         }
         return ids;
+    }
+
+    private static ItemStack bossItem(HallsBossType type) {
+        ItemStack stack = new ItemStack(type.displayMaterial());
+        ItemMeta meta = stack.getItemMeta();
+        NamespacedKey model = NamespacedKey.fromString(type.itemModel());
+        if (meta != null && model != null) {
+            meta.setItemModel(model);
+            stack.setItemMeta(meta);
+        }
+        return stack;
+    }
+
+    /**
+     * Where a part sits in the boss. All parts are at the same place in the world, the middle of the boss, and turn
+     * with the yaw of their entity. That way the client turns them all around the same axis, and they cannot come apart
+     * while it moves them.
+     */
+    private static Transformation partTransformation(HallsBossType.DisplayPart part, boolean itemModel, AnimationPose pose, double scale) {
+        float width = (float) (part.scaleX() * pose.scaleX() * scale);
+        float height = (float) (part.scaleY() * pose.scaleY() * scale);
+        float depth = (float) (part.scaleZ() * pose.scaleZ() * scale);
+        Vector3f middle = new Vector3f((float) (part.offsetX() * scale),
+                (float) ((part.offsetY() + part.scaleY() * 0.5) * scale), (float) (part.offsetZ() * scale));
+        if (!itemModel) {
+            // Blocks start in their corner, items are already centered.
+            middle.sub(width * 0.5f, height * 0.5f, depth * 0.5f);
+        }
+        return new Transformation(middle, new Quaternionf(), new Vector3f(width, height, depth), new Quaternionf());
     }
 
     /** Sets what the boss does this tick. It is drawn once per tick by {@link #tick()}; without a pose it idles. */
@@ -1501,9 +1502,12 @@ final class HallsSessionBossRuntime {
         double visualHeight = isArchaicGuard() ? requested.height() + archaicGuardVisualBob(activeBoss.idleTicks()) : requested.height();
         updateHitboxPosition(requested.height());
         List<HallsBossType.DisplayPart> parts = displayParts(activeBoss.type());
+        boolean itemModel = !activeBoss.type().itemModel().isBlank();
         HallsBossType.Animation animation = activeBoss.type().animations().get(requested.animationId());
-        boolean applyBaseYaw = isArchaicGuard() || animation == null || animation.applyBaseYaw();
+        float baseYaw = isArchaicGuard() || animation == null || animation.applyBaseYaw() ? yaw : 0.0f;
         double scale = activeBoss.scaleMultiplier();
+        // The lowest part never goes into the floor.
+        double lowest = 0.02 - parts.stream().mapToDouble(HallsBossType.DisplayPart::offsetY).min().orElse(0.0) * scale;
         int index = 0;
         for (UUID displayId : activeBoss.displayIds()) {
             HallsBossType.DisplayPart part = parts.get(Math.min(index++, parts.size() - 1));
@@ -1512,17 +1516,13 @@ final class HallsSessionBossRuntime {
             }
             AnimationPose pose = animationPose(activeBoss.type(), requested.animationId(), part.id(), requested.tick());
             double yawOffset = isArchaicGuardPropeller(part.id()) ? archaicGuardPropellerYaw(part.id()) : pose.yawOffset();
-            display.setTeleportDuration(DISPLAY_SMOOTHING_TICKS);
-            display.teleport(displayLocation(activeBoss.location(), part, visualHeight,
-                    new Vector(pose.offsetX(), pose.offsetY(), pose.offsetZ()), yaw, applyBaseYaw).add(jolt));
-            // Without a duration the client jumps to every new rotation and size.
-            display.setInterpolationDelay(0);
-            display.setInterpolationDuration(DISPLAY_SMOOTHING_TICKS);
-            display.setTransformation(HallsDisplayTransforms.centeredBlock(
-                    part.scaleX() * pose.scaleX() * scale,
-                    part.scaleY() * pose.scaleY() * scale,
-                    part.scaleZ() * pose.scaleZ() * scale,
-                    bossDisplayRotation(yaw, applyBaseYaw, yawOffset)));
+            Vector offset = new Vector(pose.offsetX(), 0.0, pose.offsetZ()).rotateAroundY(Math.toRadians(-baseYaw)).add(jolt);
+            Location location = activeBoss.location().clone().add(offset);
+            location.setY(activeBoss.location().getY() + Math.max(lowest, visualHeight + pose.offsetY()));
+            location.setYaw((float) (baseYaw - yawOffset));
+            location.setPitch(0.0f);
+            display.teleport(location);
+            HallsDisplayTransforms.transformSmoothly(display, partTransformation(part, itemModel, pose, scale), DISPLAY_SMOOTHING_TICKS);
         }
     }
 
@@ -1607,36 +1607,6 @@ final class HallsSessionBossRuntime {
                 return;
             }
         }
-    }
-
-    private Location displayLocation(Location base,
-                                     HallsBossType.DisplayPart part,
-                                     double yOffset,
-                                     Vector animationOffset,
-                                     float yaw,
-                                     boolean rotateAroundOrigin) {
-        // The parts keep their distances in proportion when the whole boss is smaller or larger.
-        double scale = activeBoss == null ? 1.0 : activeBoss.scaleMultiplier();
-        double xOffset = part.offsetX() * scale + animationOffset.getX();
-        double zOffset = part.offsetZ() * scale + animationOffset.getZ();
-        if (rotateAroundOrigin) {
-            double radians = Math.toRadians(yaw);
-            double cos = Math.cos(radians);
-            double sin = Math.sin(radians);
-            double rotatedX = xOffset * cos - zOffset * sin;
-            double rotatedZ = xOffset * sin + zOffset * cos;
-            xOffset = rotatedX;
-            zOffset = rotatedZ;
-        }
-        return base.clone().add(
-                xOffset,
-                (part.offsetY() + part.scaleY() * 0.5) * scale + yOffset + animationOffset.getY(),
-                zOffset);
-    }
-
-    private Quaternionf bossDisplayRotation(float yaw, boolean applyBaseYaw, double yawOffset) {
-        double baseYaw = applyBaseYaw ? -yaw : 0.0;
-        return new Quaternionf().rotateY((float) Math.toRadians(baseYaw + yawOffset));
     }
 
     private void refreshBossBarPlayers() {
@@ -2162,9 +2132,9 @@ final class HallsSessionBossRuntime {
                 cancel();
                 return;
             }
-            // Down into the ground and back up, so that it does not pop into place at the end.
+            // Spins and hops awake.
             activeBoss.setYaw(activeBoss.yaw() + 8.0f);
-            setPose("retract", ticks, -1.5 * Math.sin(Math.PI * ticks / RETRACT_TICKS));
+            setPose("retract", ticks, 0.7 * Math.sin(Math.PI * ticks / RETRACT_TICKS));
             world.spawnParticle(Particle.SMOKE, activeBoss.location().clone().add(0.0, 0.5, 0.0),
                     8, 1.4, 0.2, 1.4, 0.03);
         }

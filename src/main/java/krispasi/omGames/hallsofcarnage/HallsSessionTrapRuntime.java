@@ -1670,12 +1670,8 @@ final class HallsSessionTrapRuntime {
             double cycle = (age % trap.type().intervalTicks()) / (double) trap.type().intervalTicks();
             offset = Math.sin(cycle * Math.PI * 2.0) * Math.max(1, trap.laneSpan());
         }
-        if (trap.kind() == TrapKind.WALL_SPIKES) {
-            // The spikes move through their transformation, which only looks smooth with a duration.
-            itemDisplay.setInterpolationDelay(0);
-            itemDisplay.setInterpolationDuration(2);
-        }
-        itemDisplay.setTransformation(trapModelTransformation(trap.kind(), trap.face(), trap.type().modelScale(), offset));
+        HallsDisplayTransforms.transformSmoothly(itemDisplay,
+                trapModelTransformation(trap.kind(), trap.face(), trap.type().modelScale(), offset), 2);
         if (trap.kind() == TrapKind.SWINGING_BLADE) {
             itemDisplay.teleport(trapModelLocation(trap.kind(), new HallsExplorationGenerator.Cell(trap.x(), trap.z()), trap.face(), offset));
         }

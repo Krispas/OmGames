@@ -2,6 +2,7 @@ package krispasi.omGames.hallsofcarnage;
 
 import org.bukkit.Location;
 import org.bukkit.block.BlockFace;
+import org.bukkit.entity.Display;
 import org.bukkit.util.Transformation;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
@@ -10,6 +11,23 @@ final class HallsDisplayTransforms {
     private static final Vector3f BLOCK_CENTER = new Vector3f(0.5f, 0.5f, 0.5f);
 
     private HallsDisplayTransforms() {
+    }
+
+    /**
+     * Only sends changes. A new interpolation start without a new transformation makes the client play the last movement
+     * again, every time.
+     */
+    static void transformSmoothly(Display display, Transformation next, int ticks) {
+        Transformation current = display.getTransformation();
+        if (current.getTranslation().equals(next.getTranslation(), 0.0005f)
+                && current.getScale().equals(next.getScale(), 0.0005f)
+                && current.getLeftRotation().equals(next.getLeftRotation(), 0.0005f)
+                && current.getRightRotation().equals(next.getRightRotation(), 0.0005f)) {
+            return;
+        }
+        display.setInterpolationDelay(0);
+        display.setInterpolationDuration(ticks);
+        display.setTransformation(next);
     }
 
     /**

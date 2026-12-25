@@ -32,6 +32,7 @@ import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.damage.DamageSource;
 import org.bukkit.damage.DamageType;
 import org.bukkit.entity.ArmorStand;
+import org.bukkit.entity.Display;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
@@ -420,6 +421,10 @@ class HallsSessionTest extends MockServerTest {
                 tick(1);
                 double height = Bukkit.getEntity(displays.getFirst()).getLocation().getY();
                 assertTrue(Math.abs(height - lastHeight) < 1.6, attack + " jumps from " + lastHeight + " to " + height);
+                for (int part = 0; part < Math.min(5, displays.size()); part++) {
+                    Location location = Bukkit.getEntity(displays.get(part)).getLocation();
+                    assertEquals(Bukkit.getEntity(displays.getFirst()).getLocation(), location, "part " + part + " came off");
+                }
                 assertTrue(height - base.getY() < 7.5, attack + " goes through the ceiling");
                 // It moves right after it was drawn, so it can be one tick behind.
                 assertTrue(hitbox.getLocation().distance(base) < 6.0);
@@ -442,6 +447,20 @@ class HallsSessionTest extends MockServerTest {
                 entity.remove();
             }
         }
+    }
+
+    /** The client plays the last movement again when it gets a new start without a new transformation. */
+    @Test
+    void restingDisplaysAreLeftAlone() {
+        HallsSession session = start("untold_depths");
+        startBossFight(session, "archaic_guard");
+        Object boss = field(session.bossRuntime, "activeBoss");
+        tick(30);
+        Display core = (Display) Bukkit.getEntity(this.<List<UUID>>field(boss, "displayIds").get(1));
+        core.setInterpolationDelay(77);
+        tick(20);
+        assertEquals(77, core.getInterpolationDelay());
+        assertEquals(host.getWorld(), core.getWorld());
     }
 
     @Test
