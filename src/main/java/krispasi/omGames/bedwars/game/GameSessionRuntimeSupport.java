@@ -6,6 +6,7 @@ import java.util.Comparator;
 import java.util.concurrent.ThreadLocalRandom;
 import java.util.logging.Level;
 import krispasi.omGames.bedwars.BedwarsManager;
+import krispasi.omGames.bedwars.recovery.MatchParticipantMarker;
 import krispasi.omGames.bedwars.skin.BedwarsSkinSelection;
 import krispasi.omGames.bedwars.event.*;
 import krispasi.omGames.bedwars.generator.*;
@@ -960,12 +961,14 @@ abstract class GameSessionRuntimeSupport extends GameSessionEffectSupport {
     }
 
     protected void giveStarterKit(Player player, TeamColor team) {
+        MatchParticipantMarker.mark(bedwarsManager.getPlugin(), player);
         ItemStack sword = new ItemStack(Material.WOODEN_SWORD);
         player.getInventory().addItem(sword);
         equipBaseArmor(player, team);
     }
 
     protected void giveTeamSelectItem(Player player) {
+        MatchParticipantMarker.mark(bedwarsManager.getPlugin(), player);
         ItemStack item = new ItemStack(Material.RED_BED);
         ItemMeta meta = item.getItemMeta();
         meta.displayName(Component.text("Pick a Team", NamedTextColor.YELLOW));
@@ -981,6 +984,7 @@ abstract class GameSessionRuntimeSupport extends GameSessionEffectSupport {
         if (player == null) {
             return;
         }
+        MatchParticipantMarker.mark(bedwarsManager.getPlugin(), player);
         ItemStack manage = new ItemStack(Material.WHITE_BED);
         ItemMeta manageMeta = manage.getItemMeta();
         manageMeta.displayName(Component.text("Manage Teams", NamedTextColor.YELLOW));

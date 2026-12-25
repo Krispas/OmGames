@@ -1,8 +1,6 @@
 package krispasi.omGames.bedwars.karma;
 
-import java.io.File;
 import java.sql.Connection;
-import java.sql.DriverManager;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
@@ -12,7 +10,7 @@ import java.util.Map;
 import java.util.UUID;
 import java.util.logging.Level;
 import java.util.logging.Logger;
-import krispasi.omGames.storage.OmGamesDatabaseFiles;
+import krispasi.omGames.storage.OmGamesDatabase;
 import org.bukkit.plugin.java.JavaPlugin;
 
 /**
@@ -41,19 +39,19 @@ public class BedwarsKarmaService {
               karma = MAX(0, MIN(2147483647, karma + ?))
             """;
 
-    private final File databaseFile;
+    private final OmGamesDatabase database;
     private final Logger logger;
     private final Map<UUID, Integer> cache = new HashMap<>();
     private Connection connection;
 
-    public BedwarsKarmaService(JavaPlugin plugin) {
-        this.databaseFile = OmGamesDatabaseFiles.getMainDatabaseFile(plugin.getDataFolder());
+    public BedwarsKarmaService(JavaPlugin plugin, OmGamesDatabase database) {
+        this.database = database;
         this.logger = plugin.getLogger();
     }
 
     public void load() {
         try {
-            openConnection();
+            connection = database.connection();
             createTable();
         } catch (SQLException ex) {
             logger.log(Level.SEVERE, "Failed to load BedWars karma.", ex);
@@ -61,7 +59,7 @@ public class BedwarsKarmaService {
     }
 
     public void shutdown() {
-        closeConnection();
+        connection = null;
         cache.clear();
     }
 
@@ -155,36 +153,10 @@ public class BedwarsKarmaService {
         return (int) value;
     }
 
-    private void openConnection() throws SQLException {
-        if (connection != null) {
-            return;
-        }
-        File parent = databaseFile.getParentFile();
-        if (parent != null) {
-            parent.mkdirs();
-        }
-        connection = DriverManager.getConnection("jdbc:sqlite:" + databaseFile.getAbsolutePath());
-        try (Statement statement = connection.createStatement()) {
-            statement.execute("PRAGMA busy_timeout = 5000");
-        }
-    }
-
     private void createTable() throws SQLException {
         try (Statement statement = connection.createStatement()) {
             statement.execute(TABLE_SQL);
         }
-    }
-
-    private void closeConnection() {
-        if (connection == null) {
-            return;
-        }
-        try {
-            connection.close();
-        } catch (SQLException ex) {
-            logger.log(Level.WARNING, "Failed to close karma database.", ex);
-        }
-        connection = null;
     }
 
     public record KarmaChange(int before, int after) {

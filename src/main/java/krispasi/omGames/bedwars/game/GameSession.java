@@ -37,6 +37,7 @@ import krispasi.omGames.bedwars.item.TeamSelectItemData;
 import krispasi.omGames.bedwars.item.CustomItemData;
 import krispasi.omGames.bedwars.item.CustomItemDefinition;
 import krispasi.omGames.bedwars.item.CustomItemType;
+import krispasi.omGames.bedwars.recovery.MatchParticipantMarker;
 import krispasi.omGames.bedwars.shop.ShopConfig;
 import krispasi.omGames.bedwars.shop.ShopCost;
 import krispasi.omGames.bedwars.shop.ShopCategoryType;
@@ -435,6 +436,7 @@ public class GameSession extends GameSessionMatchFlowSupport {
         restoreSidebar(playerId);
         if (player != null) {
             clearUpgradeEffects(player);
+            MatchParticipantMarker.remove(bedwarsManager.getPlugin(), player);
         }
         fakeEnderChests.remove(playerId);
         if (karmaRuntime != null) {
@@ -808,19 +810,18 @@ public class GameSession extends GameSessionMatchFlowSupport {
                 && point.z() >= minZ && point.z() <= maxZ;
     }
 
+    /**
+     * For events that already changed the block and hand over its previous state.
+     */
     public void rememberOriginalBlock(BlockState replaced) {
-        if (replaced == null) {
-            return;
-        }
-        BlockPoint point = new BlockPoint(replaced.getX(), replaced.getY(), replaced.getZ());
-        // A block placed during this match is not part of the map.
-        if (!placedBlocks.contains(point)) {
-            originalBlocks.putIfAbsent(point, replaced.getBlockData());
+        if (replaced != null && worldJournal != null) {
+            worldJournal.record(new BlockPoint(replaced.getX(), replaced.getY(), replaced.getZ()),
+                    replaced.getBlockData());
         }
     }
 
     public boolean isChangedBlock(BlockPoint point) {
-        return placedBlocks.contains(point) || originalBlocks.containsKey(point);
+        return placedBlocks.contains(point) || worldJournal != null && worldJournal.contains(point);
     }
 
     public void recordPlacedBlock(BlockPoint point) {
@@ -832,6 +833,10 @@ public class GameSession extends GameSessionMatchFlowSupport {
             return;
         }
         placedBlocks.add(point);
+        if (worldJournal != null) {
+            // Blocks that replace something are remembered before they are placed; the rest went into air.
+            worldJournal.record(point, Material.AIR.createBlockData());
+        }
         if (item == null || item.getType() == Material.AIR) {
             placedBlockItems.remove(point);
             return;

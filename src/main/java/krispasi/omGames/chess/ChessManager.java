@@ -6,6 +6,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
+import krispasi.omGames.storage.OmGamesDatabase;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.Material;
@@ -24,9 +25,9 @@ public final class ChessManager {
     // Copy of the matches for the async chat event, which must not touch activeMatches.
     private volatile List<ChessMatchRuntime> chatMatches = List.of();
 
-    public ChessManager(JavaPlugin plugin) {
+    public ChessManager(JavaPlugin plugin, OmGamesDatabase database) {
         this.plugin = plugin;
-        this.databaseService = new ChessDatabaseService(plugin);
+        this.databaseService = new ChessDatabaseService(plugin, database);
         this.timestampKey = new org.bukkit.NamespacedKey(plugin, "chess_timestamp");
         this.setupRuntime = new ChessMatchRuntime(plugin, databaseService);
         this.guiController = new ChessGuiController(plugin, this);

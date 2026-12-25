@@ -6,6 +6,7 @@ import java.util.*;
 import java.util.concurrent.ThreadLocalRandom;
 import krispasi.omGames.bedwars.config.BedwarsConfigFile;
 import krispasi.omGames.bedwars.config.BedwarsConfigService;
+import krispasi.omGames.bedwars.recovery.MatchWorldRecovery;
 import krispasi.omGames.bedwars.skin.BedwarsSkinSelection;
 import krispasi.omGames.bedwars.config.BedwarsConfigLoader;
 import krispasi.omGames.bedwars.event.BedwarsMatchEventConfig;
@@ -26,6 +27,7 @@ import krispasi.omGames.bedwars.timecapsule.TimeCapsuleService;
 import krispasi.omGames.bedwars.shop.ShopConfig;
 import krispasi.omGames.bedwars.shop.ShopConfigLoader;
 import krispasi.omGames.shared.SKIN_TYPE;
+import krispasi.omGames.storage.OmGamesDatabase;
 import krispasi.omGames.storage.YamlFiles;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
@@ -87,6 +89,7 @@ public class BedwarsManager {
     private final JavaPlugin plugin;
     private final NamespacedKey lobbyMenuVillagerKey;
     private final BedwarsConfigService configService;
+    private final MatchWorldRecovery worldRecovery;
     private final QuickBuyService quickBuyService;
     private final BedwarsStatsService statsService;
     private final TimeCapsuleService timeCapsuleService;
@@ -112,14 +115,15 @@ public class BedwarsManager {
     private BedwarsKarmaEventConfig karmaEventConfig = BedwarsKarmaEventConfig.defaults();
     private BedwarsMoonBigConfig moonBigConfig = BedwarsMoonBigConfig.defaults();
 
-    public BedwarsManager(JavaPlugin plugin) {
+    public BedwarsManager(JavaPlugin plugin, OmGamesDatabase database) {
         this.plugin = plugin;
         this.lobbyMenuVillagerKey = new NamespacedKey(plugin, LOBBY_MENU_VILLAGER_TAG);
-        this.configService = new BedwarsConfigService(plugin);
-        this.quickBuyService = new QuickBuyService(plugin);
-        this.statsService = new BedwarsStatsService(plugin);
-        this.timeCapsuleService = new TimeCapsuleService(plugin);
-        this.karmaService = new BedwarsKarmaService(plugin);
+        this.configService = new BedwarsConfigService(plugin, database);
+        this.worldRecovery = new MatchWorldRecovery(this);
+        this.quickBuyService = new QuickBuyService(plugin, database);
+        this.statsService = new BedwarsStatsService(plugin, database);
+        this.timeCapsuleService = new TimeCapsuleService(plugin, database);
+        this.karmaService = new BedwarsKarmaService(plugin, database);
         this.rotationHistoryService = new BedwarsRotationHistoryService(plugin);
         this.lobbyLeaderboard = new BedwarsLobbyLeaderboard(plugin, statsService);
         this.lobbyParkour = new BedwarsLobbyParkour(this);
@@ -159,6 +163,10 @@ public class BedwarsManager {
      */
     public void loadConfigService() {
         configService.load(getBedwarsDataFolder());
+    }
+
+    public MatchWorldRecovery getWorldRecovery() {
+        return worldRecovery;
     }
 
     public BedwarsConfigService getConfigService() {
@@ -550,6 +558,7 @@ public class BedwarsManager {
             return;
         }
 
+        worldRecovery.recover(world);
         activeSession = session;
         session.start(plugin, initiator);
         initiator.sendMessage(Component.text("BedWars started on " + session.getArena().getId() + ".", NamedTextColor.GREEN));
@@ -576,6 +585,7 @@ public class BedwarsManager {
             return;
         }
 
+        worldRecovery.recover(world);
         activeSession = session;
         session.startLobby(plugin, initiator, lobbySeconds);
         initiator.sendMessage(Component.text("BedWars lobby started on " + session.getArena().getId() + ".", NamedTextColor.GREEN));

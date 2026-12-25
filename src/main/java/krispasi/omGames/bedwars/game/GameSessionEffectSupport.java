@@ -11,6 +11,7 @@ import krispasi.omGames.bedwars.generator.*;
 import krispasi.omGames.bedwars.gui.*;
 import krispasi.omGames.bedwars.item.*;
 import krispasi.omGames.bedwars.model.*;
+import krispasi.omGames.bedwars.recovery.MatchWorldJournal;
 import krispasi.omGames.bedwars.shop.*;
 import krispasi.omGames.bedwars.upgrade.*;
 import net.kyori.adventure.text.Component;
@@ -21,7 +22,6 @@ import org.bukkit.*;
 import org.bukkit.attribute.Attribute;
 import org.bukkit.attribute.AttributeInstance;
 import org.bukkit.block.*;
-import org.bukkit.block.data.BlockData;
 import org.bukkit.block.data.Directional;
 import org.bukkit.block.data.type.Bed;
 import org.bukkit.enchantments.Enchantment;
@@ -184,8 +184,8 @@ abstract class GameSessionEffectSupport {
     protected final Map<TeamColor, BedLocation> activeBedLocations = new EnumMap<>(TeamColor.class);
     protected final Map<BlockPoint, TeamColor> bedBlocks = new HashMap<>();
     protected final Set<BlockPoint> placedBlocks = new HashSet<>();
-    // Map blocks that players or fluids replaced during the match, put back when it ends.
-    protected final Map<BlockPoint, BlockData> originalBlocks = new HashMap<>();
+    // How the map looked before the match. Open from the lobby phase until the map is restored.
+    protected MatchWorldJournal worldJournal;
     protected final Map<BlockPoint, ItemStack> placedBlockItems = new HashMap<>();
     protected final Map<BlockPoint, List<ItemStack>> moonBigAsteroidCrateLoot = new HashMap<>();
     protected final Map<BlockPoint, BlockState> temporaryMapLobbyIslandBlocks = new HashMap<>();

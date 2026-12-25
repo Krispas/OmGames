@@ -116,6 +116,9 @@ final class GameSessionMoonBigAsteroidRuntime {
         if (findCollisionPoint(world, initialPositions, Set.of(), groundY) != null) {
             return;
         }
+        session.rememberAsteroidPath(world, ASTEROID_MATERIAL,
+                new BlockPoint(centerX - radius, groundY + 1, centerZ - radius),
+                new BlockPoint(centerX + radius, (int) Math.floor(centerY) + radius, centerZ + radius));
         occupyBlocks(world, initialPositions);
 
         double speedPerStep = (config.fallSpeedBlocksPerSecond() * 3.0) / (20.0 * ASTEROID_SUB_STEPS);
@@ -262,6 +265,9 @@ final class GameSessionMoonBigAsteroidRuntime {
             }
             Block block = world.getBlockAt(point.x(), point.y(), point.z());
             BlockState originalState = block.getState();
+            if (!block.getType().isAir()) {
+                session.rememberOriginalBlock(block);
+            }
             block.setType(ASTEROID_MATERIAL, false);
             occupiedBlocks.put(point, new OccupiedAsteroidBlock(originalState));
         }

@@ -280,6 +280,7 @@ final class GameSessionRaptureRuntime {
                         containerContents.put(point, snapshot);
                     }
                     if (shouldHighlightNukeBlock(block)) {
+                        session.rememberOriginalBlock(block);
                         block.setType(Material.RED_CONCRETE, false);
                     }
                 }

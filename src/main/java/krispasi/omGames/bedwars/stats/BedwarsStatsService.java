@@ -1,8 +1,6 @@
 package krispasi.omGames.bedwars.stats;
 
-import java.io.File;
 import java.sql.Connection;
-import java.sql.DriverManager;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
@@ -19,8 +17,8 @@ import java.util.UUID;
 import java.util.function.Consumer;
 import java.util.logging.Level;
 import java.util.logging.Logger;
+import krispasi.omGames.storage.OmGamesDatabase;
 import org.bukkit.plugin.java.JavaPlugin;
-import krispasi.omGames.storage.OmGamesDatabaseFiles;
 
 /**
  * Persistent BedWars player statistics stored in SQLite.
@@ -92,21 +90,21 @@ public class BedwarsStatsService {
             "all"
     );
 
-    private final File databaseFile;
+    private final OmGamesDatabase database;
     private final Logger logger;
     private Connection connection;
     private final Map<UUID, BedwarsPlayerStats> cache = new HashMap<>();
     // Changes made while a player's row could not be read. Saving over an unread row would erase it.
     private final Map<UUID, List<Consumer<BedwarsPlayerStats>>> pendingUpdates = new HashMap<>();
 
-    public BedwarsStatsService(JavaPlugin plugin) {
-        this.databaseFile = OmGamesDatabaseFiles.getMainDatabaseFile(plugin.getDataFolder());
+    public BedwarsStatsService(JavaPlugin plugin, OmGamesDatabase database) {
+        this.database = database;
         this.logger = plugin.getLogger();
     }
 
     public void load() {
         try {
-            openConnection();
+            connection = database.connection();
             createTable();
             ensureColumns();
         } catch (SQLException ex) {
@@ -122,7 +120,7 @@ public class BedwarsStatsService {
             }
         }
         pendingUpdates.clear();
-        closeConnection();
+        connection = null;
         cache.clear();
     }
 
@@ -491,20 +489,6 @@ public class BedwarsStatsService {
         }
     }
 
-    private void openConnection() throws SQLException {
-        if (connection != null) {
-            return;
-        }
-        File parent = databaseFile.getParentFile();
-        if (parent != null) {
-            parent.mkdirs();
-        }
-        connection = DriverManager.getConnection("jdbc:sqlite:" + databaseFile.getAbsolutePath());
-        try (Statement statement = connection.createStatement()) {
-            statement.execute("PRAGMA busy_timeout = 5000");
-        }
-    }
-
     private void createTable() throws SQLException {
         try (Statement statement = connection.createStatement()) {
             statement.execute(TABLE_SQL);
@@ -512,41 +496,11 @@ public class BedwarsStatsService {
     }
 
     private void ensureColumns() throws SQLException {
-        ensureColumn("deaths", "INTEGER NOT NULL DEFAULT 0");
-        ensureColumn("final_kills", "INTEGER NOT NULL DEFAULT 0");
-        ensureColumn("final_deaths", "INTEGER NOT NULL DEFAULT 0");
-        ensureColumn("parkour_best_time_ms", "INTEGER NOT NULL DEFAULT -1");
-        ensureColumn("parkour_best_checkpoint_uses", "INTEGER NOT NULL DEFAULT 0");
-    }
-
-    private void ensureColumn(String name, String definition) throws SQLException {
-        if (connection == null || name == null || name.isBlank() || definition == null || definition.isBlank()) {
-            return;
-        }
-        try (Statement statement = connection.createStatement();
-             ResultSet rs = statement.executeQuery("PRAGMA table_info(bedwars_stats)")) {
-            while (rs.next()) {
-                String column = rs.getString("name");
-                if (name.equalsIgnoreCase(column)) {
-                    return;
-                }
-            }
-        }
-        try (Statement statement = connection.createStatement()) {
-            statement.execute("ALTER TABLE bedwars_stats ADD COLUMN " + name + " " + definition);
-        }
-    }
-
-    private void closeConnection() {
-        if (connection == null) {
-            return;
-        }
-        try {
-            connection.close();
-        } catch (SQLException ex) {
-            logger.log(Level.WARNING, "Failed to close stats database.", ex);
-        }
-        connection = null;
+        database.ensureColumn("bedwars_stats", "deaths", "INTEGER NOT NULL DEFAULT 0");
+        database.ensureColumn("bedwars_stats", "final_kills", "INTEGER NOT NULL DEFAULT 0");
+        database.ensureColumn("bedwars_stats", "final_deaths", "INTEGER NOT NULL DEFAULT 0");
+        database.ensureColumn("bedwars_stats", "parkour_best_time_ms", "INTEGER NOT NULL DEFAULT -1");
+        database.ensureColumn("bedwars_stats", "parkour_best_checkpoint_uses", "INTEGER NOT NULL DEFAULT 0");
     }
 
     private enum MutableStat {

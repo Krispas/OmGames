@@ -143,6 +143,13 @@ BedWars shop and item config (`bedwars/config/`):
 - new item fields must be added to `BedwarsConfigCatalog` to be editable when an item does not set them
 - `bedwars.yml` (arenas) stays a server file and is preserved
 
+BedWars crash recovery (`bedwars/recovery/`):
+- `MatchWorldJournal` records the original state of every block, the world border, and the time before a match changes them; the same data restores the map when the match ends
+- match code that changes a map block must call `session.rememberOriginalBlock(block)` first; `recordPlacedBlock` covers blocks placed into air
+- journals live in `plugins/OmGames/Bedwars/match-recovery/` during a match and are removed once the restored map is saved; `MatchWorldRecovery` replays leftovers on startup or when the world loads
+- scoreboard tags of match entities must start with `bw_`; such entities are removed from arena worlds that have no match
+- `MatchParticipantMarker` marks players who carry match gear, so it can be taken away if their match is gone when they rejoin
+
 #### 2.2.2 onDisable
 
 - `BedwarsManager.shutdown()`:
@@ -302,6 +309,9 @@ SQLite data currently lives in:
 
 Daily SQLite backup behavior:
 - `OmGamesDatabaseBackupService` creates at most one backup per server-local date.
+- every module uses the one connection in `storage/OmGamesDatabase`, from the main thread only; never open or close another one in a module
+- multi-statement changes go through `database.transaction(...)`, new columns through `database.ensureColumn(...)`
+- the database uses write-ahead logging: recent changes are in `OmGames.db-wal` while the server runs, so copy the database only after a stop or use the backups
 - backups live in `plugins/OmGames/backups/database/` as `OmGames-YYYY-MM-DD.db`
 - retention keeps the latest `7` backup files plus the live `OmGames.db`
 - startup performs the first due backup before plugin services open their SQLite connections

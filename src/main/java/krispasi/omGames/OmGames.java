@@ -1,5 +1,6 @@
 package krispasi.omGames;
 
+import java.sql.SQLException;
 import java.util.function.Consumer;
 import java.util.logging.Level;
 import krispasi.omGames.bedwars.BedwarsManager;
@@ -25,6 +26,7 @@ import krispasi.omGames.hallsofcarnage.HallsOfCarnageManager;
 import krispasi.omGames.random.RandomCommand;
 import krispasi.omGames.random.RandomGifManager;
 import krispasi.omGames.random.RandomListener;
+import krispasi.omGames.storage.OmGamesDatabase;
 import krispasi.omGames.storage.OmGamesDatabaseBackupService;
 import org.bukkit.command.CommandExecutor;
 import org.bukkit.command.PluginCommand;
@@ -51,6 +53,7 @@ public final class OmGames extends JavaPlugin {
     private FortunaManager fortunaManager;
     private RandomGifManager randomGifManager;
     private HallsOfCarnageManager hallsOfCarnageManager;
+    private OmGamesDatabase database;
     private OmGamesDatabaseBackupService databaseBackupService;
 
     @Override
@@ -60,11 +63,20 @@ public final class OmGames extends JavaPlugin {
         databaseBackupService = new OmGamesDatabaseBackupService(this);
         databaseBackupService.start();
 
+        database = new OmGamesDatabase(this);
+        try {
+            database.open();
+            database.startCheckpoints();
+        } catch (SQLException ex) {
+            // The modules still start, but tell players that saved data is not available.
+            getLogger().log(Level.SEVERE, "Failed to open the OmGames database. Nothing will be saved.", ex);
+        }
+
         ensureBedwarsConfig("bedwars.yml");
 
         // Each module is started on its own, so one broken minigame does not take the others down.
         startModule("BedWars", () -> {
-            BedwarsManager manager = new BedwarsManager(this);
+            BedwarsManager manager = new BedwarsManager(this, database);
             manager.loadConfigService();
             manager.loadArenas();
             manager.loadCustomItems();
@@ -82,6 +94,8 @@ public final class OmGames extends JavaPlugin {
             registerCommand("bw", new BedwarsCommand(manager, setupManager, configEditor));
             registerListener(configEditor);
             registerListener(new BedwarsListener(manager));
+            registerListener(manager.getWorldRecovery());
+            manager.getWorldRecovery().start();
         });
         startModule("EggHunt", () -> {
             EggHuntManager manager = new EggHuntManager(this);
@@ -91,14 +105,14 @@ public final class OmGames extends JavaPlugin {
             registerListener(new EggHuntListener(manager));
         });
         startModule("Chess", () -> {
-            ChessManager manager = new ChessManager(this);
+            ChessManager manager = new ChessManager(this, database);
             manager.load();
             chessManager = manager;
             registerCommand("chess", new ChessCommand(manager));
             registerListener(new ChessListener(manager, this));
         });
         startModule("Bank", () -> {
-            BankManager manager = new BankManager(this);
+            BankManager manager = new BankManager(this, database);
             manager.load();
             FortunaManager fortuna = new FortunaManager(this);
             fortuna.load();
@@ -117,7 +131,7 @@ public final class OmGames extends JavaPlugin {
             registerListener(new RandomListener(manager, this));
         });
         startModule("Halls of Carnage", () -> {
-            HallsOfCarnageManager manager = new HallsOfCarnageManager(this);
+            HallsOfCarnageManager manager = new HallsOfCarnageManager(this, database);
             manager.load();
             hallsOfCarnageManager = manager;
             registerCommand("hoc", new HallsOfCarnageCommand(manager));
@@ -144,6 +158,8 @@ public final class OmGames extends JavaPlugin {
         stopModule("Halls of Carnage", hallsOfCarnageManager, HallsOfCarnageManager::shutdown);
         stopModule("BedWars", bedwarsManager, BedwarsManager::shutdown);
         stopModule("Database backup", databaseBackupService, OmGamesDatabaseBackupService::shutdown);
+        // Last, because every module saves through it.
+        stopModule("Database", database, OmGamesDatabase::close);
     }
 
     private void startModule(String name, Runnable start) {

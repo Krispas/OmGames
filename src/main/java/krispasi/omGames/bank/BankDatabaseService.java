@@ -1,8 +1,6 @@
 package krispasi.omGames.bank;
 
-import java.io.File;
 import java.sql.Connection;
-import java.sql.DriverManager;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
@@ -16,7 +14,7 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.logging.Level;
 import java.util.logging.Logger;
-import krispasi.omGames.storage.OmGamesDatabaseFiles;
+import krispasi.omGames.storage.OmGamesDatabase;
 import org.bukkit.Material;
 import org.bukkit.plugin.java.JavaPlugin;
 
@@ -105,19 +103,19 @@ public final class BankDatabaseService {
             )
             """;
 
-    private final File databaseFile;
+    private final OmGamesDatabase database;
     private final Logger logger;
     private Connection connection;
     private Set<ClickLocation> clickLocations;
 
-    public BankDatabaseService(JavaPlugin plugin) {
-        this.databaseFile = OmGamesDatabaseFiles.getMainDatabaseFile(plugin.getDataFolder());
+    public BankDatabaseService(JavaPlugin plugin, OmGamesDatabase database) {
+        this.database = database;
         this.logger = plugin.getLogger();
     }
 
     public void load() {
         try {
-            openConnection();
+            connection = database.connection();
             try (Statement statement = connection.createStatement()) {
                 statement.execute(ACCOUNTS_SQL);
                 statement.execute(ACCOUNT_PROFILES_SQL);
@@ -128,27 +126,19 @@ public final class BankDatabaseService {
                 statement.execute(CART_LINES_SQL);
                 statement.execute(STOCKS_SQL);
             }
-            ensureColumn("bank_cards", "owner_account_id", "TEXT");
-            ensureColumn("bank_terminals", "owner_account_id", "TEXT");
-            ensureColumn("bank_terminal_items", "icon_material", "TEXT NOT NULL DEFAULT 'CHEST'");
-            ensureColumn("bank_terminal_items", "click_world", "TEXT");
-            ensureColumn("bank_terminal_items", "click_x", "INTEGER");
-            ensureColumn("bank_terminal_items", "click_y", "INTEGER");
-            ensureColumn("bank_terminal_items", "click_z", "INTEGER");
+            database.ensureColumn("bank_cards", "owner_account_id", "TEXT");
+            database.ensureColumn("bank_terminals", "owner_account_id", "TEXT");
+            database.ensureColumn("bank_terminal_items", "icon_material", "TEXT NOT NULL DEFAULT 'CHEST'");
+            database.ensureColumn("bank_terminal_items", "click_world", "TEXT");
+            database.ensureColumn("bank_terminal_items", "click_x", "INTEGER");
+            database.ensureColumn("bank_terminal_items", "click_y", "INTEGER");
+            database.ensureColumn("bank_terminal_items", "click_z", "INTEGER");
         } catch (SQLException ex) {
             logger.log(Level.SEVERE, "Failed to load Bank database tables.", ex);
         }
     }
 
     public void shutdown() {
-        if (connection == null) {
-            return;
-        }
-        try {
-            connection.close();
-        } catch (SQLException ex) {
-            logger.log(Level.WARNING, "Failed to close Bank database.", ex);
-        }
         connection = null;
     }
 
@@ -248,37 +238,32 @@ public final class BankDatabaseService {
         if (connection == null || accountId == null || accountId.isBlank() || displayName == null || displayName.isBlank()) {
             return false;
         }
-        boolean previousAutoCommit = true;
         try {
-            previousAutoCommit = connection.getAutoCommit();
-            connection.setAutoCommit(false);
-            try (PreparedStatement updateAccount = connection.prepareStatement(
-                         "UPDATE bank_account_profiles SET display_name = ? WHERE account_id = ? AND account_type = 'non_player'");
-                 PreparedStatement updateCards = connection.prepareStatement(
-                         "UPDATE bank_cards SET owner_name = ? WHERE owner_account_id = ?");
-                 PreparedStatement updateTerminals = connection.prepareStatement(
-                         "UPDATE bank_terminals SET owner_name = ? WHERE owner_account_id = ?")) {
-                updateAccount.setString(1, displayName);
-                updateAccount.setString(2, accountId);
-                if (updateAccount.executeUpdate() <= 0) {
-                    connection.rollback();
-                    return false;
+            return database.transaction(() -> {
+                try (PreparedStatement updateAccount = connection.prepareStatement(
+                             "UPDATE bank_account_profiles SET display_name = ? WHERE account_id = ? AND account_type = 'non_player'");
+                     PreparedStatement updateCards = connection.prepareStatement(
+                             "UPDATE bank_cards SET owner_name = ? WHERE owner_account_id = ?");
+                     PreparedStatement updateTerminals = connection.prepareStatement(
+                             "UPDATE bank_terminals SET owner_name = ? WHERE owner_account_id = ?")) {
+                    updateAccount.setString(1, displayName);
+                    updateAccount.setString(2, accountId);
+                    if (updateAccount.executeUpdate() <= 0) {
+                        connection.rollback();
+                        return false;
+                    }
+                    updateCards.setString(1, displayName);
+                    updateCards.setString(2, accountId);
+                    updateCards.executeUpdate();
+                    updateTerminals.setString(1, displayName);
+                    updateTerminals.setString(2, accountId);
+                    updateTerminals.executeUpdate();
+                    return true;
                 }
-                updateCards.setString(1, displayName);
-                updateCards.setString(2, accountId);
-                updateCards.executeUpdate();
-                updateTerminals.setString(1, displayName);
-                updateTerminals.setString(2, accountId);
-                updateTerminals.executeUpdate();
-                connection.commit();
-                return true;
-            }
+            });
         } catch (SQLException ex) {
-            rollbackQuietly("non-player account rename");
             logger.log(Level.WARNING, "Failed to rename Bank account " + accountId + ".", ex);
             return false;
-        } finally {
-            restoreAutoCommit(previousAutoCommit);
         }
     }
 
@@ -286,51 +271,46 @@ public final class BankDatabaseService {
         if (connection == null || accountId == null || accountId.isBlank()) {
             return false;
         }
-        boolean previousAutoCommit = true;
         try {
-            previousAutoCommit = connection.getAutoCommit();
-            connection.setAutoCommit(false);
-            try (PreparedStatement deleteCart = connection.prepareStatement("""
-                         DELETE FROM bank_cart_lines
-                         WHERE terminal_id IN (
-                           SELECT terminal_id FROM bank_terminals WHERE owner_account_id = ?
-                         )
-                         """);
-                 PreparedStatement deleteTerminalItems = connection.prepareStatement("""
-                         DELETE FROM bank_terminal_items
-                         WHERE terminal_id IN (
-                           SELECT terminal_id FROM bank_terminals WHERE owner_account_id = ?
-                         )
-                         """);
-                 PreparedStatement deleteTerminals = connection.prepareStatement(
-                         "DELETE FROM bank_terminals WHERE owner_account_id = ?");
-                 PreparedStatement deleteCards = connection.prepareStatement(
-                         "DELETE FROM bank_cards WHERE owner_account_id = ?");
-                 PreparedStatement deleteEditors = connection.prepareStatement(
-                         "DELETE FROM bank_account_editors WHERE account_id = ?");
-                 PreparedStatement deleteAccount = connection.prepareStatement(
-                         "DELETE FROM bank_account_profiles WHERE account_id = ? AND account_type = 'non_player'")) {
-                deleteCart.setString(1, accountId);
-                deleteCart.executeUpdate();
-                deleteTerminalItems.setString(1, accountId);
-                deleteTerminalItems.executeUpdate();
-                deleteTerminals.setString(1, accountId);
-                deleteTerminals.executeUpdate();
-                deleteCards.setString(1, accountId);
-                deleteCards.executeUpdate();
-                deleteEditors.setString(1, accountId);
-                deleteEditors.executeUpdate();
-                deleteAccount.setString(1, accountId);
-                int deleted = deleteAccount.executeUpdate();
-                connection.commit();
-                return deleted > 0;
-            }
+            return database.transaction(() -> {
+                try (PreparedStatement deleteCart = connection.prepareStatement("""
+                             DELETE FROM bank_cart_lines
+                             WHERE terminal_id IN (
+                               SELECT terminal_id FROM bank_terminals WHERE owner_account_id = ?
+                             )
+                             """);
+                     PreparedStatement deleteTerminalItems = connection.prepareStatement("""
+                             DELETE FROM bank_terminal_items
+                             WHERE terminal_id IN (
+                               SELECT terminal_id FROM bank_terminals WHERE owner_account_id = ?
+                             )
+                             """);
+                     PreparedStatement deleteTerminals = connection.prepareStatement(
+                             "DELETE FROM bank_terminals WHERE owner_account_id = ?");
+                     PreparedStatement deleteCards = connection.prepareStatement(
+                             "DELETE FROM bank_cards WHERE owner_account_id = ?");
+                     PreparedStatement deleteEditors = connection.prepareStatement(
+                             "DELETE FROM bank_account_editors WHERE account_id = ?");
+                     PreparedStatement deleteAccount = connection.prepareStatement(
+                             "DELETE FROM bank_account_profiles WHERE account_id = ? AND account_type = 'non_player'")) {
+                    deleteCart.setString(1, accountId);
+                    deleteCart.executeUpdate();
+                    deleteTerminalItems.setString(1, accountId);
+                    deleteTerminalItems.executeUpdate();
+                    deleteTerminals.setString(1, accountId);
+                    deleteTerminals.executeUpdate();
+                    deleteCards.setString(1, accountId);
+                    deleteCards.executeUpdate();
+                    deleteEditors.setString(1, accountId);
+                    deleteEditors.executeUpdate();
+                    deleteAccount.setString(1, accountId);
+                    int deleted = deleteAccount.executeUpdate();
+                    return deleted > 0;
+                }
+            });
         } catch (SQLException ex) {
-            rollbackQuietly("non-player account deletion");
             logger.log(Level.WARNING, "Failed to delete Bank account " + accountId + ".", ex);
             return false;
-        } finally {
-            restoreAutoCommit(previousAutoCommit);
         }
     }
 
@@ -751,41 +731,36 @@ public final class BankDatabaseService {
         if (connection == null || itemId == null || itemId.isBlank() || worldName == null || worldName.isBlank()) {
             return false;
         }
-        boolean previousAutoCommit = true;
         try {
-            previousAutoCommit = connection.getAutoCommit();
-            connection.setAutoCommit(false);
-            try (PreparedStatement clear = connection.prepareStatement("""
-                         UPDATE bank_terminal_items
-                         SET click_world = NULL, click_x = NULL, click_y = NULL, click_z = NULL
-                         WHERE click_world = ? AND click_x = ? AND click_y = ? AND click_z = ?
-                         """);
-                 PreparedStatement update = connection.prepareStatement("""
-                         UPDATE bank_terminal_items
-                         SET click_world = ?, click_x = ?, click_y = ?, click_z = ?
-                         WHERE item_id = ?
-                         """)) {
-                clear.setString(1, worldName);
-                clear.setInt(2, x);
-                clear.setInt(3, y);
-                clear.setInt(4, z);
-                clear.executeUpdate();
-                update.setString(1, worldName);
-                update.setInt(2, x);
-                update.setInt(3, y);
-                update.setInt(4, z);
-                update.setString(5, itemId);
-                int changed = update.executeUpdate();
-                connection.commit();
-                clickLocations = null;
-                return changed > 0;
-            }
+            return database.transaction(() -> {
+                try (PreparedStatement clear = connection.prepareStatement("""
+                             UPDATE bank_terminal_items
+                             SET click_world = NULL, click_x = NULL, click_y = NULL, click_z = NULL
+                             WHERE click_world = ? AND click_x = ? AND click_y = ? AND click_z = ?
+                             """);
+                     PreparedStatement update = connection.prepareStatement("""
+                             UPDATE bank_terminal_items
+                             SET click_world = ?, click_x = ?, click_y = ?, click_z = ?
+                             WHERE item_id = ?
+                             """)) {
+                    clear.setString(1, worldName);
+                    clear.setInt(2, x);
+                    clear.setInt(3, y);
+                    clear.setInt(4, z);
+                    clear.executeUpdate();
+                    update.setString(1, worldName);
+                    update.setInt(2, x);
+                    update.setInt(3, y);
+                    update.setInt(4, z);
+                    update.setString(5, itemId);
+                    int changed = update.executeUpdate();
+                    clickLocations = null;
+                    return changed > 0;
+                }
+            });
         } catch (SQLException ex) {
-            rollbackQuietly("terminal item click location");
             logger.log(Level.WARNING, "Failed to update Bank terminal item click location " + itemId + ".", ex);
             return false;
-        } finally {
-            restoreAutoCommit(previousAutoCommit);
         }
     }
 
@@ -793,25 +768,20 @@ public final class BankDatabaseService {
         if (connection == null || itemId == null || itemId.isBlank()) {
             return false;
         }
-        boolean previousAutoCommit = true;
         try {
-            previousAutoCommit = connection.getAutoCommit();
-            connection.setAutoCommit(false);
-            try (PreparedStatement deleteCart = connection.prepareStatement("DELETE FROM bank_cart_lines WHERE item_id = ?");
-                 PreparedStatement deleteItem = connection.prepareStatement("DELETE FROM bank_terminal_items WHERE item_id = ?")) {
-                deleteCart.setString(1, itemId);
-                deleteCart.executeUpdate();
-                deleteItem.setString(1, itemId);
-                int deleted = deleteItem.executeUpdate();
-                connection.commit();
-                return deleted > 0;
-            }
+            return database.transaction(() -> {
+                try (PreparedStatement deleteCart = connection.prepareStatement("DELETE FROM bank_cart_lines WHERE item_id = ?");
+                     PreparedStatement deleteItem = connection.prepareStatement("DELETE FROM bank_terminal_items WHERE item_id = ?")) {
+                    deleteCart.setString(1, itemId);
+                    deleteCart.executeUpdate();
+                    deleteItem.setString(1, itemId);
+                    int deleted = deleteItem.executeUpdate();
+                    return deleted > 0;
+                }
+            });
         } catch (SQLException ex) {
-            rollbackQuietly("terminal item deletion");
             logger.log(Level.WARNING, "Failed to delete Bank terminal item " + itemId + ".", ex);
             return false;
-        } finally {
-            restoreAutoCommit(previousAutoCommit);
         }
     }
 
@@ -819,36 +789,23 @@ public final class BankDatabaseService {
         if (connection == null || terminalId == null || terminalId.isBlank()) {
             return false;
         }
-        boolean previousAutoCommit = true;
         try {
-            previousAutoCommit = connection.getAutoCommit();
-            connection.setAutoCommit(false);
-            try (PreparedStatement deleteCart = connection.prepareStatement("DELETE FROM bank_cart_lines WHERE terminal_id = ?");
-                 PreparedStatement deleteItems = connection.prepareStatement("DELETE FROM bank_terminal_items WHERE terminal_id = ?");
-                 PreparedStatement deleteTerminal = connection.prepareStatement("DELETE FROM bank_terminals WHERE terminal_id = ?")) {
-                deleteCart.setString(1, terminalId);
-                deleteCart.executeUpdate();
-                deleteItems.setString(1, terminalId);
-                deleteItems.executeUpdate();
-                deleteTerminal.setString(1, terminalId);
-                int deleted = deleteTerminal.executeUpdate();
-                connection.commit();
-                return deleted > 0;
-            }
+            return database.transaction(() -> {
+                try (PreparedStatement deleteCart = connection.prepareStatement("DELETE FROM bank_cart_lines WHERE terminal_id = ?");
+                     PreparedStatement deleteItems = connection.prepareStatement("DELETE FROM bank_terminal_items WHERE terminal_id = ?");
+                     PreparedStatement deleteTerminal = connection.prepareStatement("DELETE FROM bank_terminals WHERE terminal_id = ?")) {
+                    deleteCart.setString(1, terminalId);
+                    deleteCart.executeUpdate();
+                    deleteItems.setString(1, terminalId);
+                    deleteItems.executeUpdate();
+                    deleteTerminal.setString(1, terminalId);
+                    int deleted = deleteTerminal.executeUpdate();
+                    return deleted > 0;
+                }
+            });
         } catch (SQLException ex) {
-            try {
-                connection.rollback();
-            } catch (SQLException rollbackEx) {
-                logger.log(Level.WARNING, "Failed to roll back Bank terminal deletion.", rollbackEx);
-            }
             logger.log(Level.WARNING, "Failed to delete Bank terminal " + terminalId + ".", ex);
             return false;
-        } finally {
-            try {
-                connection.setAutoCommit(previousAutoCommit);
-            } catch (SQLException ex) {
-                logger.log(Level.WARNING, "Failed to restore Bank database autocommit.", ex);
-            }
         }
     }
 
@@ -932,41 +889,36 @@ public final class BankDatabaseService {
                 || terminalId == null || terminalId.isBlank() || amount <= 0L) {
             return false;
         }
-        boolean previousAutoCommit = true;
         try {
-            previousAutoCommit = connection.getAutoCommit();
-            connection.setAutoCommit(false);
-            try (PreparedStatement withdraw = connection.prepareStatement(
-                         "UPDATE bank_account_profiles SET balance = balance - ? WHERE account_id = ? AND balance >= ?");
-                 PreparedStatement deposit = connection.prepareStatement(
-                         "UPDATE bank_account_profiles SET balance = balance + ? WHERE account_id = ?");
-                 PreparedStatement clear = connection.prepareStatement(
-                         "DELETE FROM bank_cart_lines WHERE player_uuid = ? AND terminal_id = ?")) {
-                withdraw.setLong(1, amount);
-                withdraw.setString(2, fromAccountId);
-                withdraw.setLong(3, amount);
-                if (withdraw.executeUpdate() <= 0) {
-                    connection.rollback();
-                    return false;
+            return database.transaction(() -> {
+                try (PreparedStatement withdraw = connection.prepareStatement(
+                             "UPDATE bank_account_profiles SET balance = balance - ? WHERE account_id = ? AND balance >= ?");
+                     PreparedStatement deposit = connection.prepareStatement(
+                             "UPDATE bank_account_profiles SET balance = balance + ? WHERE account_id = ?");
+                     PreparedStatement clear = connection.prepareStatement(
+                             "DELETE FROM bank_cart_lines WHERE player_uuid = ? AND terminal_id = ?")) {
+                    withdraw.setLong(1, amount);
+                    withdraw.setString(2, fromAccountId);
+                    withdraw.setLong(3, amount);
+                    if (withdraw.executeUpdate() <= 0) {
+                        connection.rollback();
+                        return false;
+                    }
+                    deposit.setLong(1, amount);
+                    deposit.setString(2, toAccountId);
+                    if (deposit.executeUpdate() <= 0) {
+                        connection.rollback();
+                        return false;
+                    }
+                    clear.setString(1, playerId.toString());
+                    clear.setString(2, terminalId);
+                    clear.executeUpdate();
+                    return true;
                 }
-                deposit.setLong(1, amount);
-                deposit.setString(2, toAccountId);
-                if (deposit.executeUpdate() <= 0) {
-                    connection.rollback();
-                    return false;
-                }
-                clear.setString(1, playerId.toString());
-                clear.setString(2, terminalId);
-                clear.executeUpdate();
-                connection.commit();
-                return true;
-            }
+            });
         } catch (SQLException ex) {
-            rollbackQuietly("Bank cart checkout");
             logger.log(Level.WARNING, "Failed to complete Bank cart checkout for " + playerId + ".", ex);
             return false;
-        } finally {
-            restoreAutoCommit(previousAutoCommit);
         }
     }
 
@@ -1052,57 +1004,6 @@ public final class BankDatabaseService {
     private Integer nullableInteger(ResultSet resultSet, String columnName) throws SQLException {
         int value = resultSet.getInt(columnName);
         return resultSet.wasNull() ? null : value;
-    }
-
-    private void openConnection() throws SQLException {
-        if (connection != null) {
-            return;
-        }
-        File parent = databaseFile.getParentFile();
-        if (parent != null) {
-            parent.mkdirs();
-        }
-        connection = DriverManager.getConnection("jdbc:sqlite:" + databaseFile.getAbsolutePath());
-        try (Statement statement = connection.createStatement()) {
-            statement.execute("PRAGMA busy_timeout = 5000");
-        }
-    }
-
-    private void ensureColumn(String tableName, String columnName, String definition) throws SQLException {
-        if (hasColumn(tableName, columnName)) {
-            return;
-        }
-        try (Statement statement = connection.createStatement()) {
-            statement.execute("ALTER TABLE " + tableName + " ADD COLUMN " + columnName + " " + definition);
-        }
-    }
-
-    private void rollbackQuietly(String context) {
-        try {
-            connection.rollback();
-        } catch (SQLException rollbackEx) {
-            logger.log(Level.WARNING, "Failed to roll back Bank " + context + ".", rollbackEx);
-        }
-    }
-
-    private void restoreAutoCommit(boolean previousAutoCommit) {
-        try {
-            connection.setAutoCommit(previousAutoCommit);
-        } catch (SQLException ex) {
-            logger.log(Level.WARNING, "Failed to restore Bank database autocommit.", ex);
-        }
-    }
-
-    private boolean hasColumn(String tableName, String columnName) throws SQLException {
-        try (PreparedStatement statement = connection.prepareStatement("PRAGMA table_info(" + tableName + ")");
-             ResultSet resultSet = statement.executeQuery()) {
-            while (resultSet.next()) {
-                if (columnName.equalsIgnoreCase(resultSet.getString("name"))) {
-                    return true;
-                }
-            }
-        }
-        return false;
     }
 
     private String playerAccountId(UUID playerId) {

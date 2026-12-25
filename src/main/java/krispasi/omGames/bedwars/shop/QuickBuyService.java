@@ -1,8 +1,6 @@
 package krispasi.omGames.bedwars.shop;
 
-import java.io.File;
 import java.sql.Connection;
-import java.sql.DriverManager;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
@@ -13,8 +11,8 @@ import java.util.Map;
 import java.util.UUID;
 import java.util.logging.Level;
 import java.util.logging.Logger;
+import krispasi.omGames.storage.OmGamesDatabase;
 import org.bukkit.plugin.java.JavaPlugin;
-import krispasi.omGames.storage.OmGamesDatabaseFiles;
 
 /**
  * Persists quick-buy layout per player.
@@ -40,21 +38,21 @@ public class QuickBuyService {
             """;
     private static final String DELETE_SQL = "DELETE FROM quick_buy WHERE player_uuid = ? AND slot = ?";
 
-    private final File databaseFile;
+    private final OmGamesDatabase database;
     private final Logger logger;
     private Connection connection;
     private final Map<UUID, Map<Integer, String>> quickBuy = new HashMap<>();
     private final Map<UUID, Boolean> editing = new HashMap<>();
     private final Map<UUID, Integer> pendingSlots = new HashMap<>();
 
-    public QuickBuyService(JavaPlugin plugin) {
-        this.databaseFile = OmGamesDatabaseFiles.getMainDatabaseFile(plugin.getDataFolder());
+    public QuickBuyService(JavaPlugin plugin, OmGamesDatabase database) {
+        this.database = database;
         this.logger = plugin.getLogger();
     }
 
     public void load() {
         try {
-            openConnection();
+            connection = database.connection();
             createTable();
             loadAll();
         } catch (SQLException ex) {
@@ -63,7 +61,7 @@ public class QuickBuyService {
     }
 
     public void shutdown() {
-        closeConnection();
+        connection = null;
         quickBuy.clear();
         editing.clear();
         pendingSlots.clear();
@@ -146,20 +144,6 @@ public class QuickBuyService {
         pendingSlots.remove(playerId);
     }
 
-    private void openConnection() throws SQLException {
-        if (connection != null) {
-            return;
-        }
-        File parent = databaseFile.getParentFile();
-        if (parent != null) {
-            parent.mkdirs();
-        }
-        connection = DriverManager.getConnection("jdbc:sqlite:" + databaseFile.getAbsolutePath());
-        try (Statement statement = connection.createStatement()) {
-            statement.execute("PRAGMA busy_timeout = 5000");
-        }
-    }
-
     private void createTable() throws SQLException {
         try (Statement statement = connection.createStatement()) {
             statement.execute(TABLE_SQL);
@@ -186,17 +170,5 @@ public class QuickBuyService {
                 quickBuy.computeIfAbsent(playerId, key -> new HashMap<>()).put(slot, itemId);
             }
         }
-    }
-
-    private void closeConnection() {
-        if (connection == null) {
-            return;
-        }
-        try {
-            connection.close();
-        } catch (SQLException ex) {
-            logger.log(Level.WARNING, "Failed to close quick buy database.", ex);
-        }
-        connection = null;
     }
 }

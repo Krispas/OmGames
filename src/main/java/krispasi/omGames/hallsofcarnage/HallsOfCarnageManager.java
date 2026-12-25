@@ -14,6 +14,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import krispasi.omGames.storage.OmGamesDatabase;
 import krispasi.omGames.storage.YamlFiles;
 import org.apache.commons.lang3.tuple.Pair;
 import net.kyori.adventure.text.Component;
@@ -90,11 +91,11 @@ public final class HallsOfCarnageManager {
             "extreme", new DifficultyOption("extreme", "Extreme", 2.0)
     );
 
-    public HallsOfCarnageManager(JavaPlugin plugin) {
+    public HallsOfCarnageManager(JavaPlugin plugin, OmGamesDatabase database) {
         this.plugin = plugin;
         this.menuInteractionKey = new org.bukkit.NamespacedKey(plugin, "hoc_menu_interaction");
         this.legacyMenuVillagerKey = new org.bukkit.NamespacedKey(plugin, "hoc_menu_villager");
-        this.shameService = new HallsShameService(plugin);
+        this.shameService = new HallsShameService(plugin, database);
     }
 
     public void load() {

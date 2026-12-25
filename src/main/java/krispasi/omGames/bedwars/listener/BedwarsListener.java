@@ -18,6 +18,7 @@ import krispasi.omGames.bedwars.model.BedLocation;
 import krispasi.omGames.bedwars.model.BedState;
 import krispasi.omGames.bedwars.model.ShopType;
 import krispasi.omGames.bedwars.model.TeamColor;
+import krispasi.omGames.bedwars.recovery.MatchParticipantMarker;
 import krispasi.omGames.bedwars.shop.ShopConfig;
 import krispasi.omGames.bedwars.shop.ShopItemDefinition;
 import krispasi.omGames.bedwars.gui.MapSelectMenu;
@@ -1253,6 +1254,7 @@ public class BedwarsListener extends BedwarsListenerRuntimeSupport implements Li
                 consumeSingleItem(player, event.getHand());
                 return;
             }
+            session.rememberOriginalBlock(event.getBlockReplacedState());
             if (isPlaceableBedItem(event.getItemInHand())) {
                 BedLocation location = resolvePlacedBedLocation(block);
                 if (location == null || !session.placeTeamBed(player, location)) {
@@ -1266,7 +1268,6 @@ public class BedwarsListener extends BedwarsListenerRuntimeSupport implements Li
                 }
                 return;
             }
-            session.rememberOriginalBlock(event.getBlockReplacedState());
             session.recordPlacedBlock(point, event.getItemInHand());
         });
     }
@@ -1395,6 +1396,7 @@ public class BedwarsListener extends BedwarsListenerRuntimeSupport implements Li
                     return;
                 }
             }
+            event.getReplacedBlockStates().forEach(session::rememberOriginalBlock);
             ItemStack placedItem = event.getItemInHand();
             if (isPlaceableBedItem(placedItem)) {
                 BedLocation location = resolvePlacedBedLocation(event.getBlockPlaced());
@@ -1405,7 +1407,6 @@ public class BedwarsListener extends BedwarsListenerRuntimeSupport implements Li
             }
             for (org.bukkit.block.BlockState state : event.getReplacedBlockStates()) {
                 Block block = state.getBlock();
-                session.rememberOriginalBlock(state);
                 session.recordPlacedBlock(new BlockPoint(block.getX(), block.getY(), block.getZ()), placedItem);
             }
         });
@@ -2207,11 +2208,20 @@ public class BedwarsListener extends BedwarsListenerRuntimeSupport implements Li
                 refreshInvisibility(player, session);
                 syncInvisibilityForViewer(player, session);
             }
+            if (session != null && session.isActive() && session.isParticipant(player.getUniqueId())) {
+                // The session has already put them back into the match, its countdown or its lobby.
+                deliverPendingLoyaltyTridents(player);
+                return;
+            }
             if (isOutsideRunningBedwarsGame(player, session)) {
-                if (!canEditProtectedBedwarsWorld(player, session)) {
+                boolean leftFromMatch = MatchParticipantMarker.cleanUp(bedwarsManager.getPlugin(), player);
+                if (leftFromMatch || !canEditProtectedBedwarsWorld(player, session)) {
                     restoreOutsideGameBedwarsLobbyState(player);
                 }
                 applyOutsideGameBedwarsBuffs(player);
+            } else {
+                // Outside BedWars nothing the player carries belongs to a match.
+                MatchParticipantMarker.remove(bedwarsManager.getPlugin(), player);
             }
             deliverPendingLoyaltyTridents(player);
         });

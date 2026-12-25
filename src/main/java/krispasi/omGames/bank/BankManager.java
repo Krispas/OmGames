@@ -10,6 +10,7 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import krispasi.omGames.OmVeinsAPI;
+import krispasi.omGames.storage.OmGamesDatabase;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.Material;
@@ -52,9 +53,9 @@ public final class BankManager {
     private final NamespacedKey terminalEditorKey;
     private final NamespacedKey omCreditCardKey;
 
-    public BankManager(JavaPlugin plugin) {
+    public BankManager(JavaPlugin plugin, OmGamesDatabase sharedDatabase) {
         this.plugin = plugin;
-        this.database = new BankDatabaseService(plugin);
+        this.database = new BankDatabaseService(plugin, sharedDatabase);
         this.placementService = new BankTerminalPlacementService(this, plugin);
         this.cardIdKey = new NamespacedKey(plugin, "bank_card_id");
         this.terminalIdKey = new NamespacedKey(plugin, "bank_terminal_id");

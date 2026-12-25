@@ -1,8 +1,6 @@
 package krispasi.omGames.hallsofcarnage;
 
-import java.io.File;
 import java.sql.Connection;
-import java.sql.DriverManager;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
@@ -12,7 +10,7 @@ import java.util.List;
 import java.util.UUID;
 import java.util.logging.Level;
 import java.util.logging.Logger;
-import krispasi.omGames.storage.OmGamesDatabaseFiles;
+import krispasi.omGames.storage.OmGamesDatabase;
 import org.bukkit.plugin.java.JavaPlugin;
 
 public final class HallsShameService {
@@ -42,38 +40,30 @@ public final class HallsShameService {
             )
             """;
 
-    private final File databaseFile;
+    private final OmGamesDatabase database;
     private final Logger logger;
     private Connection connection;
 
-    public HallsShameService(JavaPlugin plugin) {
-        this.databaseFile = OmGamesDatabaseFiles.getMainDatabaseFile(plugin.getDataFolder());
+    public HallsShameService(JavaPlugin plugin, OmGamesDatabase database) {
+        this.database = database;
         this.logger = plugin.getLogger();
     }
 
     public void load() {
         try {
-            openConnection();
+            connection = database.connection();
             try (Statement statement = connection.createStatement()) {
                 statement.execute(SHAME_TABLE_SQL);
                 statement.execute(HISTORY_TABLE_SQL);
                 statement.execute(ENDLESS_TABLE_SQL);
-                ensureCompletionDifficultyColumn(statement);
             }
+            database.ensureColumn("hoc_completed_scenarios", "difficulty_id", "TEXT NOT NULL DEFAULT 'normal'");
         } catch (SQLException ex) {
             logger.log(Level.SEVERE, "Failed to load Halls of Carnage shame database.", ex);
         }
     }
 
     public void shutdown() {
-        if (connection == null) {
-            return;
-        }
-        try {
-            connection.close();
-        } catch (SQLException ex) {
-            logger.log(Level.WARNING, "Failed to close Halls of Carnage shame database.", ex);
-        }
         connection = null;
     }
 
@@ -246,17 +236,6 @@ public final class HallsShameService {
         }
     }
 
-    private void ensureCompletionDifficultyColumn(Statement statement) throws SQLException {
-        try (ResultSet rs = statement.executeQuery("PRAGMA table_info(hoc_completed_scenarios)")) {
-            while (rs.next()) {
-                if ("difficulty_id".equalsIgnoreCase(rs.getString("name"))) {
-                    return;
-                }
-            }
-        }
-        statement.execute("ALTER TABLE hoc_completed_scenarios ADD COLUMN difficulty_id TEXT NOT NULL DEFAULT 'normal'");
-    }
-
     private int difficultyRank(String difficultyId) {
         return switch (difficultyId == null ? "" : difficultyId.toLowerCase(java.util.Locale.ROOT)) {
             case "extreme" -> 3;
@@ -264,20 +243,6 @@ public final class HallsShameService {
             case "normal" -> 1;
             default -> 0;
         };
-    }
-
-    private void openConnection() throws SQLException {
-        if (connection != null) {
-            return;
-        }
-        File parent = databaseFile.getParentFile();
-        if (parent != null) {
-            parent.mkdirs();
-        }
-        connection = DriverManager.getConnection("jdbc:sqlite:" + databaseFile.getAbsolutePath());
-        try (Statement statement = connection.createStatement()) {
-            statement.execute("PRAGMA busy_timeout = 5000");
-        }
     }
 
     public record ShameEntry(UUID playerId, int shame) {

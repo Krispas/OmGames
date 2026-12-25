@@ -1,8 +1,6 @@
 package krispasi.omGames.chess;
 
-import java.io.File;
 import java.sql.Connection;
-import java.sql.DriverManager;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
@@ -13,7 +11,7 @@ import java.util.List;
 import java.util.UUID;
 import java.util.logging.Level;
 import java.util.logging.Logger;
-import krispasi.omGames.storage.OmGamesDatabaseFiles;
+import krispasi.omGames.storage.OmGamesDatabase;
 import org.bukkit.plugin.java.JavaPlugin;
 
 public final class ChessDatabaseService {
@@ -123,7 +121,7 @@ public final class ChessDatabaseService {
             )
             """;
 
-    private final File databaseFile;
+    private final OmGamesDatabase database;
     private final Logger logger;
     private Connection connection;
 
@@ -180,14 +178,14 @@ public final class ChessDatabaseService {
     ) {
     }
 
-    public ChessDatabaseService(JavaPlugin plugin) {
-        this.databaseFile = OmGamesDatabaseFiles.getMainDatabaseFile(plugin.getDataFolder());
+    public ChessDatabaseService(JavaPlugin plugin, OmGamesDatabase database) {
+        this.database = database;
         this.logger = plugin.getLogger();
     }
 
     public void load() {
         try {
-            openConnection();
+            connection = database.connection();
             try (Statement statement = connection.createStatement()) {
                 statement.execute(MATCHES_SQL);
                 statement.execute(EVENTS_SQL);
@@ -195,29 +193,21 @@ public final class ChessDatabaseService {
                 statement.execute(BOARDS_SQL);
                 statement.execute(ACTIVE_MATCH_STATE_SQL);
             }
-            ensureMatchColumn("show_annotation", "INTEGER NOT NULL DEFAULT 0");
-            ensureActiveMatchColumn("figure_style", "TEXT NOT NULL DEFAULT 'default'");
-            ensureActiveMatchColumn("timer_enabled", "INTEGER NOT NULL DEFAULT 0");
-            ensureActiveMatchColumn("white_timer_millis", "INTEGER NOT NULL DEFAULT 0");
-            ensureActiveMatchColumn("black_timer_millis", "INTEGER NOT NULL DEFAULT 0");
-            ensureActiveMatchColumn("check_bonus_millis", "INTEGER NOT NULL DEFAULT 0");
-            ensureActiveMatchColumn("move_bonus_millis", "INTEGER NOT NULL DEFAULT 0");
-            ensureActiveMatchColumn("turn_started_millis", "INTEGER NOT NULL DEFAULT 0");
-            ensureActiveMatchColumn("paused", "INTEGER NOT NULL DEFAULT 0");
+            database.ensureColumn("chess_matches", "show_annotation", "INTEGER NOT NULL DEFAULT 0");
+            database.ensureColumn("chess_active_match_state", "figure_style", "TEXT NOT NULL DEFAULT 'default'");
+            database.ensureColumn("chess_active_match_state", "timer_enabled", "INTEGER NOT NULL DEFAULT 0");
+            database.ensureColumn("chess_active_match_state", "white_timer_millis", "INTEGER NOT NULL DEFAULT 0");
+            database.ensureColumn("chess_active_match_state", "black_timer_millis", "INTEGER NOT NULL DEFAULT 0");
+            database.ensureColumn("chess_active_match_state", "check_bonus_millis", "INTEGER NOT NULL DEFAULT 0");
+            database.ensureColumn("chess_active_match_state", "move_bonus_millis", "INTEGER NOT NULL DEFAULT 0");
+            database.ensureColumn("chess_active_match_state", "turn_started_millis", "INTEGER NOT NULL DEFAULT 0");
+            database.ensureColumn("chess_active_match_state", "paused", "INTEGER NOT NULL DEFAULT 0");
         } catch (SQLException ex) {
             logger.log(Level.SEVERE, "Failed to load Chess database tables.", ex);
         }
     }
 
     public void shutdown() {
-        if (connection == null) {
-            return;
-        }
-        try {
-            connection.close();
-        } catch (SQLException ex) {
-            logger.log(Level.WARNING, "Failed to close Chess database.", ex);
-        }
         connection = null;
     }
 
@@ -732,10 +722,12 @@ public final class ChessDatabaseService {
                     ids.add(resultSet.getLong("match_id"));
                 }
             }
-            for (long id : ids) {
-                deleteMatch(id);
-            }
-            return ids.size();
+            return database.transaction(() -> {
+                for (long id : ids) {
+                    deleteMatch(id);
+                }
+                return ids.size();
+            });
         } catch (SQLException ex) {
             logger.log(Level.WARNING, "Failed to delete Chess match logs.", ex);
             return 0;
@@ -1153,49 +1145,5 @@ public final class ChessDatabaseService {
 
     private String asBooleanText(int value) {
         return value == 0 ? "false" : "true";
-    }
-
-    private void ensureMatchColumn(String columnName, String definition) throws SQLException {
-        if (hasColumn("chess_matches", columnName)) {
-            return;
-        }
-        try (Statement statement = connection.createStatement()) {
-            statement.execute("ALTER TABLE chess_matches ADD COLUMN " + columnName + " " + definition);
-        }
-    }
-
-    private void ensureActiveMatchColumn(String columnName, String definition) throws SQLException {
-        if (hasColumn("chess_active_match_state", columnName)) {
-            return;
-        }
-        try (Statement statement = connection.createStatement()) {
-            statement.execute("ALTER TABLE chess_active_match_state ADD COLUMN " + columnName + " " + definition);
-        }
-    }
-
-    private boolean hasColumn(String tableName, String columnName) throws SQLException {
-        try (PreparedStatement statement = connection.prepareStatement("PRAGMA table_info(" + tableName + ")");
-             ResultSet resultSet = statement.executeQuery()) {
-            while (resultSet.next()) {
-                if (columnName.equalsIgnoreCase(resultSet.getString("name"))) {
-                    return true;
-                }
-            }
-        }
-        return false;
-    }
-
-    private void openConnection() throws SQLException {
-        if (connection != null) {
-            return;
-        }
-        File parent = databaseFile.getParentFile();
-        if (parent != null) {
-            parent.mkdirs();
-        }
-        connection = DriverManager.getConnection("jdbc:sqlite:" + databaseFile.getAbsolutePath());
-        try (Statement statement = connection.createStatement()) {
-            statement.execute("PRAGMA busy_timeout = 5000");
-        }
     }
 }

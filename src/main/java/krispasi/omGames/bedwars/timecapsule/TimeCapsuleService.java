@@ -1,8 +1,6 @@
 package krispasi.omGames.bedwars.timecapsule;
 
-import java.io.File;
 import java.sql.Connection;
-import java.sql.DriverManager;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
@@ -16,7 +14,7 @@ import java.util.UUID;
 import java.util.concurrent.ThreadLocalRandom;
 import java.util.logging.Level;
 import java.util.logging.Logger;
-import krispasi.omGames.storage.OmGamesDatabaseFiles;
+import krispasi.omGames.storage.OmGamesDatabase;
 import org.bukkit.plugin.java.JavaPlugin;
 
 public class TimeCapsuleService {
@@ -52,18 +50,18 @@ public class TimeCapsuleService {
             """;
     private static final String DELETE_SQL = "DELETE FROM time_capsules WHERE capsule_id = ?";
 
-    private final File databaseFile;
+    private final OmGamesDatabase database;
     private final Logger logger;
     private Connection connection;
 
-    public TimeCapsuleService(JavaPlugin plugin) {
-        this.databaseFile = OmGamesDatabaseFiles.getMainDatabaseFile(plugin.getDataFolder());
+    public TimeCapsuleService(JavaPlugin plugin, OmGamesDatabase database) {
+        this.database = database;
         this.logger = plugin.getLogger();
     }
 
     public void load() {
         try {
-            openConnection();
+            connection = database.connection();
             createTable();
         } catch (SQLException ex) {
             logger.log(Level.SEVERE, "Failed to load time capsules.", ex);
@@ -71,7 +69,7 @@ public class TimeCapsuleService {
     }
 
     public void shutdown() {
-        closeConnection();
+        connection = null;
     }
 
     public boolean saveCapsule(TimeCapsuleQueueType queueType, UUID creatorId, String contentsBase64) {
@@ -104,45 +102,38 @@ public class TimeCapsuleService {
             logger.warning("Time capsule database is not available.");
             return List.of();
         }
-        boolean previousAutoCommit = true;
         try {
-            previousAutoCommit = connection.getAutoCommit();
-            connection.setAutoCommit(false);
+            return database.transaction(() -> {
+                List<StoredTimeCapsule> storedCapsules = loadCapsules(queueType);
+                if (storedCapsules.isEmpty()) {
+                    return List.of();
+                }
 
-            List<StoredTimeCapsule> storedCapsules = loadCapsules(queueType);
-            if (storedCapsules.isEmpty()) {
-                connection.commit();
-                return List.of();
-            }
-
-            Collections.shuffle(storedCapsules);
-            List<ClaimedTimeCapsule> claimedCapsules = new ArrayList<>(amount);
-            Set<String> consumedIds = new LinkedHashSet<>();
-            if (storedCapsules.size() >= amount) {
-                for (int i = 0; i < amount; i++) {
-                    StoredTimeCapsule capsule = storedCapsules.get(i);
-                    claimedCapsules.add(new ClaimedTimeCapsule(capsule.contentsBase64(), capsule.creatorId()));
-                    consumedIds.add(capsule.capsuleId());
+                Collections.shuffle(storedCapsules);
+                List<ClaimedTimeCapsule> claimedCapsules = new ArrayList<>(amount);
+                Set<String> consumedIds = new LinkedHashSet<>();
+                if (storedCapsules.size() >= amount) {
+                    for (int i = 0; i < amount; i++) {
+                        StoredTimeCapsule capsule = storedCapsules.get(i);
+                        claimedCapsules.add(new ClaimedTimeCapsule(capsule.contentsBase64(), capsule.creatorId()));
+                        consumedIds.add(capsule.capsuleId());
+                    }
+                } else {
+                    for (StoredTimeCapsule capsule : storedCapsules) {
+                        claimedCapsules.add(new ClaimedTimeCapsule(capsule.contentsBase64(), capsule.creatorId()));
+                        consumedIds.add(capsule.capsuleId());
+                    }
+                    while (claimedCapsules.size() < amount) {
+                        StoredTimeCapsule capsule = storedCapsules.get(ThreadLocalRandom.current().nextInt(storedCapsules.size()));
+                        claimedCapsules.add(new ClaimedTimeCapsule(capsule.contentsBase64(), capsule.creatorId()));
+                    }
                 }
-            } else {
-                for (StoredTimeCapsule capsule : storedCapsules) {
-                    claimedCapsules.add(new ClaimedTimeCapsule(capsule.contentsBase64(), capsule.creatorId()));
-                    consumedIds.add(capsule.capsuleId());
-                }
-                while (claimedCapsules.size() < amount) {
-                    StoredTimeCapsule capsule = storedCapsules.get(ThreadLocalRandom.current().nextInt(storedCapsules.size()));
-                    claimedCapsules.add(new ClaimedTimeCapsule(capsule.contentsBase64(), capsule.creatorId()));
-                }
-            }
-            deleteCapsules(consumedIds);
-            connection.commit();
-            return List.copyOf(claimedCapsules);
+                deleteCapsules(consumedIds);
+                return List.copyOf(claimedCapsules);
+            });
         } catch (SQLException ex) {
-            rollbackQuietly();
             logger.log(Level.WARNING, "Failed to claim time capsules for queue " + queueType.key(), ex);
             return List.of();
-        } finally {
-            restoreAutoCommit(previousAutoCommit);
         }
     }
 
@@ -233,58 +224,10 @@ public class TimeCapsuleService {
         }
     }
 
-    private void openConnection() throws SQLException {
-        if (connection != null) {
-            return;
-        }
-        File parent = databaseFile.getParentFile();
-        if (parent != null) {
-            parent.mkdirs();
-        }
-        connection = DriverManager.getConnection("jdbc:sqlite:" + databaseFile.getAbsolutePath());
-        try (Statement statement = connection.createStatement()) {
-            statement.execute("PRAGMA busy_timeout = 5000");
-        }
-    }
-
     private void createTable() throws SQLException {
         try (Statement statement = connection.createStatement()) {
             statement.execute(TABLE_SQL);
         }
-    }
-
-    private void rollbackQuietly() {
-        if (connection == null) {
-            return;
-        }
-        try {
-            connection.rollback();
-        } catch (SQLException ex) {
-            logger.log(Level.WARNING, "Failed to roll back time capsule transaction.", ex);
-        }
-    }
-
-    private void restoreAutoCommit(boolean autoCommit) {
-        if (connection == null) {
-            return;
-        }
-        try {
-            connection.setAutoCommit(autoCommit);
-        } catch (SQLException ex) {
-            logger.log(Level.WARNING, "Failed to restore time capsule auto-commit mode.", ex);
-        }
-    }
-
-    private void closeConnection() {
-        if (connection == null) {
-            return;
-        }
-        try {
-            connection.close();
-        } catch (SQLException ex) {
-            logger.log(Level.WARNING, "Failed to close time capsule database.", ex);
-        }
-        connection = null;
     }
 
     public record ClaimedTimeCapsule(String contentsBase64, UUID creatorId) {

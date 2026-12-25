@@ -838,6 +838,7 @@ final class GameSessionCustomItemRuntime {
 
         List<BlockPoint> shellPoints = new ArrayList<>(shellBlocks.size());
         for (Block block : shellBlocks) {
+            session.rememberOriginalBlock(block);
             block.setType(Material.BEDROCK, false);
             BlockPoint point = toPoint(block);
             shellPoints.add(point);
@@ -2155,6 +2156,7 @@ final class GameSessionCustomItemRuntime {
         if (origin == null) {
             return;
         }
+        session.rememberOriginalBlock(origin);
         origin.setType(Material.CHEST, false);
         if (origin.getBlockData() instanceof Directional directional) {
             directional.setFacing(forward);

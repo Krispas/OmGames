@@ -11,6 +11,7 @@ import krispasi.omGames.bedwars.generator.*;
 import krispasi.omGames.bedwars.gui.*;
 import krispasi.omGames.bedwars.item.*;
 import krispasi.omGames.bedwars.model.*;
+import krispasi.omGames.bedwars.recovery.MatchParticipantMarker;
 import krispasi.omGames.bedwars.shop.*;
 import krispasi.omGames.bedwars.timecapsule.TimeCapsuleItemData;
 import krispasi.omGames.bedwars.upgrade.*;
@@ -224,6 +225,10 @@ abstract class GameSessionMatchFlowSupport extends GameSessionRuntimeSupport {
     public void stop() {
         stopInternal();
         cleanupWorld();
+        if (worldJournal != null && arena.getWorld() != null) {
+            worldJournal.finish(arena.getWorld());
+            worldJournal = null;
+        }
         resetState();
         state = GameState.IDLE;
     }
@@ -779,6 +784,27 @@ abstract class GameSessionMatchFlowSupport extends GameSessionRuntimeSupport {
         }
     }
 
+    private void rememberWorldTime(long time, boolean advancing) {
+        if (worldJournal != null) {
+            worldJournal.recordTime(time, advancing);
+        }
+    }
+
+    protected void rememberAsteroidPath(World world, Material material, BlockPoint min, BlockPoint max) {
+        if (worldJournal != null) {
+            worldJournal.recordSweep(world, material, min, max);
+        }
+    }
+
+    /**
+     * Must be called before match code changes a block that players did not place themselves.
+     */
+    public void rememberOriginalBlock(Block block) {
+        if (block != null && worldJournal != null) {
+            worldJournal.record(block);
+        }
+    }
+
     protected void prepareBloodMoonWorld() {
         World world = arena.getWorld();
         if (world == null) {
@@ -789,6 +815,7 @@ abstract class GameSessionMatchFlowSupport extends GameSessionRuntimeSupport {
         }
         if (previousDaylightCycle == null) {
             previousDaylightCycle = world.getGameRuleValue(GameRules.ADVANCE_TIME);
+            rememberWorldTime(previousWorldTime, !Boolean.FALSE.equals(previousDaylightCycle));
         }
         world.setGameRule(GameRules.ADVANCE_TIME, false);
         world.setTime(18000L);
@@ -917,6 +944,7 @@ abstract class GameSessionMatchFlowSupport extends GameSessionRuntimeSupport {
                     }
                     Material material = MOON_BIG_DEBRIS_MATERIALS.get(
                             ThreadLocalRandom.current().nextInt(MOON_BIG_DEBRIS_MATERIALS.size()));
+                    rememberOriginalBlock(block);
                     block.setType(material, false);
                     placedBlocks.add(new BlockPoint(x, y, z));
                 }
@@ -936,6 +964,7 @@ abstract class GameSessionMatchFlowSupport extends GameSessionRuntimeSupport {
         if (placedBlocks.contains(new BlockPoint(crateBlock.getX(), crateBlock.getY(), crateBlock.getZ()))) {
             placedBlocks.remove(new BlockPoint(crateBlock.getX(), crateBlock.getY(), crateBlock.getZ()));
         }
+        rememberOriginalBlock(crateBlock);
         crateBlock.setType(Material.BARREL, false);
         placedBlocks.add(new BlockPoint(crateBlock.getX(), crateBlock.getY(), crateBlock.getZ()));
         BlockState state = crateBlock.getState();
@@ -1573,8 +1602,12 @@ abstract class GameSessionMatchFlowSupport extends GameSessionRuntimeSupport {
         if (world == null) {
             return;
         }
-        world.getBlockAt(location.head().x(), location.head().y(), location.head().z()).setType(Material.AIR, false);
-        world.getBlockAt(location.foot().x(), location.foot().y(), location.foot().z()).setType(Material.AIR, false);
+        Block headBlock = world.getBlockAt(location.head().x(), location.head().y(), location.head().z());
+        Block footBlock = world.getBlockAt(location.foot().x(), location.foot().y(), location.foot().z());
+        rememberOriginalBlock(headBlock);
+        rememberOriginalBlock(footBlock);
+        headBlock.setType(Material.AIR, false);
+        footBlock.setType(Material.AIR, false);
     }
 
     protected void triggerBedDestruction() {
@@ -1609,8 +1642,9 @@ abstract class GameSessionMatchFlowSupport extends GameSessionRuntimeSupport {
         for (BlockPoint point : placedBlocks) {
             world.getBlockAt(point.x(), point.y(), point.z()).setType(Material.AIR, false);
         }
-        originalBlocks.forEach((point, original) ->
-                world.getBlockAt(point.x(), point.y(), point.z()).setBlockData(original, false));
+        if (worldJournal != null) {
+            worldJournal.restore(world);
+        }
         restoreBeds();
         Location lobby = bedwarsManager.getLobbyLocation();
         Set<UUID> relocatedPlayers = new HashSet<>();
@@ -1620,6 +1654,7 @@ abstract class GameSessionMatchFlowSupport extends GameSessionRuntimeSupport {
                 continue;
             }
             relocatedPlayers.add(playerId);
+            MatchParticipantMarker.remove(bedwarsManager.getPlugin(), player);
             player.setGameMode(GameMode.SURVIVAL);
             player.setAllowFlight(false);
             player.setFlying(false);
@@ -1677,6 +1712,7 @@ abstract class GameSessionMatchFlowSupport extends GameSessionRuntimeSupport {
                 Block block = world.getBlockAt(centerX + dx, floorY, centerZ + dz);
                 BlockPoint point = new BlockPoint(block.getX(), block.getY(), block.getZ());
                 temporaryMapLobbyIslandBlocks.put(point, block.getState());
+                rememberOriginalBlock(block);
                 block.setType(Material.BARRIER, false);
             }
         }
@@ -1726,6 +1762,9 @@ abstract class GameSessionMatchFlowSupport extends GameSessionRuntimeSupport {
         if (world == null) {
             return;
         }
+        if (worldJournal == null) {
+            worldJournal = bedwarsManager.getWorldRecovery().openJournal(arena);
+        }
         forceLoadMap(world);
         clearDroppedItems(world);
         applyWorldBorder(world);
@@ -1745,6 +1784,7 @@ abstract class GameSessionMatchFlowSupport extends GameSessionRuntimeSupport {
         int maxChunkX = Math.floorDiv(maxX, 16);
         int minChunkZ = Math.floorDiv(minZ, 16);
         int maxChunkZ = Math.floorDiv(maxZ, 16);
+        worldJournal.recordChunks(minChunkX, minChunkZ, maxChunkX, maxChunkZ);
         for (int chunkX = minChunkX; chunkX <= maxChunkX; chunkX++) {
             for (int chunkZ = minChunkZ; chunkZ <= maxChunkZ; chunkZ++) {
                 world.setChunkForceLoaded(chunkX, chunkZ, true);
@@ -1795,6 +1835,7 @@ abstract class GameSessionMatchFlowSupport extends GameSessionRuntimeSupport {
         };
 
         Block headBlock = world.getBlockAt(head.x(), head.y(), head.z());
+        rememberOriginalBlock(headBlock);
         headBlock.setType(team.bed(), false);
         Bed headData = (Bed) team.bed().createBlockData();
         headData.setPart(Bed.Part.HEAD);
@@ -1802,6 +1843,7 @@ abstract class GameSessionMatchFlowSupport extends GameSessionRuntimeSupport {
         headBlock.setBlockData(headData, false);
 
         Block footBlock = world.getBlockAt(foot.x(), foot.y(), foot.z());
+        rememberOriginalBlock(footBlock);
         footBlock.setType(team.bed(), false);
         Bed footData = (Bed) team.bed().createBlockData();
         footData.setPart(Bed.Part.FOOT);
@@ -1893,6 +1935,7 @@ abstract class GameSessionMatchFlowSupport extends GameSessionRuntimeSupport {
             previousBorderDamageAmount = border.getDamageAmount();
             previousBorderDamageBuffer = border.getDamageBuffer();
             previousBorderWarningDistance = border.getWarningDistance();
+            worldJournal.recordBorder(border);
         }
         int minX = Math.min(corner1.x(), corner2.x());
         int maxX = Math.max(corner1.x(), corner2.x());
@@ -1997,7 +2040,6 @@ abstract class GameSessionMatchFlowSupport extends GameSessionRuntimeSupport {
         eliminatedTeams.clear();
         eliminationOrder.clear();
         placedBlocks.clear();
-        originalBlocks.clear();
         placedBlockItems.clear();
         moonBigAsteroidCrateLoot.clear();
         temporaryMapLobbyIslandBlocks.clear();

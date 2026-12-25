@@ -8,7 +8,6 @@ import java.nio.file.Files;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.sql.Connection;
-import java.sql.DriverManager;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
@@ -20,7 +19,7 @@ import java.util.Map;
 import java.util.TreeMap;
 import java.util.logging.Level;
 import java.util.logging.Logger;
-import krispasi.omGames.storage.OmGamesDatabaseFiles;
+import krispasi.omGames.storage.OmGamesDatabase;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.configuration.InvalidConfigurationException;
 import org.bukkit.configuration.file.YamlConfiguration;
@@ -53,17 +52,17 @@ public final class BedwarsConfigService {
 
     private final JavaPlugin plugin;
     private final Logger logger;
-    private final File databaseFile;
+    private final OmGamesDatabase database;
     private final Map<BedwarsConfigFile, String> defaultTexts = new EnumMap<>(BedwarsConfigFile.class);
     private final Map<BedwarsConfigFile, YamlConfiguration> defaults = new EnumMap<>(BedwarsConfigFile.class);
     private final Map<BedwarsConfigFile, YamlConfiguration> effective = new EnumMap<>(BedwarsConfigFile.class);
     private final Map<BedwarsConfigFile, Map<String, Object>> overrides = new EnumMap<>(BedwarsConfigFile.class);
     private Connection connection;
 
-    public BedwarsConfigService(JavaPlugin plugin) {
+    public BedwarsConfigService(JavaPlugin plugin, OmGamesDatabase database) {
         this.plugin = plugin;
         this.logger = plugin.getLogger();
-        this.databaseFile = OmGamesDatabaseFiles.getMainDatabaseFile(plugin.getDataFolder());
+        this.database = database;
     }
 
     public void load(File bedwarsFolder) {
@@ -81,7 +80,7 @@ public final class BedwarsConfigService {
             readOverrides();
         } catch (SQLException ex) {
             logger.log(Level.SEVERE, "Failed to load BedWars config changes. The plugin defaults are used.", ex);
-            closeConnection();
+            connection = null;
         }
         for (BedwarsConfigFile file : BedwarsConfigFile.values()) {
             rebuild(file);
@@ -90,7 +89,7 @@ public final class BedwarsConfigService {
     }
 
     public void shutdown() {
-        closeConnection();
+        connection = null;
     }
 
     /**
@@ -330,26 +329,10 @@ public final class BedwarsConfigService {
     }
 
     private void openConnection() throws SQLException {
-        if (connection != null) {
-            return;
-        }
-        connection = DriverManager.getConnection("jdbc:sqlite:" + databaseFile.getAbsolutePath());
+        connection = database.connection();
         try (Statement statement = connection.createStatement()) {
-            statement.execute("PRAGMA busy_timeout = 5000");
             statement.execute(OVERRIDES_SQL);
             statement.execute(STATE_SQL);
         }
-    }
-
-    private void closeConnection() {
-        if (connection == null) {
-            return;
-        }
-        try {
-            connection.close();
-        } catch (SQLException ex) {
-            logger.log(Level.WARNING, "Failed to close the BedWars config database.", ex);
-        }
-        connection = null;
     }
 }
