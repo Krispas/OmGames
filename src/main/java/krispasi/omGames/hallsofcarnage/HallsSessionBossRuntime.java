@@ -45,10 +45,15 @@ final class HallsSessionBossRuntime {
     private static final int DISPLAY_SMOOTHING_TICKS = 2;
     private static final int HIT_FLASH_TICKS = 4;
     private static final int RETRACT_TICKS = 24;
+    private static final int TOTEM_SINK_TICKS = 40;
+    private static final float TOTEM_WIDTH = 1.7f;
+    private static final float TOTEM_HEIGHT = 3.7f;
+    // The attack box is a little larger than the solid body, so that hits reach it first.
+    private static final float HITBOX_MARGIN = 0.12f;
     private static final int SLAM_HANG_TICKS = 4;
     private static final int SLAM_RECOVERY_TICKS = 12;
     private static final double SLAM_HEIGHT = 4.0;
-    private static final double HOVER_HEIGHT = 0.95;
+    private static final double HOVER_HEIGHT = 0.4;
     private static final double MAX_IDLE_FALL = 0.5;
     private static final double MAX_TURN_DEGREES = 20.0;
     private static final double WAVE_HIT_DISTANCE = 0.5;
@@ -120,18 +125,17 @@ final class HallsSessionBossRuntime {
             return;
         }
         activeFloorDifficulty = Math.max(0, floorDifficulty);
-        List<UUID> displayIds = spawnDisplays(type, location);
-        Interaction hitbox = world.spawn(location.clone().add(0.0, 0.1, 0.0), Interaction.class, entity -> {
-            setHitboxSize(entity, type, type.overdrive().initialScaleMultiplier());
+        List<UUID> totemIds = spawnTotem(type, location);
+        Interaction hitbox = world.spawn(location.clone(), Interaction.class, entity -> {
+            entity.setInteractionWidth(TOTEM_WIDTH);
+            entity.setInteractionHeight(TOTEM_HEIGHT);
             entity.setResponsive(true);
             entity.setPersistent(false);
             entity.addScoreboardTag(BOSS_TAG);
             entity.getPersistentDataContainer().set(bossIdKey, PersistentDataType.STRING, type.id());
         });
-        activeBoss = new ActiveBoss(type, location.clone(), displayIds, hitbox.getUniqueId(), seal,
-                arenaCells, scaledHealth(type), scaledHealth(type));
+        activeBoss = new ActiveBoss(type, location.clone(), totemIds, hitbox.getUniqueId(), seal, arenaCells);
         activeBoss.setScaleMultiplier(type.overdrive().initialScaleMultiplier());
-        renderPose(new Pose("", 0, 0.0));
         bossBar = Bukkit.createBossBar(type.name(), BarColor.RED, BarStyle.SEGMENTED_10);
         bossBar.setProgress(1.0);
         bossBar.setVisible(false);
@@ -140,7 +144,10 @@ final class HallsSessionBossRuntime {
 
     boolean isBossEntity(Entity entity) {
         return entity != null && activeBoss != null
-                && (entity.getUniqueId().equals(activeBoss.hitboxId()) || activeBoss.displayIds().contains(entity.getUniqueId()));
+                && (entity.getUniqueId().equals(activeBoss.hitboxId())
+                || activeBoss.displayIds().contains(entity.getUniqueId())
+                || activeBoss.totemIds().contains(entity.getUniqueId())
+                || activeBoss.body() != null && activeBoss.body().contains(entity.getUniqueId()));
     }
 
     boolean exitUnlocked() {
@@ -159,7 +166,7 @@ final class HallsSessionBossRuntime {
             activate(player);
             return AttackResult.handledResult();
         }
-        return damage(player, Math.max(1.0, damage), player.getLocation(), false)
+        return damage(player, Math.max(1.0, damage), player.getLocation(), HitKind.DIRECT)
                 ? AttackResult.damagedResult()
                 : AttackResult.handledResult();
     }
@@ -175,7 +182,7 @@ final class HallsSessionBossRuntime {
             activate(shooter);
             return AttackResult.handledResult();
         }
-        return damage(shooter, Math.max(1.0, damage), shooter.getLocation(), false)
+        return damage(shooter, Math.max(1.0, damage), shooter.getLocation(), HitKind.DIRECT)
                 ? AttackResult.damagedResult()
                 : AttackResult.handledResult();
     }
@@ -191,7 +198,7 @@ final class HallsSessionBossRuntime {
             activate(shooter);
             return AttackResult.handledResult();
         }
-        return damage(shooter, Math.max(1.0, damage), impactLocation, false)
+        return damage(shooter, Math.max(1.0, damage), impactLocation, HitKind.DIRECT)
                 ? AttackResult.damagedResult()
                 : AttackResult.handledResult();
     }
@@ -207,8 +214,7 @@ final class HallsSessionBossRuntime {
         if (bossCenter.distanceSquared(center) > effectiveRadius * effectiveRadius) {
             return false;
         }
-        damage(source, damage, center, false);
-        return true;
+        return damage(source, damage, center, HitKind.AREA);
     }
 
     void applyPoison(Player source, int durationTicks, int amplifier) {
@@ -230,7 +236,7 @@ final class HallsSessionBossRuntime {
                 }
                 Location center = activeBoss.location().clone().add(0.0, 2.4, 0.0);
                 world.spawnParticle(Particle.SPORE_BLOSSOM_AIR, center, 35, 1.7, 1.1, 1.7, 0.03);
-                damage(source, pulseDamage, null, true);
+                damage(source, pulseDamage, null, HitKind.POISON);
             }
         }.runTaskTimer(plugin, 20L, 20L);
     }
@@ -252,17 +258,23 @@ final class HallsSessionBossRuntime {
             bossBar = null;
         }
         if (activeBoss != null) {
-            for (UUID displayId : activeBoss.displayIds()) {
-                Entity display = Bukkit.getEntity(displayId);
-                if (display != null) {
-                    display.remove();
-                }
-            }
-            Entity hitbox = Bukkit.getEntity(activeBoss.hitboxId());
-            if (hitbox != null) {
-                hitbox.remove();
-            }
+            removeBossEntities();
             activeBoss = null;
+        }
+    }
+
+    private void removeBossEntities() {
+        List<UUID> ids = new ArrayList<>(activeBoss.displayIds());
+        ids.addAll(activeBoss.totemIds());
+        ids.add(activeBoss.hitboxId());
+        for (UUID entityId : ids) {
+            Entity entity = Bukkit.getEntity(entityId);
+            if (entity != null) {
+                entity.remove();
+            }
+        }
+        if (activeBoss.body() != null) {
+            activeBoss.body().remove();
         }
     }
 
@@ -271,17 +283,39 @@ final class HallsSessionBossRuntime {
             return;
         }
         activeBoss.setActive(true);
+        activeBoss.setWaking(true);
+        activeBoss.setFighters(Math.max(1, alivePlayers().size()));
         sealEntrance();
         bringParticipantsIntoArena();
-        if (bossBar != null) {
-            bossBar.setVisible(true);
-        }
         world.playSound(activeBoss.location(), Sound.BLOCK_RESPAWN_ANCHOR_CHARGE, 1.2f, 0.7f);
         for (UUID playerId : participants) {
             Player participant = Bukkit.getPlayer(playerId);
             if (participant != null && participant.getWorld().equals(world)) {
                 participant.sendTitle(activeBoss.type().name(), "The entrance seals behind you.", 10, 60, 10);
             }
+        }
+        new TotemSinking().runTaskTimer(plugin, 1L, 1L);
+    }
+
+    /** Replaces the totem with the boss. An explosion hides the change. */
+    private void appear() {
+        HallsBossType type = activeBoss.type();
+        Location center = activeBoss.location().clone().add(0.0, 2.0, 0.0);
+        world.spawnParticle(Particle.EXPLOSION, center, 12, 1.8, 1.5, 1.8, 0.0);
+        world.spawnParticle(Particle.LARGE_SMOKE, center, 80, 1.8, 1.5, 1.8, 0.05);
+        world.playSound(center, Sound.ENTITY_GENERIC_EXPLODE, 1.4f, 0.6f);
+        activeBoss.totemIds().stream().map(Bukkit::getEntity).filter(java.util.Objects::nonNull).forEach(Entity::remove);
+        activeBoss.totemIds().clear();
+        activeBoss.displayIds().addAll(spawnDisplays(type, activeBoss.location()));
+        if (type.solid()) {
+            activeBoss.setBody(new HallsBossBody(world, activeBoss.location(), type.hitboxWidth(), activeBoss.scaleMultiplier(),
+                    BOSS_TAG, DISPLAY_SMOOTHING_TICKS));
+        }
+        updateHitboxSize();
+        renderPose(new Pose("", 0, 0.0));
+        activeBoss.setWaking(false);
+        if (bossBar != null) {
+            bossBar.setVisible(true);
         }
         new RetractAnimation().runTaskTimer(plugin, 1L, 1L);
         startTicking();
@@ -317,20 +351,23 @@ final class HallsSessionBossRuntime {
         }
     }
 
-    /** Every player has their own hit cooldown, so that friends do not cancel each other's hits. */
-    private boolean damage(Player attacker, double amount, Location source, boolean bypassInvulnerability) {
-        if (activeBoss == null || !activeBoss.active()) {
+    /**
+     * Every player has their own hit cooldown, so that friends do not cancel each other's hits. Explosions have one of
+     * their own as well. Otherwise the arrow that causes an explosion would always cancel it.
+     */
+    private boolean damage(Player attacker, double amount, Location source, HitKind kind) {
+        if (activeBoss == null || !activeBoss.active() || activeBoss.waking()) {
             return false;
         }
         long now = System.currentTimeMillis();
-        if (!bypassInvulnerability && now < activeBoss.nextHitMillis(attacker.getUniqueId())) {
+        if (kind != HitKind.POISON && now < activeBoss.nextHitMillis(attacker.getUniqueId(), kind)) {
             return false;
         }
         pruneBossMinions();
         Location center = activeBoss.location().clone().add(0.0, 2.5, 0.0);
         if (bossIsShielded()) {
-            if (!bypassInvulnerability) {
-                activeBoss.setNextHitMillis(attacker.getUniqueId(), now + activeBoss.type().directHitInvulnerabilityMillis());
+            if (kind != HitKind.POISON) {
+                activeBoss.setNextHitMillis(attacker.getUniqueId(), kind, now + activeBoss.type().directHitInvulnerabilityMillis());
                 world.spawnParticle(Particle.ENCHANT, center, 35, 2.1, 1.5, 2.1, 0.05);
                 world.playSound(center, Sound.BLOCK_BEACON_POWER_SELECT, 0.55f, 0.45f);
                 int left = activeBoss.minions().size();
@@ -339,8 +376,8 @@ final class HallsSessionBossRuntime {
             }
             return false;
         }
-        if (!bypassInvulnerability) {
-            activeBoss.setNextHitMillis(attacker.getUniqueId(), now + activeBoss.type().directHitInvulnerabilityMillis());
+        if (kind != HitKind.POISON) {
+            activeBoss.setNextHitMillis(attacker.getUniqueId(), kind, now + activeBoss.type().directHitInvulnerabilityMillis());
             activeBoss.setHitFlashTicks(HIT_FLASH_TICKS);
         }
         activeBoss.setHealth(activeBoss.health() - amount);
@@ -394,6 +431,10 @@ final class HallsSessionBossRuntime {
         return dx * dx + dz * dz <= halfWidth * halfWidth;
     }
 
+    private enum HitKind {
+        DIRECT, AREA, POISON
+    }
+
     record AttackResult(boolean handled, boolean damaged) {
         private static AttackResult unhandledResult() {
             return new AttackResult(false, false);
@@ -420,16 +461,7 @@ final class HallsSessionBossRuntime {
         world.spawnParticle(Particle.EXPLOSION, center, 2, 0.4, 0.4, 0.4, 0.0);
         world.spawnParticle(Particle.ELECTRIC_SPARK, center, 100, 2.4, 1.8, 2.4, 0.08);
         world.playSound(center, Sound.ENTITY_GENERIC_EXPLODE, 1.2f, 0.75f);
-        for (UUID displayId : activeBoss.displayIds()) {
-            Entity display = Bukkit.getEntity(displayId);
-            if (display != null) {
-                display.remove();
-            }
-        }
-        Entity hitbox = Bukkit.getEntity(activeBoss.hitboxId());
-        if (hitbox != null) {
-            hitbox.remove();
-        }
+        removeBossEntities();
         if (bossBar != null) {
             bossBar.removeAll();
             bossBar = null;
@@ -460,6 +492,10 @@ final class HallsSessionBossRuntime {
         tickArchaicSpawnLockout();
         if (activeBoss.idleTicks() % 20 == 0) {
             bringParticipantsIntoArena();
+            activeBoss.setFighters(alivePlayers().size());
+        }
+        if (activeBoss.idleTicks() % 5 == 0) {
+            leadMinionsAround();
         }
         refreshBossBarPlayers();
         updateBossBar();
@@ -526,6 +562,27 @@ final class HallsSessionBossRuntime {
             }
             out.normalize().multiply(Math.min(0.6, 0.2 + depth * 0.25));
             player.setVelocity(out);
+        }
+    }
+
+    /** Monsters do not see that the boss is in their way. They get pushed along its side instead of running into it. */
+    private void leadMinionsAround() {
+        double reach = bodyHalfWidth() + 0.9;
+        Location center = activeBoss.location();
+        for (UUID minionId : activeBoss.minions().keySet()) {
+            if (!(Bukkit.getEntity(minionId) instanceof org.bukkit.entity.Mob mob) || mob.getTarget() == null) {
+                continue;
+            }
+            Vector out = mob.getLocation().toVector().subtract(center.toVector()).setY(0.0);
+            Vector goal = mob.getTarget().getLocation().toVector().subtract(center.toVector()).setY(0.0);
+            if (Math.max(Math.abs(out.getX()), Math.abs(out.getZ())) > reach || out.dot(goal) > 0.0 || out.lengthSquared() < 0.01) {
+                continue;
+            }
+            Vector along = new Vector(-out.getZ(), 0.0, out.getX()).normalize();
+            if (along.dot(goal) < 0.0) {
+                along.multiply(-1.0);
+            }
+            mob.setVelocity(along.multiply(0.35).setY(mob.getVelocity().getY()));
         }
     }
 
@@ -1435,26 +1492,44 @@ final class HallsSessionBossRuntime {
 
     private List<HallsBossType.DisplayPart> displayParts(HallsBossType type) {
         return !type.itemModel().isBlank() || type.displayParts().isEmpty()
-                ? List.of(new HallsBossType.DisplayPart("core", type.displayMaterial(), 0.0, 0.0, 0.0, 5.0, 5.0, 5.0))
+                ? List.of(new HallsBossType.DisplayPart("core", HallsModelPart.block(type.displayMaterial(), 5.0), 0.0))
                 : type.displayParts();
     }
 
     private List<UUID> spawnDisplays(HallsBossType type, Location location) {
-        boolean itemModel = !type.itemModel().isBlank();
         List<UUID> ids = new ArrayList<>();
         for (HallsBossType.DisplayPart part : displayParts(type)) {
-            Display display = itemModel
-                    ? world.spawn(location, ItemDisplay.class, entity -> entity.setItemStack(bossItem(type)))
-                    : world.spawn(location, BlockDisplay.class, entity -> entity.setBlock(part.material().createBlockData()));
-            display.setBillboard(Display.Billboard.FIXED);
-            display.setPersistent(false);
-            display.setTeleportDuration(DISPLAY_SMOOTHING_TICKS);
-            display.setTransformation(partTransformation(part, itemModel, AnimationPose.IDENTITY,
-                    type.overdrive().initialScaleMultiplier()));
-            display.addScoreboardTag(BOSS_TAG);
-            ids.add(display.getUniqueId());
+            ids.add(spawnPart(type, location, part.model(), !type.itemModel().isBlank(), activeBoss.scaleMultiplier()));
         }
         return ids;
+    }
+
+    private List<UUID> spawnTotem(HallsBossType type, Location location) {
+        List<UUID> ids = new ArrayList<>();
+        for (HallsModelPart part : type.totemParts()) {
+            ids.add(spawnPart(type, location, part, false, 1.0));
+        }
+        return ids;
+    }
+
+    private UUID spawnPart(HallsBossType type, Location location, HallsModelPart part, boolean itemModel, double scale) {
+        Display display = itemModel
+                ? world.spawn(location, ItemDisplay.class, entity -> entity.setItemStack(bossItem(type)))
+                : world.spawn(location, BlockDisplay.class, entity -> entity.setBlock(blockData(part)));
+        display.setBillboard(Display.Billboard.FIXED);
+        display.setPersistent(false);
+        display.setTeleportDuration(DISPLAY_SMOOTHING_TICKS);
+        display.setTransformation(partTransformation(part, itemModel, AnimationPose.IDENTITY, scale, 0.0));
+        display.addScoreboardTag(BOSS_TAG);
+        return display.getUniqueId();
+    }
+
+    private static org.bukkit.block.data.BlockData blockData(HallsModelPart part) {
+        try {
+            return part.material().createBlockData(part.blockData().isBlank() ? "" : "[" + part.blockData() + "]");
+        } catch (IllegalArgumentException ex) {
+            return part.material().createBlockData();
+        }
     }
 
     private static ItemStack bossItem(HallsBossType type) {
@@ -1473,17 +1548,19 @@ final class HallsSessionBossRuntime {
      * with the yaw of their entity. That way the client turns them all around the same axis, and they cannot come apart
      * while it moves them.
      */
-    private static Transformation partTransformation(HallsBossType.DisplayPart part, boolean itemModel, AnimationPose pose, double scale) {
-        float width = (float) (part.scaleX() * pose.scaleX() * scale);
-        float height = (float) (part.scaleY() * pose.scaleY() * scale);
-        float depth = (float) (part.scaleZ() * pose.scaleZ() * scale);
+    private static Transformation partTransformation(HallsModelPart part, boolean itemModel, AnimationPose pose, double scale, double lift) {
+        double width = part.scaleX() * pose.scaleX() * scale;
+        double height = part.scaleY() * pose.scaleY() * scale;
+        double depth = part.scaleZ() * pose.scaleZ() * scale;
         Vector3f middle = new Vector3f((float) (part.offsetX() * scale),
-                (float) ((part.offsetY() + part.scaleY() * 0.5) * scale), (float) (part.offsetZ() * scale));
-        if (!itemModel) {
-            // Blocks start in their corner, items are already centered.
-            middle.sub(width * 0.5f, height * 0.5f, depth * 0.5f);
+                (float) ((part.offsetY() + part.scaleY() * 0.5) * scale + lift), (float) (part.offsetZ() * scale));
+        Quaternionf rotation = HallsDisplayTransforms.partRotation(part);
+        if (itemModel) {
+            return new Transformation(middle, rotation, new Vector3f((float) width, (float) height, (float) depth), new Quaternionf());
         }
-        return new Transformation(middle, new Quaternionf(), new Vector3f(width, height, depth), new Quaternionf());
+        // Blocks start in their corner, items are already centered.
+        Transformation centered = HallsDisplayTransforms.centeredBlock(width, height, depth, rotation);
+        return new Transformation(middle.add(centered.getTranslation()), rotation, centered.getScale(), new Quaternionf());
     }
 
     /** Sets what the boss does this tick. It is drawn once per tick by {@link #tick()}; without a pose it idles. */
@@ -1507,7 +1584,7 @@ final class HallsSessionBossRuntime {
         float baseYaw = isArchaicGuard() || animation == null || animation.applyBaseYaw() ? yaw : 0.0f;
         double scale = activeBoss.scaleMultiplier();
         // The lowest part never goes into the floor.
-        double lowest = 0.02 - parts.stream().mapToDouble(HallsBossType.DisplayPart::offsetY).min().orElse(0.0) * scale;
+        double lowest = 0.02 - parts.stream().mapToDouble(part -> part.model().offsetY()).min().orElse(0.0) * scale;
         int index = 0;
         for (UUID displayId : activeBoss.displayIds()) {
             HallsBossType.DisplayPart part = parts.get(Math.min(index++, parts.size() - 1));
@@ -1515,27 +1592,19 @@ final class HallsSessionBossRuntime {
                 continue;
             }
             AnimationPose pose = animationPose(activeBoss.type(), requested.animationId(), part.id(), requested.tick());
-            double yawOffset = isArchaicGuardPropeller(part.id()) ? archaicGuardPropellerYaw(part.id()) : pose.yawOffset();
+            double yawOffset = pose.yawOffset() + part.spin() * activeBoss.idleTicks();
             Vector offset = new Vector(pose.offsetX(), 0.0, pose.offsetZ()).rotateAroundY(Math.toRadians(-baseYaw)).add(jolt);
             Location location = activeBoss.location().clone().add(offset);
             location.setY(activeBoss.location().getY() + Math.max(lowest, visualHeight + pose.offsetY()));
-            location.setYaw((float) (baseYaw - yawOffset));
+            location.setYaw((float) ((baseYaw - yawOffset) % 360.0));
             location.setPitch(0.0f);
             display.teleport(location);
-            HallsDisplayTransforms.transformSmoothly(display, partTransformation(part, itemModel, pose, scale), DISPLAY_SMOOTHING_TICKS);
+            HallsDisplayTransforms.transformSmoothly(display, partTransformation(part.model(), itemModel, pose, scale, 0.0), DISPLAY_SMOOTHING_TICKS);
         }
     }
 
     private double archaicGuardVisualBob(int tick) {
         return Math.sin(tick / 7.0) * 0.08;
-    }
-
-    private boolean isArchaicGuardPropeller(String partId) {
-        return isArchaicGuard() && normalizeId(partId).startsWith("propeller");
-    }
-
-    private double archaicGuardPropellerYaw(String partId) {
-        return activeBoss == null ? 0.0 : activeBoss.idleTicks() * 18.0;
     }
 
     private AnimationPose animationPose(HallsBossType type, String animationId, String partId, int tick) {
@@ -1653,10 +1722,14 @@ final class HallsSessionBossRuntime {
             hitbox.teleport(activeBoss.location().clone().add(
                     0.0, activeBoss.type().hitboxYOffset() * activeBoss.scaleMultiplier() + height, 0.0));
         }
+        if (activeBoss.body() != null) {
+            activeBoss.body().setScale(activeBoss.scaleMultiplier());
+            activeBoss.body().moveTo(activeBoss.location().clone().add(0.0, Math.max(0.0, height), 0.0));
+        }
     }
 
     private void setHitboxSize(Interaction entity, HallsBossType type, double scaleMultiplier) {
-        entity.setInteractionWidth((float) Math.max(0.5, type.hitboxWidth() * scaleMultiplier));
+        entity.setInteractionWidth((float) Math.max(0.5, type.hitboxWidth() * scaleMultiplier + HITBOX_MARGIN));
         entity.setInteractionHeight((float) Math.max(0.5, type.hitboxHeight() * scaleMultiplier));
     }
 
@@ -1671,11 +1744,6 @@ final class HallsSessionBossRuntime {
                 display.setGlowing(glowing);
             }
         }
-    }
-
-    private double scaledHealth(HallsBossType type) {
-        int aliveCount = Math.max(1, participants.size());
-        return type.health() * Math.pow(type.multiplayerHpBoost(), Math.max(0, aliveCount - 1));
     }
 
     private String weightedMonster(Map<String, Integer> pool) {
@@ -2123,12 +2191,44 @@ final class HallsSessionBossRuntime {
         }
     }
 
+    private final class TotemSinking extends org.bukkit.scheduler.BukkitRunnable {
+        private final ActiveBoss boss = activeBoss;
+        private int ticks;
+
+        @Override
+        public void run() {
+            if (activeBoss != boss) {
+                cancel();
+                return;
+            }
+            ticks++;
+            double progress = ticks / (double) TOTEM_SINK_TICKS;
+            Location ground = boss.location().clone().add(0.0, 0.1, 0.0);
+            List<HallsModelPart> parts = boss.type().totemParts();
+            for (int i = 0; i < parts.size(); i++) {
+                // The displays stay above the floor and only their models go down. Inside of blocks they would be black.
+                if (Bukkit.getEntity(boss.totemIds().get(i)) instanceof Display display) {
+                    HallsDisplayTransforms.transformSmoothly(display, partTransformation(parts.get(i), false,
+                            AnimationPose.IDENTITY, 1.0, -TOTEM_HEIGHT * progress * progress), DISPLAY_SMOOTHING_TICKS);
+                }
+            }
+            world.spawnParticle(Particle.BLOCK, ground, 14, 0.8, 0.1, 0.8, Material.DEEPSLATE_BRICKS.createBlockData());
+            if (ticks % 5 == 1) {
+                world.playSound(ground, Sound.BLOCK_GRINDSTONE_USE, 1.0f, 0.5f);
+            }
+            if (ticks >= TOTEM_SINK_TICKS) {
+                cancel();
+                appear();
+            }
+        }
+    }
+
     private final class RetractAnimation extends org.bukkit.scheduler.BukkitRunnable {
         private int ticks;
 
         @Override
         public void run() {
-            if (activeBoss == null || ++ticks > RETRACT_TICKS) {
+            if (activeBoss == null || activeBoss.waking() || ++ticks > RETRACT_TICKS) {
                 cancel();
                 return;
             }
@@ -2229,17 +2329,21 @@ final class HallsSessionBossRuntime {
     private static final class ActiveBoss {
         private final HallsBossType type;
         private final Location location;
-        private final List<UUID> displayIds;
+        private final List<UUID> displayIds = new ArrayList<>();
+        private final List<UUID> totemIds;
         private final UUID hitboxId;
         private final DoorSeal seal;
         private final Set<HallsExplorationGenerator.Cell> arenaCells;
-        private final double maxHealth;
+        private double maxHealth;
+        private int fighters = 1;
+        private boolean waking;
+        private HallsBossBody body;
         private double health;
         private boolean active;
         private float yaw;
         private int idleTicks;
         private int attackAnimationTicks;
-        private final Map<UUID, Long> nextHitMillis = new HashMap<>();
+        private final Map<HitKind, Map<UUID, Long>> nextHitMillis = new java.util.EnumMap<>(HitKind.class);
         private int hitFlashTicks;
         private boolean shieldShown;
         private Vector jolt = new Vector();
@@ -2260,20 +2364,18 @@ final class HallsSessionBossRuntime {
 
         private ActiveBoss(HallsBossType type,
                            Location location,
-                           List<UUID> displayIds,
+                           List<UUID> totemIds,
                            UUID hitboxId,
                            DoorSeal seal,
-                           Set<HallsExplorationGenerator.Cell> arenaCells,
-                           double health,
-                           double maxHealth) {
+                           Set<HallsExplorationGenerator.Cell> arenaCells) {
             this.type = type;
             this.location = location;
-            this.displayIds = List.copyOf(displayIds);
+            this.totemIds = new ArrayList<>(totemIds);
             this.hitboxId = hitboxId;
             this.seal = seal;
             this.arenaCells = arenaCells == null ? Set.of() : Set.copyOf(arenaCells);
-            this.health = health;
-            this.maxHealth = maxHealth;
+            this.health = type.health();
+            this.maxHealth = type.health();
         }
 
         private HallsBossType type() {
@@ -2344,12 +2446,46 @@ final class HallsSessionBossRuntime {
             this.attackAnimationTicks = attackAnimationTicks;
         }
 
-        private long nextHitMillis(UUID playerId) {
-            return nextHitMillis.getOrDefault(playerId, 0L);
+        private long nextHitMillis(UUID playerId, HitKind kind) {
+            return nextHitMillis.getOrDefault(kind, Map.of()).getOrDefault(playerId, 0L);
         }
 
-        private void setNextHitMillis(UUID playerId, long millis) {
-            nextHitMillis.put(playerId, millis);
+        private void setNextHitMillis(UUID playerId, HitKind kind, long millis) {
+            nextHitMillis.computeIfAbsent(kind, ignored -> new HashMap<>()).put(playerId, millis);
+        }
+
+        private List<UUID> totemIds() {
+            return totemIds;
+        }
+
+        private boolean waking() {
+            return waking;
+        }
+
+        private void setWaking(boolean waking) {
+            this.waking = waking;
+        }
+
+        private HallsBossBody body() {
+            return body;
+        }
+
+        private void setBody(HallsBossBody body) {
+            this.body = body;
+        }
+
+        /**
+         * The health is for the players who are really there. When somebody joins the fight later, it grows by their
+         * share, and the boss stays as wounded as it was. It does not shrink when somebody dies or leaves.
+         */
+        private void setFighters(int count) {
+            if (count <= fighters) {
+                return;
+            }
+            double growth = (1.0 + type.healthPerExtraPlayer() * (count - 1)) / (1.0 + type.healthPerExtraPlayer() * (fighters - 1));
+            fighters = count;
+            health *= growth;
+            maxHealth *= growth;
         }
 
         private int hitFlashTicks() {

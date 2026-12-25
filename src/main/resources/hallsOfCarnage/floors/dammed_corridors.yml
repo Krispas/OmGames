@@ -1,0 +1,156 @@
+floors:
+  - number: 1
+    kind: start
+    level-type: howling_corridors
+    difficulty: 5
+    layout: special/start_floor.txt
+  - number: 2
+    kind: exploration
+    level-type: howling_corridors
+    difficulty: 32
+    rooms: 30
+    breakables: 100
+    traps: 25
+    traps-per-room:
+      min: 1
+      max: 7
+    holes: 30
+    sculk-patches: 12
+    coin-quota: 60
+  - number: 3
+    kind: camp
+    level-type: bunker
+  - number: 4
+    kind: exploration
+    level-type: infernal_chambers
+    difficulty: 34
+    rooms: 33
+    breakables: 115
+    traps: 28
+    traps-per-room:
+      min: 1
+      max: 7
+    holes: 25
+    sculk-patches: 13
+    coin-quota: 65
+  - number: 5
+    kind: camp
+    level-type: bunker
+  - number: 6
+    kind: exploration
+    level-type: backrooms
+    difficulty: 36
+    rooms: 36
+    breakables: 130
+    traps: 30
+    traps-per-room:
+      min: 1
+      max: 7
+    holes: 10
+    sculk-patches: 14
+    coin-quota: 70
+  - number: 7
+    kind: camp
+    level-type: bunker
+  - number: 8
+    kind: exploration
+    level-type: sewer
+    difficulty: 38
+    rooms: 39
+    breakables: 145
+    traps: 30
+    traps-per-room:
+      min: 1
+      max: 7
+    holes: 10
+    sculk-patches: 15
+    coin-quota: 75
+  - number: 9
+    kind: camp
+    level-type: bunker
+  - number: 10
+    kind: exploration
+    level-type: deep_crypt
+    difficulty: 40
+    rooms: 42
+    breakables: 160
+    traps: 32
+    traps-per-room:
+      min: 1
+      max: 7
+    holes: 20
+    sculk-patches: 16
+    coin-quota: 80
+  - number: 11
+    kind: camp
+    level-type: bunker
+  - number: 12
+    kind: exploration
+    level-type: bunker
+    difficulty: 42
+    rooms: 45
+    breakables: 175
+    traps: 34
+    traps-per-room:
+      min: 1
+      max: 7
+    holes: 10
+    sculk-patches: 17
+    coin-quota: 85
+  - number: 13
+    kind: camp
+    level-type: bunker
+  - number: 14
+    kind: exploration
+    level-type: factory
+    difficulty: 44
+    rooms: 48
+    breakables: 190
+    traps: 36
+    traps-per-room:
+      min: 1
+      max: 7
+    holes: 40
+    sculk-patches: 18
+    coin-quota: 90
+  - number: 15
+    kind: camp
+    level-type: bunker
+  - number: 16
+    kind: exploration
+    level-type: library
+    difficulty: 46
+    rooms: 49
+    breakables: 205
+    traps: 38
+    traps-per-room:
+      min: 1
+      max: 7
+    holes: 30
+    sculk-patches: 19
+    coin-quota: 95
+  - number: 17
+    kind: camp
+    level-type: bunker
+  - number: 18
+    kind: exploration
+    level-type: frozen_halls
+    difficulty: 48
+    rooms: 50
+    breakables: 220
+    traps: 40
+    traps-per-room:
+      min: 1
+      max: 7
+    holes: 50
+    sculk-patches: 20
+    coin-quota: 100
+  - number: 19
+    kind: camp
+    level-type: bunker
+  - number: 20
+    kind: combat
+    level-type: factory
+    difficulty: 65
+    layout: special/untold_depths_overdrive_spawner.txt
+    boss: overdrive_spawner

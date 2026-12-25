@@ -1,0 +1,14 @@
+id: strongbox
+rarity: rare
+break-message: "You cracked a heavy strongbox."
+hitbox-height: 1.4
+particle-material: IRON_BLOCK
+scrap-drops:
+  - iron_scrap
+  - diamond_scrap
+parts:
+  - {material: POLISHED_DEEPSLATE_SLAB, offset: [0, 0, 0], scale: [0.95, 0.95, 0.95]}
+  - {material: VAULT, block-data: "facing=north,vault_state=active", offset: [0, 0.475, 0], scale: [0.72, 0.72, 0.72]}
+  - {material: HEAVY_CORE, offset: [0, 1.199, 0], scale: [0.5, 0.5, 0.5]}
+  - {material: IRON_CHAIN, offset: [0.42, 0.475, -0.38], scale: [0.6, 0.6, 0.6]}
+  - {material: IRON_CHAIN, offset: [-0.42, 0.475, -0.38], scale: [0.6, 0.6, 0.6]}

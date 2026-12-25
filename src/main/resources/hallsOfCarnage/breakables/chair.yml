@@ -1,12 +1,16 @@
 id: chair
 rarity: common
 break-message: "You kicked apart a wooden chair."
-hitbox-height: 1.0
-particle-material: OAK_STAIRS
+hitbox-height: 1.1
+particle-material: OAK_PLANKS
 scrap-drops:
   - wood_scrap
   - iron_scrap
 parts:
-  - material: OAK_STAIRS
-    block-data: "facing=east,half=bottom,shape=straight"
-    offset: [0, 0, 0]
+  - {material: OAK_FENCE, offset: [-0.24, 0, -0.24], scale: [0.45, 0.45, 0.45]}
+  - {material: OAK_FENCE, offset: [-0.24, 0, 0.24], scale: [0.45, 0.45, 0.45]}
+  - {material: OAK_FENCE, offset: [0.24, 0, -0.24], scale: [0.45, 0.45, 0.45]}
+  - {material: OAK_FENCE, offset: [0.24, 0, 0.24], scale: [0.45, 0.45, 0.45]}
+  - {material: OAK_TRAPDOOR, block-data: "half=bottom,open=false,facing=north", offset: [0, 0.45, 0], scale: [0.68, 0.68, 0.68]}
+  - {material: RED_CARPET, offset: [0, 0.577, -0.03], scale: [0.52, 0.52, 0.52]}
+  - {material: OAK_TRAPDOOR, block-data: "open=true,half=bottom,facing=north", offset: [0, 0.57, 0], scale: [0.62, 0.62, 0.62]}

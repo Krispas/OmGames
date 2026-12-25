@@ -56,6 +56,7 @@ public final class HallsOfCarnageManager {
     private final Map<Integer, BukkitTask> disconnectGraceTasks = new HashMap<>();
     // Stopped sessions whose floor is still being removed.
     private final List<HallsSession> restoringSessions = new ArrayList<>();
+    private List<HallsFloorJournal.Repair> floorRepairs;
     private final Map<UUID, PendingSession> pendingSessions = new HashMap<>();
     private final Set<UUID> debugPlayers = new HashSet<>();
     private HallsConfig config;
@@ -101,6 +102,31 @@ public final class HallsOfCarnageManager {
     public void load() {
         ensureDefaultFiles();
         config = HallsConfig.load(getConfigFile());
+        loadGameFiles();
+        shameService.load();
+        applyWorldRules();
+        World hallsWorld = config.resolveLobbyWorld();
+        if (hallsWorld != null) {
+            removeAbandonedMonsters(hallsWorld.getEntities());
+            repairCrashedFloors(hallsWorld);
+        }
+        spawnConfiguredMenuInteraction();
+        plugin.getLogger().info("Loaded " + scenarios.size() + " Halls of Carnage scenarios and "
+                + levelTypes.size() + " level types, " + breakableTypes.size() + " breakable types, "
+                + vegetationTypes.size() + " vegetation types, " + itemTypes.size() + " item types, "
+                + trapTypes.size() + " trap types, " + bossTypes.size() + " boss types, "
+                + monsterTypes.size() + " monster types, " + modifierTypes.size() + " modifiers, "
+                + buildingTypes.size() + " buildings.");
+    }
+
+    /** Once per start, as soon as the world is there. */
+    private void repairCrashedFloors(World world) {
+        if (floorRepairs == null) {
+            floorRepairs = HallsFloorJournal.repairAll(plugin, getDataFolder(), world);
+        }
+    }
+
+    private void loadGameFiles() {
         scenarios = HallsScenarioLoader.loadScenarios(plugin, getScenariosFolder());
         levelTypes = HallsLevelTypeLoader.loadLevelTypes(plugin, getLevelTypesFolder());
         breakableTypes = HallsBreakableTypeLoader.loadBreakableTypes(plugin, getBreakablesFolder());
@@ -111,19 +137,6 @@ public final class HallsOfCarnageManager {
         monsterTypes = HallsMonsterTypeLoader.loadMonsterTypes(plugin, getMonstersFolder());
         modifierTypes = HallsModifierTypeLoader.loadModifierTypes(plugin, getModifiersFolder());
         buildingTypes = HallsBuildingTypeLoader.loadBuildingTypes(plugin, getBuildingsFolder());
-        shameService.load();
-        applyWorldRules();
-        World hallsWorld = config.resolveLobbyWorld();
-        if (hallsWorld != null) {
-            removeAbandonedMonsters(hallsWorld.getEntities());
-        }
-        spawnConfiguredMenuInteraction();
-        plugin.getLogger().info("Loaded " + scenarios.size() + " Halls of Carnage scenarios and "
-                + levelTypes.size() + " level types, " + breakableTypes.size() + " breakable types, "
-                + vegetationTypes.size() + " vegetation types, " + itemTypes.size() + " item types, "
-                + trapTypes.size() + " trap types, " + bossTypes.size() + " boss types, "
-                + monsterTypes.size() + " monster types, " + modifierTypes.size() + " modifiers, "
-                + buildingTypes.size() + " buildings.");
     }
 
     public void shutdown() {
@@ -136,16 +149,7 @@ public final class HallsOfCarnageManager {
     public Result reload() {
         scenarios = List.of();
         config = HallsConfig.load(getConfigFile());
-        scenarios = HallsScenarioLoader.loadScenarios(plugin, getScenariosFolder());
-        levelTypes = HallsLevelTypeLoader.loadLevelTypes(plugin, getLevelTypesFolder());
-        breakableTypes = HallsBreakableTypeLoader.loadBreakableTypes(plugin, getBreakablesFolder());
-        vegetationTypes = HallsVegetationTypeLoader.loadVegetationTypes(plugin, getVegetationFolder());
-        itemTypes = HallsItemTypeLoader.loadItemTypes(plugin, getItemsFolder());
-        trapTypes = HallsTrapTypeLoader.loadTrapTypes(plugin, getTrapsFolder());
-        bossTypes = HallsBossTypeLoader.loadBossTypes(plugin, getBossesFolder());
-        monsterTypes = HallsMonsterTypeLoader.loadMonsterTypes(plugin, getMonstersFolder());
-        modifierTypes = HallsModifierTypeLoader.loadModifierTypes(plugin, getModifiersFolder());
-        buildingTypes = HallsBuildingTypeLoader.loadBuildingTypes(plugin, getBuildingsFolder());
+        loadGameFiles();
         applyWorldRules();
         spawnConfiguredMenuInteraction();
         return Result.ok("Reloaded Halls of Carnage. Scenarios: " + scenarios.size()
@@ -159,27 +163,18 @@ public final class HallsOfCarnageManager {
 
     public Result resetGameResources(boolean confirmed) {
         if (!confirmed) {
-            return Result.fail("This deletes Halls scenario/level/level_type/modifier/breakable/vegetation/trap/bosses/monster/item/building files and recopies bundled defaults. Use /hoc reset confirm.");
+            return Result.fail("This brings back the plugin's version of every Halls game file. Changed files are kept in replaced-files. Use /hoc reset confirm.");
         }
         if (!activeSessions.isEmpty()) {
             return Result.fail("Stop active Halls sessions before resetting game resources.");
         }
         try {
-            HallsResourceManager.reset(getDataFolder());
+            logUpdate(HallsResourceManager.reset(getDataFolder()));
         } catch (IOException | RuntimeException ex) {
             plugin.getLogger().log(java.util.logging.Level.WARNING, "Failed to reset Halls game resources.", ex);
             return Result.fail("Failed to reset Halls game resources: " + ex.getMessage());
         }
-        scenarios = HallsScenarioLoader.loadScenarios(plugin, getScenariosFolder());
-        levelTypes = HallsLevelTypeLoader.loadLevelTypes(plugin, getLevelTypesFolder());
-        breakableTypes = HallsBreakableTypeLoader.loadBreakableTypes(plugin, getBreakablesFolder());
-        vegetationTypes = HallsVegetationTypeLoader.loadVegetationTypes(plugin, getVegetationFolder());
-        itemTypes = HallsItemTypeLoader.loadItemTypes(plugin, getItemsFolder());
-        trapTypes = HallsTrapTypeLoader.loadTrapTypes(plugin, getTrapsFolder());
-        bossTypes = HallsBossTypeLoader.loadBossTypes(plugin, getBossesFolder());
-        monsterTypes = HallsMonsterTypeLoader.loadMonsterTypes(plugin, getMonstersFolder());
-        modifierTypes = HallsModifierTypeLoader.loadModifierTypes(plugin, getModifiersFolder());
-        buildingTypes = HallsBuildingTypeLoader.loadBuildingTypes(plugin, getBuildingsFolder());
+        loadGameFiles();
         return Result.ok("Reset Halls game resources from bundled defaults. Scenarios: " + scenarios.size()
                 + ", level types: " + levelTypes.size() + ", breakables: " + breakableTypes.size()
                 + ", vegetation: " + vegetationTypes.size() + ", items: " + itemTypes.size()
@@ -1100,6 +1095,7 @@ public final class HallsOfCarnageManager {
         if (world == null) {
             return Result.fail("Halls world is not loaded.");
         }
+        repairCrashedFloors(world);
         int sessionId = nextSessionId++;
         int slot = firstFreeSessionSlot();
         UUID hostId = initiator != null && players.contains(initiator)
@@ -1277,9 +1273,19 @@ public final class HallsOfCarnageManager {
 
     private void ensureDefaultFiles() {
         try {
-            HallsResourceManager.copyMissing(getDataFolder());
+            logUpdate(HallsResourceManager.update(getDataFolder()));
         } catch (IOException | RuntimeException ex) {
             plugin.getLogger().log(java.util.logging.Level.WARNING, "Failed to save bundled Halls resources.", ex);
+        }
+    }
+
+    private void logUpdate(HallsResourceManager.Update update) {
+        if (update.updated() > 0) {
+            plugin.getLogger().info("Updated " + update.updated() + " Halls game files.");
+        }
+        if (!update.replaced().isEmpty()) {
+            plugin.getLogger().warning(update.replaced().size() + " of the replaced Halls files were different from what the plugin had installed. "
+                    + "The old ones are in " + update.replacedFolder() + ".");
         }
     }
 
@@ -1306,7 +1312,8 @@ public final class HallsOfCarnageManager {
         while (true) {
             HallsConfig.BlockPoint candidate = config.sessionOrigin(slot);
             boolean used = activeSessions.values().stream().anyMatch(session -> session.origin().equals(candidate))
-                    || restoringSessions.stream().anyMatch(session -> session.origin().equals(candidate));
+                    || restoringSessions.stream().anyMatch(session -> session.origin().equals(candidate))
+                    || floorRepairs.stream().anyMatch(repair -> !repair.done() && repair.origin().equals(candidate));
             if (!used) {
                 return slot;
             }
@@ -1456,7 +1463,7 @@ public final class HallsOfCarnageManager {
         }
     }
 
-    private File getDataFolder() {
+    File getDataFolder() {
         return new File(plugin.getDataFolder(), DATA_FOLDER_NAME);
     }
 

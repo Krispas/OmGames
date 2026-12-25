@@ -1,11 +1,13 @@
 id: chest
 rarity: common
 break-message: "You smashed a rotting chest."
-hitbox-height: 1.0
+hitbox-height: 0.9
 particle-material: CHEST
 scrap-drops:
   - wood_scrap
   - diamond_scrap
 parts:
-  - material: CHEST
-    offset: [0, 0, 0]
+  - {material: CHEST, block-data: "facing=north", offset: [0, 0, 0.04], scale: [0.92, 0.92, 0.92]}
+  - {material: COBWEB, offset: [0.25, 0.35, -0.25], scale: [0.6, 0.6, 0.6]}
+  - {material: GOLD_BLOCK, offset: [-0.38, 0, -0.42], scale: [0.12, 0.12, 0.12], rotation: [0, 25, 0]}
+  - {material: GOLD_BLOCK, offset: [-0.24, 0, -0.47], scale: [0.08, 0.08, 0.08], rotation: [0, 55, 0]}

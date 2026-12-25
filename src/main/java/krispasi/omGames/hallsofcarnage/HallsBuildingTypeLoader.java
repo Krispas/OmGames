@@ -67,8 +67,8 @@ public final class HallsBuildingTypeLoader {
 
     private static HallsBuildingType.Level parseLevel(ConfigurationSection section) {
         return new HallsBuildingType.Level(
-                parseParts(section.getMapList("parts")),
-                parseParts(section.getMapList("empty-parts")),
+                HallsModelPart.parseAll(section.getMapList("parts")),
+                HallsModelPart.parseAll(section.getMapList("empty-parts")),
                 parseCost(section.getConfigurationSection("upgrade-cost")),
                 section.getStringList("interaction.give-items").stream()
                         .map(HallsBuildingTypeLoader::normalizeId)
@@ -80,24 +80,6 @@ public final class HallsBuildingTypeLoader {
                         .toList(),
                 Math.max(0, section.getInt("harvest.uses", 0))
         );
-    }
-
-    private static List<HallsBuildingType.Part> parseParts(List<Map<?, ?>> rows) {
-        List<HallsBuildingType.Part> parts = new ArrayList<>();
-        for (Map<?, ?> row : rows) {
-            Object materialValue = row.get("material");
-            Material material = material(materialValue == null ? "BARREL" : String.valueOf(materialValue), Material.BARREL);
-            double[] offset = vector(row.get("offset"), 0.0, 0.0, 0.0);
-            double[] scale = vector(row.get("scale"), 1.0, 1.0, 1.0);
-            double[] rotation = vector(row.get("rotation"), 0.0, 0.0, 0.0);
-            if (rotation[0] == 0.0 && rotation[1] == 0.0 && rotation[2] == 0.0) {
-                rotation = vector(row.get("euler"), 0.0, 0.0, 0.0);
-            }
-            String blockData = stringValue(row.get("block-data"));
-            parts.add(new HallsBuildingType.Part(material, blockData, offset[0], offset[1], offset[2],
-                    scale[0], scale[1], scale[2], rotation[0], rotation[1], rotation[2]));
-        }
-        return List.copyOf(parts);
     }
 
     private static Map<String, Integer> parseCost(ConfigurationSection section) {
@@ -112,36 +94,6 @@ public final class HallsBuildingTypeLoader {
             }
         }
         return Map.copyOf(cost);
-    }
-
-    private static double[] vector(Object value, double x, double y, double z) {
-        if (value instanceof List<?> list && list.size() >= 3) {
-            return new double[]{number(list.get(0), x), number(list.get(1), y), number(list.get(2), z)};
-        }
-        return new double[]{x, y, z};
-    }
-
-    private static double number(Object value, double fallback) {
-        if (value instanceof Number number) {
-            return number.doubleValue();
-        }
-        try {
-            return Double.parseDouble(String.valueOf(value));
-        } catch (NumberFormatException ex) {
-            return fallback;
-        }
-    }
-
-    private static String stringValue(Object value) {
-        return value == null ? "" : String.valueOf(value).trim();
-    }
-
-    private static Material material(String name, Material fallback) {
-        if (name == null || name.isBlank()) {
-            return fallback;
-        }
-        Material material = Material.matchMaterial(name.toUpperCase(Locale.ROOT));
-        return material == null ? fallback : material;
     }
 
     private static int parseLevel(String key) {

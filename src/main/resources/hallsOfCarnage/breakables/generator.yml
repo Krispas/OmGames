@@ -1,0 +1,15 @@
+id: generator
+rarity: common
+break-message: "You ripped open a dead generator."
+hitbox-height: 1.1
+particle-material: IRON_BLOCK
+scrap-drops:
+  - redstone_scrap
+  - iron_scrap
+parts:
+  - {material: BLAST_FURNACE, block-data: "facing=north,lit=true", offset: [-0.12, 0, 0.08], scale: [0.66, 0.66, 0.66]}
+  - {material: PISTON, block-data: "facing=up", offset: [0.34, 0, 0.08], scale: [0.42, 0.42, 0.42]}
+  - {material: COPPER_BULB, block-data: "lit=true", offset: [0.34, 0.42, 0.08], scale: [0.28, 0.28, 0.28]}
+  - {material: LIGHTNING_ROD, offset: [-0.28, 0.66, 0.2], scale: [0.5, 0.5, 0.5]}
+  - {material: HOPPER, offset: [0.05, 0.66, 0.1], scale: [0.4, 0.4, 0.4]}
+  - {material: LEVER, block-data: "face=wall,facing=north", offset: [-0.12, 0.12, -0.4], scale: [0.4, 0.4, 0.4]}

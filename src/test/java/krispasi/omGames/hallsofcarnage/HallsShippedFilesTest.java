@@ -138,6 +138,123 @@ class HallsShippedFilesTest extends MockServerTest {
     }
 
     @Test
+    void scenariosArePutTogetherFromTheirFiles() {
+        HallsScenario dammed = scenario("dammed_corridors");
+        HallsScenario untold = scenario("untold_depths");
+        assertEquals(19, untold.researchNodes().size());
+        assertEquals(9, dammed.researchNodes().size());
+        assertEquals(untold.researchNodes(), scenario("endless_mixed").researchNodes());
+        assertTrue(untold.allowedItems("buildings").contains("scanner"));
+        assertFalse(dammed.allowedItems("buildings").contains("scanner"));
+        assertFalse(dammed.allowedItems("blueprint").contains("research_table_blueprint"));
+        assertEquals(untold.allowedItems("weapon"), dammed.allowedItems("weapon"));
+        assertEquals(9, dammed.blueprintPool("normal", "sewer").size());
+        assertEquals(3, untold.blueprintPool("normal", "sewer").size());
+        assertEquals(46, dammed.craftingRecipes("camp_station", 1).size());
+        assertEquals(73, untold.craftingRecipes("camp_station", 1).size());
+        assertTrue(dammed.withoutModifiers().contains("death_fog"));
+        assertTrue(scenario("endless_mixed").endless());
+        assertEquals(9, scenario("endless_mixed").endlessLevelTypes().size());
+        assertEquals(20, dammed.floorCount());
+        for (HallsScenario scenario : scenarios) {
+            assertEquals(Set.of("common", "rare"), scenario.breakableLoot().keySet());
+            assertEquals(8, scenario.breakableLoot().get("common").size());
+            assertEquals(scenario.allowedItems("blueprint").size(), scenario.allowedItems("buildings").size());
+            assertTrue(ids("buildingTypes").containsAll(scenario.allowedItems("buildings")));
+        }
+    }
+
+    /** What a new scenario with some content of its own looks like. */
+    @Test
+    void newScenariosCanMixOldAndNewFiles() throws IOException {
+        Path folder = manager.getDataFolder().toPath();
+        Files.writeString(folder.resolve("loot_pools/dlc.yml"), "items:\n  weapon:\n    - ice_pick\n");
+        Files.writeString(folder.resolve("scenarios/Dlc.yml"),
+                "id: dlc\nfloors: endless\nresearch: early\nloot-pool: [base_game, dlc]\nblueprint-pool: untold_depths\n");
+        Files.writeString(folder.resolve("scenarios/Broken.yml"), "id: broken\nfloors: nowhere\n");
+        List<HallsScenario> loaded = HallsScenarioLoader.loadScenarios(readField(manager, "plugin"), folder.resolve("scenarios").toFile());
+        assertEquals(scenarios.size() + 1, loaded.size());
+        HallsScenario dlc = loaded.stream().filter(candidate -> candidate.id().equals("dlc")).findFirst().orElseThrow();
+        List<String> weapons = dlc.allowedItems("weapon");
+        assertEquals(scenario("untold_depths").allowedItems("weapon").size() + 1, weapons.size());
+        assertEquals("ice_pick", weapons.getLast());
+        assertTrue(dlc.endless());
+        assertEquals(8, dlc.breakableLoot().get("common").size());
+    }
+
+    @Test
+    void updatesReplaceOldFilesAndKeepChangedOnes() throws IOException {
+        Path folder = manager.getDataFolder().toPath();
+        Path untouched = folder.resolve("monsters/zombie.yml");
+        Path changed = folder.resolve("bosses/archaic_guard.yml");
+        Path retired = folder.resolve("modifiers/untold_depths/shared.yml");
+        Path own = folder.resolve("level/factory/exploration_mine.txt");
+        String bundledZombie = Files.readString(untouched);
+        String bundledGuard = Files.readString(changed);
+
+        // An admin's change stays while the plugin's version of that file stays the same.
+        Files.writeString(changed, "health: 1");
+        Files.writeString(own, "OOO");
+        Files.createDirectories(retired.getParent());
+        Files.writeString(retired, "modifiers: {}");
+        HallsResourceManager.Update update = HallsResourceManager.update(folder.toFile());
+        assertEquals("health: 1", Files.readString(changed));
+        assertEquals("OOO", Files.readString(own));
+        assertFalse(Files.exists(retired));
+        assertEquals(List.of("modifiers/untold_depths/shared.yml"), update.replaced());
+
+        // Now both files were installed by an older version, and somebody changed one of them.
+        Path list = folder.resolve("installed-files.txt");
+        Files.writeString(untouched, "old");
+        String oldHash = "cba06b5736faf67e54b07b561eae94395e774c517a7d910a54369e1263ccfbd4";
+        Files.writeString(list, oldHash + " monsters/zombie.yml\n" + oldHash + " bosses/archaic_guard.yml\n");
+        update = HallsResourceManager.update(folder.toFile());
+        assertEquals(bundledZombie, Files.readString(untouched));
+        assertEquals(bundledGuard, Files.readString(changed));
+        assertEquals(List.of("bosses/archaic_guard.yml"), update.replaced());
+        assertEquals("health: 1", Files.readString(update.replacedFolder().resolve("bosses/archaic_guard.yml")));
+        assertEquals(0, HallsResourceManager.update(folder.toFile()).updated());
+    }
+
+    /** Rows have the same distance to both walls. */
+    @Test
+    void campLightsAreEven() {
+        for (int length = 1; length < 30; length++) {
+            int[] row = HallsCampFloorBuilder.lightRow(5, 4 + length);
+            for (int i = 0; i < row.length; i++) {
+                assertTrue(row[i] >= 5 && row[i] <= 4 + length);
+                if (i < row.length / 2) {
+                    assertEquals(row[i] - 5, 4 + length - row[row.length - 1 - i]);
+                }
+            }
+        }
+    }
+
+    /** The loader replaces unknown materials and block states without a word. */
+    @Test
+    void breakableAndBossModelsOnlyUseWhatExists() throws IOException {
+        List<Map<?, ?>> parts = new ArrayList<>();
+        try (Stream<Path> files = Files.list(Path.of("src/main/resources/hallsOfCarnage/breakables"))) {
+            files.forEach(file -> parts.addAll(YamlConfiguration.loadConfiguration(file.toFile()).getMapList("parts")));
+        }
+        try (Stream<Path> files = Files.list(Path.of("src/main/resources/hallsOfCarnage/bosses"))) {
+            files.forEach(file -> {
+                YamlConfiguration boss = YamlConfiguration.loadConfiguration(file.toFile());
+                ConfigurationSection display = boss.getConfigurationSection("display.parts");
+                display.getKeys(false).forEach(key -> parts.add(display.getConfigurationSection(key).getValues(false)));
+                assertFalse(boss.getMapList("display.totem").isEmpty());
+                parts.addAll(boss.getMapList("display.totem"));
+            });
+        }
+        assertTrue(parts.size() > 150);
+        for (Map<?, ?> part : parts) {
+            Material material = Material.getMaterial(String.valueOf(part.get("material")));
+            assertNotNull(material, part.toString());
+            assertTrue(material.isBlock(), part.toString());
+        }
+    }
+
+    @Test
     void dammedCorridorsHasTheRareBlueprintsOfUntoldDepths() {
         HallsScenario dammed = scenario("dammed_corridors");
         HallsScenario untold = scenario("untold_depths");
@@ -164,7 +281,7 @@ class HallsShippedFilesTest extends MockServerTest {
     @ParameterizedTest
     @EnumSource(names = {"NORTH", "EAST", "SOUTH", "WEST"})
     void buildingsFaceTheMarkerOfTheirPlot(BlockFace facing) {
-        HallsBuildingType.Part part = new HallsBuildingType.Part(Material.STONE, "", 0, 0, -2, 1, 1, 1, 0, 0, 0);
+        HallsModelPart part = new HallsModelPart(Material.STONE, "", 0, 0, -2, 1, 1, 1, 0, 0, 0);
         Location place = HallsDisplayTransforms.partLocation(new Location(null, 0, 0, 0), part, facing);
         assertEquals(facing.getModX() * 2, place.getX(), 0.001);
         assertEquals(facing.getModZ() * 2, place.getZ(), 0.001);

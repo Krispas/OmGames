@@ -10,14 +10,16 @@ record HallsBossType(
         String name,
         String ai,
         double health,
-        double multiplayerHpBoost,
+        double healthPerExtraPlayer,
         long directHitInvulnerabilityMillis,
         Material displayMaterial,
         String itemModel,
         double hitboxWidth,
         double hitboxHeight,
         double hitboxYOffset,
+        boolean solid,
         List<DisplayPart> displayParts,
+        List<HallsModelPart> totemParts,
         Map<String, Animation> animations,
         Drops drops,
         Overdrive overdrive,
@@ -28,33 +30,24 @@ record HallsBossType(
         name = name == null || name.isBlank() ? id : name;
         ai = normalize(ai).isBlank() ? id : normalize(ai);
         health = Math.max(1.0, health);
-        multiplayerHpBoost = Math.max(1.0, multiplayerHpBoost);
+        healthPerExtraPlayer = Math.max(0.0, healthPerExtraPlayer);
         directHitInvulnerabilityMillis = Math.max(0L, directHitInvulnerabilityMillis);
         displayMaterial = displayMaterial == null ? Material.SPAWNER : displayMaterial;
         itemModel = itemModel == null ? "" : itemModel.trim();
         hitboxWidth = Math.max(0.5, hitboxWidth);
         hitboxHeight = Math.max(0.5, hitboxHeight);
         displayParts = displayParts == null ? List.of() : List.copyOf(displayParts);
+        totemParts = totemParts == null ? List.of() : List.copyOf(totemParts);
         animations = animations == null ? Map.of() : Map.copyOf(animations);
         drops = drops == null ? Drops.defaults() : drops;
         overdrive = overdrive == null ? Overdrive.defaults() : overdrive;
         archaicGuard = archaicGuard == null ? ArchaicGuard.defaults() : archaicGuard;
     }
 
-    record DisplayPart(String id,
-                       Material material,
-                       double offsetX,
-                       double offsetY,
-                       double offsetZ,
-                       double scaleX,
-                       double scaleY,
-                       double scaleZ) {
+    /** @param spin degrees per tick that the part turns around the middle of the boss, besides turning with it */
+    record DisplayPart(String id, HallsModelPart model, double spin) {
         DisplayPart {
             id = normalize(id).isBlank() ? "core" : normalize(id);
-            material = material == null ? Material.SPAWNER : material;
-            scaleX = Math.max(0.05, scaleX);
-            scaleY = Math.max(0.05, scaleY);
-            scaleZ = Math.max(0.05, scaleZ);
         }
     }
 

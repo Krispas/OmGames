@@ -1190,11 +1190,11 @@ public final class HallsCampRuntime {
         setDisplays(plot, building, building.level(level).parts());
     }
 
-    private void setDisplays(Plot plot, HallsBuildingType building, List<HallsBuildingType.Part> parts) {
+    private void setDisplays(Plot plot, HallsBuildingType building, List<HallsModelPart> parts) {
         removeDisplays(plot);
         Location base = new Location(world, plot.x() + 0.5, plot.y(), plot.z() + 0.5);
         double height = 0.0;
-        for (HallsBuildingType.Part part : parts) {
+        for (HallsModelPart part : parts) {
             height = Math.max(height, part.offsetY() + part.scaleY());
             Location location = HallsDisplayTransforms.partLocation(base, part, plot.facing());
             BlockDisplay display = world.spawn(location, BlockDisplay.class, entity -> {

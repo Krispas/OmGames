@@ -167,9 +167,8 @@ final class HallsFloorPlanner {
         }
         int difficulty = parseDifficulty(floorDefinition.difficulty(), floorDefinition.firstFloor());
         int goodChance = Math.max(0, Math.min(100, 50 - difficulty));
-        String modifierScenario = scenario.id();
-        List<HallsModifierType> good = applicableModifiers(levelType, true, modifierScenario);
-        List<HallsModifierType> bad = applicableModifiers(levelType, false, modifierScenario);
+        List<HallsModifierType> good = applicableModifiers(levelType, true);
+        List<HallsModifierType> bad = applicableModifiers(levelType, false);
         List<HallsModifierType> selected = new ArrayList<>();
         for (int slot = 0; slot < 3; slot++) {
             boolean wantGood = random.nextInt(100) < goodChance;
@@ -207,14 +206,16 @@ final class HallsFloorPlanner {
         return lines.isEmpty() ? List.of("No upcoming exploration floors found.") : lines;
     }
 
-    private List<HallsModifierType> applicableModifiers(HallsLevelType levelType, boolean good, String scenarioId) {
+    private List<HallsModifierType> applicableModifiers(HallsLevelType levelType, boolean good) {
         String levelTypeId = levelType == null ? "" : levelType.id();
         return modifierTypes.values().stream()
                 .filter(modifier -> modifier.weight() > 0 && modifier.good() == good)
+                .filter(modifier -> !scenario.withoutModifiers().contains(modifier.id()))
                 .filter(modifier -> {
                     Object scopedScenario = modifier.effects().get("scenario");
-                    if (scopedScenario == null || !session.normalizeId(String.valueOf(scopedScenario))
-                            .equals(session.normalizeId(scenarioId))) return false;
+                    if (scopedScenario != null && !session.normalizeId(String.valueOf(scopedScenario)).equals(scenario.id())) {
+                        return false;
+                    }
                     Object restricted = modifier.effects().get("level_type");
                     return restricted == null || session.normalizeId(String.valueOf(restricted)).equals(levelTypeId);
                 })

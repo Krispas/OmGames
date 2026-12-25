@@ -1,22 +1,84 @@
 id: overdrive_spawner
 name: "Overdrive Spawner"
 health: 300
-multiplayer-hp-boost: 1.3
+# How much of its health the boss gets on top for every player after the first.
+health-per-extra-player: 0.7
 direct-hit-invulnerability-millis: 600
 display:
+  # Players and monsters cannot walk through it.
+  solid: true
   material: TRIAL_SPAWNER
   item-model: ""
   parts:
-    core:
-      material: TRIAL_SPAWNER
-      offset:
-        x: 0.0
-        y: 0.0
-        z: 0.0
-      scale:
-        x: 5.0
-        y: 5.0
-        z: 5.0
+    trial_spawner_1: {material: TRIAL_SPAWNER, block-data: "trial_spawner_state=active", offset: [0, 0.95, 0], scale: [3.1, 3.1, 3.1]}
+    chiseled_tuff_bricks_1: {material: CHISELED_TUFF_BRICKS, offset: [-1.95, 0, -1.95], scale: [1.1, 1.1, 1.1]}
+    lightning_rod_1: {material: LIGHTNING_ROD, block-data: "facing=up", offset: [-1.95, 1.1, -1.95], scale: [1.45, 1.45, 1.45]}
+    lightning_rod_2: {material: LIGHTNING_ROD, block-data: "facing=down", offset: [-1.95, 2.5, -1.95], scale: [1.45, 1.45, 1.45]}
+    copper_bulb_1: {material: COPPER_BULB, block-data: "lit=true", offset: [-1.95, 3.9, -1.95], scale: [1.1, 1.1, 1.1]}
+    chiseled_tuff_bricks_2: {material: CHISELED_TUFF_BRICKS, offset: [-1.95, 0, 1.95], scale: [1.1, 1.1, 1.1]}
+    lightning_rod_3: {material: LIGHTNING_ROD, block-data: "facing=up", offset: [-1.95, 1.1, 1.95], scale: [1.45, 1.45, 1.45]}
+    lightning_rod_4: {material: LIGHTNING_ROD, block-data: "facing=down", offset: [-1.95, 2.5, 1.95], scale: [1.45, 1.45, 1.45]}
+    copper_bulb_2: {material: COPPER_BULB, block-data: "lit=true", offset: [-1.95, 3.9, 1.95], scale: [1.1, 1.1, 1.1]}
+    chiseled_tuff_bricks_3: {material: CHISELED_TUFF_BRICKS, offset: [1.95, 0, -1.95], scale: [1.1, 1.1, 1.1]}
+    lightning_rod_5: {material: LIGHTNING_ROD, block-data: "facing=up", offset: [1.95, 1.1, -1.95], scale: [1.45, 1.45, 1.45]}
+    lightning_rod_6: {material: LIGHTNING_ROD, block-data: "facing=down", offset: [1.95, 2.5, -1.95], scale: [1.45, 1.45, 1.45]}
+    copper_bulb_3: {material: COPPER_BULB, block-data: "lit=true", offset: [1.95, 3.9, -1.95], scale: [1.1, 1.1, 1.1]}
+    chiseled_tuff_bricks_4: {material: CHISELED_TUFF_BRICKS, offset: [1.95, 0, 1.95], scale: [1.1, 1.1, 1.1]}
+    lightning_rod_7: {material: LIGHTNING_ROD, block-data: "facing=up", offset: [1.95, 1.1, 1.95], scale: [1.45, 1.45, 1.45]}
+    lightning_rod_8: {material: LIGHTNING_ROD, block-data: "facing=down", offset: [1.95, 2.5, 1.95], scale: [1.45, 1.45, 1.45]}
+    copper_bulb_4: {material: COPPER_BULB, block-data: "lit=true", offset: [1.95, 3.9, 1.95], scale: [1.1, 1.1, 1.1]}
+    tuff_bricks_1: {material: TUFF_BRICKS, offset: [-0.93, 0.05, -1.95], scale: [0.93, 0.93, 0.93]}
+    tuff_bricks_2: {material: TUFF_BRICKS, offset: [-1.95, 0.05, -0.93], scale: [0.93, 0.93, 0.93]}
+    cut_copper_1: {material: CUT_COPPER, offset: [-0.93, 4, -1.95], scale: [0.93, 0.93, 0.93]}
+    cut_copper_2: {material: CUT_COPPER, offset: [-1.95, 4, -0.93], scale: [0.93, 0.93, 0.93]}
+    tuff_bricks_3: {material: TUFF_BRICKS, offset: [-0.93, 0.05, 1.95], scale: [0.93, 0.93, 0.93]}
+    tuff_bricks_4: {material: TUFF_BRICKS, offset: [1.95, 0.05, -0.93], scale: [0.93, 0.93, 0.93]}
+    cut_copper_3: {material: CUT_COPPER, offset: [-0.93, 4, 1.95], scale: [0.93, 0.93, 0.93]}
+    cut_copper_4: {material: CUT_COPPER, offset: [1.95, 4, -0.93], scale: [0.93, 0.93, 0.93]}
+    tuff_bricks_5: {material: TUFF_BRICKS, offset: [0, 0.05, -1.95], scale: [0.93, 0.93, 0.93]}
+    tuff_bricks_6: {material: TUFF_BRICKS, offset: [-1.95, 0.05, 0], scale: [0.93, 0.93, 0.93]}
+    cut_copper_5: {material: CUT_COPPER, offset: [0, 4, -1.95], scale: [0.93, 0.93, 0.93]}
+    cut_copper_6: {material: CUT_COPPER, offset: [-1.95, 4, 0], scale: [0.93, 0.93, 0.93]}
+    tuff_bricks_7: {material: TUFF_BRICKS, offset: [0, 0.05, 1.95], scale: [0.93, 0.93, 0.93]}
+    tuff_bricks_8: {material: TUFF_BRICKS, offset: [1.95, 0.05, 0], scale: [0.93, 0.93, 0.93]}
+    cut_copper_7: {material: CUT_COPPER, offset: [0, 4, 1.95], scale: [0.93, 0.93, 0.93]}
+    cut_copper_8: {material: CUT_COPPER, offset: [1.95, 4, 0], scale: [0.93, 0.93, 0.93]}
+    tuff_bricks_9: {material: TUFF_BRICKS, offset: [0.93, 0.05, -1.95], scale: [0.93, 0.93, 0.93]}
+    tuff_bricks_10: {material: TUFF_BRICKS, offset: [-1.95, 0.05, 0.93], scale: [0.93, 0.93, 0.93]}
+    cut_copper_9: {material: CUT_COPPER, offset: [0.93, 4, -1.95], scale: [0.93, 0.93, 0.93]}
+    cut_copper_10: {material: CUT_COPPER, offset: [-1.95, 4, 0.93], scale: [0.93, 0.93, 0.93]}
+    tuff_bricks_11: {material: TUFF_BRICKS, offset: [0.93, 0.05, 1.95], scale: [0.93, 0.93, 0.93]}
+    tuff_bricks_12: {material: TUFF_BRICKS, offset: [1.95, 0.05, 0.93], scale: [0.93, 0.93, 0.93]}
+    cut_copper_11: {material: CUT_COPPER, offset: [0.93, 4, 1.95], scale: [0.93, 0.93, 0.93]}
+    cut_copper_12: {material: CUT_COPPER, offset: [1.95, 4, 0.93], scale: [0.93, 0.93, 0.93]}
+    copper_grate_1: {material: COPPER_GRATE, offset: [0, 1.7, -1.62], scale: [1.5, 1.5, 1.5]}
+    hopper_1: {material: HOPPER, offset: [0, 1.85, -2.12], scale: [1.2, 1.2, 1.2], rotation: [-90, 0, 0]}
+    copper_grate_2: {material: COPPER_GRATE, offset: [0, 1.7, 1.62], scale: [1.5, 1.5, 1.5]}
+    hopper_2: {material: HOPPER, offset: [0, 1.85, 2.12], scale: [1.2, 1.2, 1.2], rotation: [90, 0, 0]}
+    copper_grate_3: {material: COPPER_GRATE, offset: [-1.62, 1.7, 0], scale: [1.5, 1.5, 1.5]}
+    hopper_3: {material: HOPPER, offset: [-2.12, 1.85, 0], scale: [1.2, 1.2, 1.2], rotation: [0, 0, -90]}
+    copper_grate_4: {material: COPPER_GRATE, offset: [1.62, 1.7, 0], scale: [1.5, 1.5, 1.5]}
+    hopper_4: {material: HOPPER, offset: [2.12, 1.85, 0], scale: [1.2, 1.2, 1.2], rotation: [0, 0, 90]}
+    heavy_core_1: {material: HEAVY_CORE, offset: [0, 4.055, 0], scale: [1.7, 1.7, 1.7]}
+    lightning_rod_9: {material: LIGHTNING_ROD, block-data: "facing=east", offset: [0.75, 4.3, 0], scale: [1.2, 1.2, 1.2], spin: 9}
+    lightning_rod_10: {material: LIGHTNING_ROD, block-data: "facing=south", offset: [0, 4.3, 0.75], scale: [1.2, 1.2, 1.2], spin: 9}
+    lightning_rod_11: {material: LIGHTNING_ROD, block-data: "facing=west", offset: [-0.75, 4.3, 0], scale: [1.2, 1.2, 1.2], spin: 9}
+    lightning_rod_12: {material: LIGHTNING_ROD, block-data: "facing=north", offset: [0, 4.3, -0.75], scale: [1.2, 1.2, 1.2], spin: 9}
+  # Stands in the arena until somebody hits it. Then it sinks into the ground and the boss appears.
+  totem:
+    - {material: TUFF_BRICKS, offset: [0, 0, 0], scale: [1.5, 0.5, 1.5]}
+    - {material: CHISELED_TUFF_BRICKS, offset: [0, 0.5, 0]}
+    - {material: TRIAL_SPAWNER, offset: [0, 1.505, 0], scale: [1.1, 1.1, 1.1]}
+    - {material: LIGHTNING_ROD, offset: [-0.58, 0.5, -0.58], scale: [0.9, 0.9, 0.9]}
+    - {material: COPPER_BULB, offset: [-0.58, 1.4, -0.58], scale: [0.26, 0.26, 0.26]}
+    - {material: LIGHTNING_ROD, offset: [-0.58, 0.5, 0.58], scale: [0.9, 0.9, 0.9]}
+    - {material: COPPER_BULB, offset: [-0.58, 1.4, 0.58], scale: [0.26, 0.26, 0.26]}
+    - {material: LIGHTNING_ROD, offset: [0.58, 0.5, -0.58], scale: [0.9, 0.9, 0.9]}
+    - {material: COPPER_BULB, offset: [0.58, 1.4, -0.58], scale: [0.26, 0.26, 0.26]}
+    - {material: LIGHTNING_ROD, offset: [0.58, 0.5, 0.58], scale: [0.9, 0.9, 0.9]}
+    - {material: COPPER_BULB, offset: [0.58, 1.4, 0.58], scale: [0.26, 0.26, 0.26]}
+    - {material: HEAVY_CORE, offset: [0, 2.61, 0], scale: [0.8, 0.8, 0.8]}
+    - {material: LIGHTNING_ROD, offset: [0, 2.95, 0], scale: [0.7, 0.7, 0.7]}
 animations:
   idle:
     loop: true

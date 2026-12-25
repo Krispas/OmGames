@@ -1,14 +1,16 @@
 package krispasi.omGames.hallsofcarnage;
 
 import java.io.File;
-import java.io.InputStream;
+import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import org.bukkit.configuration.ConfigurationSection;
+import org.bukkit.configuration.InvalidConfigurationException;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.plugin.java.JavaPlugin;
 
@@ -20,7 +22,7 @@ public final class HallsScenarioLoader {
         if (folder == null || !folder.exists()) {
             return List.of();
         }
-        File[] files = folder.listFiles((dir, name) -> name.endsWith(".yml") || name.endsWith(".yaml") || name.endsWith(".txt"));
+        File[] files = folder.listFiles((dir, name) -> name.endsWith(".yml"));
         if (files == null || files.length == 0) {
             return List.of();
         }
@@ -39,18 +41,34 @@ public final class HallsScenarioLoader {
 
     private static HallsScenario loadScenario(JavaPlugin plugin, File file) {
         YamlConfiguration config = YamlConfiguration.loadConfiguration(file);
+        File root = file.getParentFile().getParentFile();
+        YamlConfiguration floorFiles;
+        YamlConfiguration researchFiles;
+        YamlConfiguration lootFiles;
+        YamlConfiguration blueprintFiles;
+        try {
+            floorFiles = combine(config, "floors", new File(root, "floors"));
+            researchFiles = combine(config, "research", new File(root, "research"));
+            lootFiles = combine(config, "loot-pool", new File(root, "loot_pools"));
+            blueprintFiles = combine(config, "blueprint-pool", new File(root, "blueprint_pools"));
+        } catch (IOException | InvalidConfigurationException ex) {
+            plugin.getLogger().warning("Skipping Halls scenario " + file.getName() + ": " + ex.getMessage());
+            return null;
+        }
+        Set<String> withoutModifiers = config.getStringList("without-modifiers").stream()
+                .map(HallsScenarioLoader::normalizeId).collect(java.util.stream.Collectors.toUnmodifiableSet());
         String fallbackId = file.getName().replaceFirst("\\.[^.]+$", "");
         String id = normalizeId(config.getString("id", fallbackId));
         String name = config.getString("name", fallbackId);
         int ordering = config.getInt("ordering", 1000);
         String difficulty = config.getString("difficulty", "Unknown");
-        String type = normalizeId(config.getString("type", "campaign"));
-        List<String> endlessLevelTypes = config.getStringList("endless.level-types").stream()
+        String type = floorFiles.isConfigurationSection("endless") ? "endless" : "campaign";
+        List<String> endlessLevelTypes = floorFiles.getStringList("endless.level-types").stream()
                 .map(HallsScenarioLoader::normalizeId).filter(value -> !value.isBlank()).distinct().toList();
-        List<HallsScenario.BossChoice> endlessBossPool = loadEndlessBossPool(config.getMapList("endless.boss-pool"));
-        long endlessBossSeed = config.getLong("endless.boss-seed", 1L);
-        String endlessBossLayout = config.getString("endless.boss-layout", "special/untold_depths_overdrive_spawner.txt");
-        HallsScenario.EndlessProgression endlessProgression = loadEndlessProgression(config.getConfigurationSection("endless.progression"));
+        List<HallsScenario.BossChoice> endlessBossPool = loadEndlessBossPool(floorFiles.getMapList("endless.boss-pool"));
+        long endlessBossSeed = floorFiles.getLong("endless.boss-seed", 1L);
+        String endlessBossLayout = floorFiles.getString("endless.boss-layout", "special/untold_depths_overdrive_spawner.txt");
+        HallsScenario.EndlessProgression endlessProgression = loadEndlessProgression(floorFiles.getConfigurationSection("endless.progression"));
         List<String> description = config.getStringList("description");
         if (description.isEmpty()) {
             String singleLine = config.getString("description");
@@ -61,21 +79,19 @@ public final class HallsScenarioLoader {
         ConfigurationSection players = config.getConfigurationSection("players");
         int minPlayers = players == null ? 1 : Math.max(1, players.getInt("min", 1));
         int maxPlayers = players == null ? 6 : clamp(players.getInt("max", 6), minPlayers, 6);
-        Map<String, List<String>> allowedItems = loadStringListMap(config.getConfigurationSection("allowed-items"));
-        Map<String, List<String>> blueprintPools = loadStringListMap(config.getConfigurationSection("blueprint-pools"));
-        Map<String, Map<String, List<String>>> levelTypeBlueprintPools =
-                loadNestedStringListMap(config.getConfigurationSection("blueprint-pools"));
-        Map<String, Map<Integer, List<String>>> craftingStations = loadCraftingStations(config.getConfigurationSection("crafting-stations"));
-        Map<String, HallsResearchNode> researchNodes = loadResearchNodes(config.getConfigurationSection("research.nodes"));
-        if (researchNodes.isEmpty() && config.getConfigurationSection("research.nodes") == null) {
-            researchNodes = loadBundledResearchNodes(plugin, file);
-            if (!researchNodes.isEmpty()) {
-                plugin.getLogger().info("Using bundled Halls research defaults for scenario " + id
-                        + " because " + file.getName() + " has no research.nodes section.");
-            }
-        }
+        Map<String, List<String>> blueprintPools = loadStringListMap(blueprintFiles);
+        Map<String, Map<String, List<String>>> levelTypeBlueprintPools = loadNestedStringListMap(blueprintFiles);
+        Map<String, List<String>> allowedItems = new LinkedHashMap<>(loadStringListMap(lootFiles.getConfigurationSection("items")));
+        List<String> blueprints = java.util.stream.Stream.concat(blueprintPools.values().stream(),
+                        levelTypeBlueprintPools.values().stream().flatMap(pools -> pools.values().stream()))
+                .flatMap(List::stream).distinct().sorted().toList();
+        allowedItems.put("blueprint", blueprints);
+        allowedItems.put("buildings", blueprints.stream().map(blueprint -> blueprint.replaceFirst("_blueprint$", "")).toList());
+        Map<String, HallsResearchNode> researchNodes = loadResearchNodes(researchFiles);
+        Map<String, Map<Integer, List<String>>> craftingStations =
+                Map.of("camp_station", Map.of(1, campRecipes(allowedItems, researchNodes)));
         HallsScenario.CampSettings camp = loadCampSettings(config.getConfigurationSection("camp"));
-        List<HallsScenario.FloorDefinition> floors = loadFloors(config);
+        List<HallsScenario.FloorDefinition> floors = loadFloors(floorFiles);
         int floorCount = "endless".equals(type) ? Integer.MAX_VALUE - 1
                 : floors.stream().mapToInt(HallsScenario.FloorDefinition::lastFloor).max().orElse(0);
         if (id.isBlank() || name == null || name.isBlank()) {
@@ -84,13 +100,15 @@ public final class HallsScenarioLoader {
         }
         return new HallsScenario(id, name, ordering, difficulty, type, endlessLevelTypes, endlessBossPool,
                 endlessBossSeed, endlessBossLayout, endlessProgression, List.copyOf(description), minPlayers, maxPlayers,
-                floorCount, camp, allowedItems, blueprintPools, levelTypeBlueprintPools,
-                craftingStations, researchNodes, List.copyOf(floors), debugLines(file, config, floors, researchNodes.size()));
+                floorCount, camp, withoutModifiers, allowedItems, loadBreakableLoot(lootFiles),
+                blueprintPools, levelTypeBlueprintPools,
+                craftingStations, researchNodes, List.copyOf(floors), debugLines(file, List.of(config, floorFiles, researchFiles, lootFiles, blueprintFiles),
+                        floors, researchNodes.size()));
     }
 
     private static Map<String, HallsResearchNode> loadResearchNodes(ConfigurationSection section) {
         if (section == null) {
-            return Map.of();
+            return new LinkedHashMap<>();
         }
         Map<String, HallsResearchNode> nodes = new LinkedHashMap<>();
         for (String key : section.getKeys(false)) {
@@ -121,23 +139,61 @@ public final class HallsScenarioLoader {
                     nodeSection.getStringList("unlocks")
             ));
         }
-        return Map.copyOf(nodes);
+        return nodes;
     }
 
-    private static Map<String, HallsResearchNode> loadBundledResearchNodes(JavaPlugin plugin, File file) {
-        String resourcePath = "hallsOfCarnage/scenarios/" + file.getName();
-        try (InputStream input = plugin.getResource(resourcePath)) {
-            if (input == null) {
-                return Map.of();
+    /**
+     * Reads the files that a scenario names, one or several. Several are put together: lists get longer, and for
+     * anything else the later file counts.
+     */
+    private static YamlConfiguration combine(YamlConfiguration scenario, String key, File folder)
+            throws IOException, InvalidConfigurationException {
+        List<String> names = scenario.isList(key) ? scenario.getStringList(key) : List.of(scenario.getString(key, ""));
+        YamlConfiguration combined = new YamlConfiguration();
+        for (String name : names) {
+            File file = new File(folder, normalizeId(name) + ".yml");
+            if (!file.isFile()) {
+                throw new IOException(key + ": there is no " + folder.getName() + "/" + file.getName());
             }
-            YamlConfiguration bundled = YamlConfiguration.loadConfiguration(
-                    new java.io.InputStreamReader(input, java.nio.charset.StandardCharsets.UTF_8));
-            return loadResearchNodes(bundled.getConfigurationSection("research.nodes"));
-        } catch (java.io.IOException ex) {
-            plugin.getLogger().warning("Could not read bundled Halls research defaults from "
-                    + resourcePath + ": " + ex.getMessage());
-            return Map.of();
+            YamlConfiguration part = new YamlConfiguration();
+            part.load(file);
+            for (String path : part.getKeys(true)) {
+                if (part.isConfigurationSection(path)) {
+                    continue;
+                }
+                if (combined.isList(path) && part.isList(path)) {
+                    List<Object> both = new ArrayList<>(combined.getList(path));
+                    both.addAll(part.getList(path));
+                    combined.set(path, both);
+                } else {
+                    combined.set(path, part.get(path));
+                }
+            }
         }
+        return combined;
+    }
+
+    private static Map<String, List<HallsBreakableType.LootEntry>> loadBreakableLoot(YamlConfiguration lootFiles) {
+        Map<String, List<HallsBreakableType.LootEntry>> loot = new LinkedHashMap<>();
+        ConfigurationSection rarities = lootFiles.getConfigurationSection("breakables");
+        if (rarities != null) {
+            for (String rarity : rarities.getKeys(false)) {
+                loot.put(normalizeId(rarity), HallsBreakableTypeLoader.parseLoot(rarities.getMapList(rarity)));
+            }
+        }
+        return loot;
+    }
+
+    /** Everything that the research unlocks can be crafted in the camp. */
+    private static List<String> campRecipes(Map<String, List<String>> allowedItems, Map<String, HallsResearchNode> researchNodes) {
+        Set<String> unlocked = researchNodes.values().stream()
+                .flatMap(node -> node.unlocks().stream())
+                .map(HallsScenarioLoader::normalizeId)
+                .collect(java.util.stream.Collectors.toSet());
+        return java.util.stream.Stream.of("food", "weapon", "utility", "armor")
+                .flatMap(category -> allowedItems.getOrDefault(category, List.of()).stream())
+                .filter(unlocked::contains)
+                .toList();
     }
 
     private static HallsScenario.CampSettings loadCampSettings(ConfigurationSection section) {
@@ -168,6 +224,7 @@ public final class HallsScenarioLoader {
             List<String> entries = section.getStringList(key).stream()
                     .map(HallsScenarioLoader::normalizeId)
                     .filter(value -> !value.isBlank())
+                    .distinct()
                     .toList();
             if (!entries.isEmpty()) {
                 values.put(normalizeId(key), entries);
@@ -192,37 +249,6 @@ public final class HallsScenarioLoader {
             }
         }
         return Map.copyOf(values);
-    }
-
-    private static Map<String, Map<Integer, List<String>>> loadCraftingStations(ConfigurationSection section) {
-        if (section == null) {
-            return Map.of();
-        }
-        Map<String, Map<Integer, List<String>>> stations = new LinkedHashMap<>();
-        for (String stationKey : section.getKeys(false)) {
-            ConfigurationSection stationSection = section.getConfigurationSection(stationKey);
-            if (stationSection == null) {
-                continue;
-            }
-            Map<Integer, List<String>> levels = new LinkedHashMap<>();
-            for (String levelKey : stationSection.getKeys(false)) {
-                int level = parseCraftingLevel(levelKey);
-                if (level < 1 || level > 3) {
-                    continue;
-                }
-                List<String> recipes = stationSection.getStringList(levelKey).stream()
-                        .map(HallsScenarioLoader::normalizeId)
-                        .filter(value -> !value.isBlank())
-                        .toList();
-                if (!recipes.isEmpty()) {
-                    levels.put(level, recipes);
-                }
-            }
-            if (!levels.isEmpty()) {
-                stations.put(normalizeId(stationKey), Map.copyOf(levels));
-            }
-        }
-        return Map.copyOf(stations);
     }
 
     private static List<HallsScenario.FloorDefinition> loadFloors(YamlConfiguration config) {
@@ -261,7 +287,7 @@ public final class HallsScenarioLoader {
     }
 
     private static List<String> debugLines(File file,
-                                           YamlConfiguration config,
+                                           List<YamlConfiguration> files,
                                            List<HallsScenario.FloorDefinition> floors,
                                            int researchNodeCount) {
         List<String> lines = new ArrayList<>();
@@ -289,7 +315,7 @@ public final class HallsScenarioLoader {
             }
         }
         lines.add("loaded-yaml:");
-        config.saveToString().lines()
+        files.stream().flatMap(yaml -> yaml.saveToString().lines())
                 .map(line -> "  " + line)
                 .forEach(lines::add);
         return List.copyOf(lines);
@@ -416,15 +442,6 @@ public final class HallsScenarioLoader {
             return "";
         }
         return value.trim().toLowerCase(Locale.ROOT).replace(' ', '_').replace('-', '_');
-    }
-
-    private static int parseCraftingLevel(String key) {
-        String normalized = normalizeId(key).replace("level_", "");
-        try {
-            return Integer.parseInt(normalized);
-        } catch (NumberFormatException ex) {
-            return -1;
-        }
     }
 
     private static int clamp(int value, int min, int max) {

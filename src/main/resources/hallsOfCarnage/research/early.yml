@@ -1,0 +1,128 @@
+# The first half of the research tree. Row and column are the place in the menu.
+basics:
+  name: "Basics"
+  icon: BOOK
+  cost: 0
+  row: 3
+  column: 1
+  unlocks:
+    - vagabonds_club
+    - padded_cap
+    - padded_armor
+    - padded_leggings
+    - padded_boots
+    - miner_pick
+    - poking_stick
+    - cooked_mycelia
+    - baked_potato
+    - sculk_cleansing_hash
+knights_feast:
+  name: "Knight's Feast"
+  icon: COOKED_BEEF
+  cost: 1
+  row: 2
+  column: 3
+  prerequisites:
+    - improved_gear
+  unlocks:
+    - shortbow
+    - rusty_sword
+    - stonehide_chowder
+    - fleetfoot_ration
+    - deepdelver_pie
+    - absorption_tonic
+improved_gear:
+  name: "Improved Gear"
+  icon: IRON_SWORD
+  cost: 1
+  row: 3
+  column: 3
+  prerequisites:
+    - basics
+  unlocks:
+    - chainmail_coif
+    - chainmail_hauberk
+    - chainmail_leggings
+    - chainmail_boots
+    - smoke_bomb
+    - lodestone
+    - bone_cleaver
+soup_mastery:
+  name: "Soup Mastery"
+  icon: RABBIT_STEW
+  cost: 1
+  row: 4
+  column: 3
+  prerequisites:
+    - improved_gear
+  unlocks:
+    - crossbow
+    - bonker
+    - ember_stew
+    - hearty_mycelia_stew
+    - pufferfish_stew
+magic_gear:
+  name: "Magic Gear"
+  icon: TOTEM_OF_UNDYING
+  cost: 2
+  row: 1
+  column: 5
+  prerequisites:
+    - knights_feast
+  unlocks:
+    - poisoned_dagger
+    - warding_totem
+advanced_combat:
+  name: "Advanced Combat"
+  icon: DIAMOND_SWORD
+  cost: 1
+  row: 2
+  column: 5
+  prerequisites:
+    - sturdy_armor
+    - magic_gear
+  unlocks:
+    - replated
+    - sightline
+sturdy_armor:
+  name: "Sturdy Armor"
+  icon: IRON_CHESTPLATE
+  cost: 2
+  row: 3
+  column: 5
+  prerequisites:
+    - improved_gear
+  unlocks:
+    - cinder_helmet
+    - cinderplate
+    - cinder_leggings
+    - cinder_boots
+    - ironbound_helmet
+    - ironbound_chestplate
+    - ironbound_leggings
+    - ironbound_boots
+    - frost_lance
+    - adrenaline_shot
+scouting:
+  name: "Scouting"
+  icon: LEATHER_LEGGINGS
+  cost: 1
+  row: 4
+  column: 5
+  prerequisites:
+    - sturdy_armor
+    - conduction
+  unlocks:
+    - sneakers
+    - sprinters_treasure
+conduction:
+  name: "Conduction"
+  icon: LIGHTNING_ROD
+  cost: 2
+  row: 5
+  column: 5
+  prerequisites:
+    - soup_mastery
+  unlocks:
+    - conductpole
+    - ironhide_salve

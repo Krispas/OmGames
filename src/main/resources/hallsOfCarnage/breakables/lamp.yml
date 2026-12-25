@@ -1,0 +1,14 @@
+id: lamp
+rarity: common
+break-message: "You broke down a rusty lamp."
+hitbox-height: 1.4
+particle-material: POLISHED_BLACKSTONE
+scrap-drops:
+  - iron_scrap
+  - redstone_scrap
+parts:
+  - {material: POLISHED_BLACKSTONE_SLAB, offset: [0, 0, 0], scale: [0.5, 0.5, 0.5]}
+  - {material: POLISHED_BLACKSTONE_BRICK_WALL, offset: [0, 0.25, 0], scale: [0.55, 0.55, 0.55]}
+  - {material: IRON_CHAIN, offset: [0, 0.6, 0], scale: [0.6, 0.6, 0.6]}
+  - {material: LANTERN, offset: [0, 1, 0], scale: [0.75, 0.75, 0.75]}
+  - {material: SPRUCE_TRAPDOOR, offset: [0, 1.42, 0], scale: [0.5, 0.5, 0.5]}

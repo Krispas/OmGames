@@ -17,19 +17,20 @@ import org.bukkit.Material;
 import org.bukkit.Particle;
 import org.bukkit.Sound;
 import org.bukkit.World;
+import org.bukkit.block.BlockFace;
 import org.bukkit.entity.BlockDisplay;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.Interaction;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.plugin.java.JavaPlugin;
-import org.bukkit.util.Transformation;
-import org.joml.Quaternionf;
 
 /**
  * Crates, pots and other props that players break for loot.
  */
 final class HallsBreakables {
+    private static final List<BlockFace> FACINGS = List.of(BlockFace.NORTH, BlockFace.EAST, BlockFace.SOUTH, BlockFace.WEST);
+
     private final HallsSession session;
     private final JavaPlugin plugin;
     private final World world;
@@ -279,7 +280,7 @@ final class HallsBreakables {
     }
 
     private void spawnBreakableProp(int x, int y, int z, HallsBreakableType archetype, int health, int lootRolls) {
-        spawnBreakableProp(x, y, z, archetype, health, archetype.loot(), lootRolls);
+        spawnBreakableProp(x, y, z, archetype, health, session.scenario.breakableLoot(archetype), lootRolls);
     }
 
     void spawnBreakableProp(int x,
@@ -290,8 +291,11 @@ final class HallsBreakables {
                                     List<HallsBreakableType.LootEntry> loot,
                                     int lootRolls) {
         List<UUID> displayIds = new ArrayList<>();
-        for (HallsBreakableType.Part part : archetype.parts()) {
-            displayIds.add(spawnPropDisplay(x + 0.5 + part.offsetX(), y + 0.5 + part.offsetY(), z + 0.5 + part.offsetZ(), part));
+        // Any of the four directions, so that the same kind does not always look the same.
+        BlockFace facing = FACINGS.get(Math.floorMod(x * 31 + z * 17 + archetype.id().hashCode(), FACINGS.size()));
+        Location base = new Location(world, x + 0.5, y, z + 0.5);
+        for (HallsModelPart part : archetype.parts()) {
+            displayIds.add(spawnPropDisplay(base, part, facing));
         }
         Location hitboxLocation = new Location(world, x + 0.5, y, z + 0.5);
         Interaction interaction = world.spawn(hitboxLocation, Interaction.class, entity -> {
@@ -309,11 +313,10 @@ final class HallsBreakables {
         }
     }
 
-    private UUID spawnPropDisplay(double x, double y, double z, HallsBreakableType.Part part) {
-        Location displayLocation = new Location(world, x, y, z);
-        BlockDisplay display = world.spawn(displayLocation, BlockDisplay.class, entity -> {
+    private UUID spawnPropDisplay(Location base, HallsModelPart part, BlockFace facing) {
+        BlockDisplay display = world.spawn(HallsDisplayTransforms.partLocation(base, part, facing), BlockDisplay.class, entity -> {
             entity.setBlock(session.drops().displayBlockData(part.material(), part.blockData()));
-            entity.setTransformation(smallRandomScaleTransformation(part.rotationX(), part.rotationY(), part.rotationZ()));
+            entity.setTransformation(HallsDisplayTransforms.partTransformation(part, facing));
             entity.setPersistent(false);
             entity.addScoreboardTag("omgames_hoc_breakable");
         });
@@ -412,21 +415,6 @@ final class HallsBreakables {
             case "rare_food" -> session.items().randomAllowedItem("food", "rare", amount);
             default -> null;
         };
-    }
-
-    private Transformation smallRandomScaleTransformation() {
-        return smallRandomScaleTransformation(0.0, 0.0, 0.0);
-    }
-
-    private Transformation smallRandomScaleTransformation(double rotationX, double rotationY, double rotationZ) {
-        float scaleX = session.drops().randomDisplayScale(1.0f);
-        float scaleY = session.drops().randomDisplayScale(1.0f);
-        float scaleZ = session.drops().randomDisplayScale(1.0f);
-        return HallsDisplayTransforms.centeredBlock(
-                scaleX, scaleY, scaleZ,
-                new Quaternionf().rotateXYZ((float) Math.toRadians(rotationX),
-                        (float) Math.toRadians(rotationY),
-                        (float) Math.toRadians(rotationZ)));
     }
 
     void removeBreakableProp(BreakableProp prop) {

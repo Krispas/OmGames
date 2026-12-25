@@ -1,0 +1,124 @@
+# Everything that can be found, crafted or bought.
+items:
+  scrap:
+    - wood
+    - iron
+    - diamond
+    - redstone
+  weapon:
+    - vagabonds_club
+    - rusty_sword
+    - miner_pick
+    - poking_stick
+    - bone_cleaver
+    - frost_lance
+    - echo_blade
+    - sculk_maul
+    - conductpole
+    - smasher
+    - bonker
+    - royal_halberd
+    - poisoned_dagger
+    - explodificator
+    - shortbow
+    - crossbow
+    - longbow
+    - reinforced_crossbow
+    - bubblebow
+    - stormterrow
+  armor:
+    - padded_cap
+    - padded_armor
+    - padded_leggings
+    - padded_boots
+    - chainmail_coif
+    - chainmail_hauberk
+    - chainmail_leggings
+    - chainmail_boots
+    - ironbound_helmet
+    - ironbound_chestplate
+    - ironbound_leggings
+    - ironbound_boots
+    - cinder_helmet
+    - cinderplate
+    - cinder_leggings
+    - cinder_boots
+    - reinforced_helmet
+    - reinforced_chestplate
+    - reinforced_leggings
+    - reinforced_boots
+    - deepguard_helmet
+    - deepguard_plate
+    - deepguard_leggings
+    - deepguard_boots
+    - sightline
+    - the_crosshair
+    - replated
+    - superguard
+    - sneakers
+    - the_undetected
+    - sprinters_treasure
+    - marathons
+  food:
+    - raw_mycelia
+    - potato
+    - carrot
+    - raw_pufferfish
+    - stale_bread
+    - cooked_mycelia
+    - baked_potato
+    - pufferfish_stew
+    - sculk_cleansing_hash
+    - deeproot_purge_stew
+    - hearty_mycelia_stew
+    - fleetfoot_ration
+    - stonehide_chowder
+    - ember_stew
+    - golden_jerky
+    - deepdelver_pie
+  utility:
+    - smoke_bomb
+    - mending_salve
+    - absorption_tonic
+    - warding_totem
+    - adrenaline_shot
+    - ironhide_salve
+    - storm_vial
+    - poison_bomb
+    - lodestone
+    - handheld_scanner
+# What comes out of breakables, by their rarity. "weapon" is any normal weapon from above, "rare_weapon" any rare one.
+breakables:
+  common:
+    - item: scrap
+      weight: 180
+    - item: coin
+      weight: 50
+      amount: 1-3
+    - item: food
+      weight: 18
+    - item: rare_food
+      weight: 1
+    - item: blueprint
+      weight: 3
+    - item: utility
+      weight: 5
+    - item: weapon
+      weight: 5
+    - item: armor
+      weight: 5
+  rare:
+    - item: rare_weapon
+      weight: 5
+    - item: rare_armor
+      weight: 5
+    - item: rare_utility
+      weight: 5
+    - item: blueprint
+      weight: 3
+    - item: utility
+      weight: 15
+    - item: weapon
+      weight: 15
+    - item: armor
+      weight: 15

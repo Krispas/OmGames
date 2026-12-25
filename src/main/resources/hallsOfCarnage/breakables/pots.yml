@@ -1,0 +1,14 @@
+id: pots
+rarity: common
+break-message: "You shattered some old pots."
+hitbox-height: 0.8
+particle-material: TERRACOTTA
+scrap-drops:
+  - iron_scrap
+  - redstone_scrap
+parts:
+  - {material: FLOWER_POT, offset: [-0.15, 0, 0.12], scale: [1.75, 1.75, 1.75]}
+  - {material: FLOWER_POT, offset: [0.3, 0, -0.22]}
+  - {material: FLOWER_POT, offset: [-0.28, 0, -0.38], scale: [0.7, 0.7, 0.7]}
+  - {material: BROWN_MUSHROOM, offset: [0.3, 0.32, -0.22], scale: [0.45, 0.45, 0.45]}
+  - {material: BRICK_SLAB, offset: [0.27, 0, 0.35], scale: [0.3, 0.3, 0.3], rotation: [0, 35, 0]}

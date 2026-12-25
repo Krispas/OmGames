@@ -25,11 +25,8 @@ public final class HallsModifierTypeLoader {
                     .filter(HallsModifierTypeLoader::isModifierFile)
                     .sorted(Comparator.comparing(Path::toString)).toList()) {
                 Path relative = folder.toPath().relativize(path);
-                if (relative.getNameCount() != 2) {
-                    plugin.getLogger().warning("Skipping Halls modifier outside a scenario folder: " + path.getFileName());
-                    continue;
-                }
-                loadFile(plugin, path.toFile(), relative.getName(0).toString(), modifiers);
+                // Files in a folder are for the scenario with that id, all others are for every scenario.
+                loadFile(plugin, path.toFile(), relative.getNameCount() == 2 ? relative.getName(0).toString() : "", modifiers);
             }
         } catch (java.io.IOException ex) {
             plugin.getLogger().warning("Failed to list Halls modifiers in " + folder + ": " + ex.getMessage());
@@ -67,7 +64,9 @@ public final class HallsModifierTypeLoader {
                     effects.put(normalizeId(effectKey), effectsSection.get(effectKey));
                 }
             }
-            effects.put("scenario", normalizeId(scenarioId));
+            if (!scenarioId.isEmpty()) {
+                effects.put("scenario", normalizeId(scenarioId));
+            }
             if (!levelType.equals("shared")) {
                 effects.put("level_type", levelType);
             }
@@ -75,7 +74,7 @@ public final class HallsModifierTypeLoader {
                 plugin.getLogger().warning("Skipping invalid Halls modifier in " + file.getName() + ".");
                 continue;
             }
-            modifiers.put(normalizeId(scenarioId) + "/" + id, new HallsModifierType(
+            modifiers.put(normalizeId(scenarioId) + "/" + levelType + "/" + id, new HallsModifierType(
                     id,
                     row.getString("display-name", id),
                     row.getString("icon", "?"),

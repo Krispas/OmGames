@@ -1,0 +1,38 @@
+# The normal blueprints are the same on every level type.
+normal:
+  - forge_blueprint
+  - grindstone_blueprint
+  - storage_locker_blueprint
+  - speed_totem_blueprint
+  - mycelia_farm_blueprint
+  - potato_farm_blueprint
+  - carrot_farm_blueprint
+  - deconstructor_blueprint
+  - sculk_purifier_blueprint
+howling_corridors:
+  rare:
+    - alchemy_cauldron_blueprint
+frozen_halls:
+  rare:
+    - health_totem_blueprint
+deep_crypt:
+  rare:
+    - elevator_drill_blueprint
+infernal_chambers:
+  rare:
+    - alchemy_cauldron_blueprint
+factory:
+  rare:
+    - elevator_drill_blueprint
+backrooms:
+  rare:
+    - health_totem_blueprint
+sewer:
+  rare:
+    - alchemy_cauldron_blueprint
+bunker:
+  rare:
+    - health_totem_blueprint
+library:
+  rare:
+    - elevator_drill_blueprint

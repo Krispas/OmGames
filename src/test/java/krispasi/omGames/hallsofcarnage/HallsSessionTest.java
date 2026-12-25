@@ -425,6 +425,11 @@ class HallsSessionTest extends MockServerTest {
                     Location location = Bukkit.getEntity(displays.get(part)).getLocation();
                     assertEquals(Bukkit.getEntity(displays.getFirst()).getLocation(), location, "part " + part + " came off");
                 }
+                for (UUID shulkerId : this.<Set<UUID>>field(field(boss, "body"), "shulkers")) {
+                    Entity carrier = Bukkit.getEntity(shulkerId).getVehicle();
+                    assertNotNull(carrier, "the boss lost its collision");
+                    assertTrue(Math.abs(carrier.getLocation().getX() - hitbox.getLocation().getX()) < 1.5);
+                }
                 assertTrue(height - base.getY() < 7.5, attack + " goes through the ceiling");
                 // It moves right after it was drawn, so it can be one tick behind.
                 assertTrue(hitbox.getLocation().distance(base) < 6.0);
@@ -438,6 +443,94 @@ class HallsSessionTest extends MockServerTest {
         assertTrue(session.bossRuntime.exitUnlocked());
         assertEquals(List.of(), world.getEntities().stream()
                 .filter(entity -> entity.getScoreboardTags().contains("omgames_hoc_boss")).toList());
+    }
+
+    @Test
+    void bossHealthGrowsWithThePlayersWhoAreThere() {
+        HallsSession session = start("untold_depths");
+        Object boss = field(session.bossRuntime, "activeBoss");
+        assertNull(boss);
+        startBossFight(session, "archaic_guard");
+        boss = field(session.bossRuntime, "activeBoss");
+        assertEquals(500 * 1.7, this.<Double>field(boss, "maxHealth"), 0.01);
+        assertEquals(this.<Double>field(boss, "maxHealth"), this.<Double>field(boss, "health"), 0.01);
+    }
+
+    /** An arrow that explodes hits the boss twice at once. */
+    @Test
+    void explosionsHurtTheBossOnTopOfTheDirectHit() {
+        HallsSession session = start("untold_depths");
+        Entity hitbox = startBossFight(session, "archaic_guard");
+        Object boss = field(session.bossRuntime, "activeBoss");
+        double health = this.<Double>field(boss, "health");
+        assertTrue(session.bossRuntime.handleAttack(host, hitbox, 10).damaged());
+        assertTrue(session.bossRuntime.handleAreaDamage(host, hitbox.getLocation(), 3, 4));
+        assertFalse(session.bossRuntime.handleAreaDamage(host, hitbox.getLocation(), 3, 4));
+        assertEquals(health - 14, this.<Double>field(boss, "health"), 0.01);
+    }
+
+    @Test
+    void proximityMineBeepsFirst() {
+        HallsSession session = start("untold_depths");
+        assertTrue(session.forceBuildFloor(2));
+        List<Object> placed = field(session.trapRuntime, "traps");
+        placed.clear();
+        HallsExplorationGenerator.Cell cell = this.<Set<HallsExplorationGenerator.Cell>>field(session, "activeFloorMapCells")
+                .stream().filter(candidate -> session.trapRuntime.placeBossTrap(
+                        new Location(world, candidate.x() + 0.5, session.origin().y(), candidate.z() + 0.5), "proximity_mine"))
+                .findFirst().orElseThrow();
+        host.teleport(new Location(world, cell.x() + 0.5, session.origin().y(), cell.z() + 0.5));
+        tick(15);
+        assertEquals(1, placed.size());
+        assertEquals(20, host.getHealth());
+        tick(10);
+        assertEquals(0, placed.size());
+        assertTrue(host.getHealth() < 20);
+    }
+
+    /** The server goes down without a word, so nothing of the run is cleaned up. */
+    @Test
+    void floorOfACrashedRunIsRemoved() throws IOException {
+        HallsSession session = start("untold_depths");
+        Block old = world.getBlockAt(session.origin().x() + 3, session.origin().y(), session.origin().z() + 30);
+        assertTrue(session.forceBuildFloor(2));
+        tick(25);
+        assertTrue(old.getChunk().isLoaded());
+        java.nio.file.Path journals = manager.getDataFolder().toPath().resolve("unfinished-floors");
+        java.nio.file.Path copy = Files.createTempDirectory("journal");
+        List<java.nio.file.Path> files;
+        try (var paths = Files.list(journals)) {
+            files = paths.toList();
+        }
+        assertEquals(1, files.size());
+        int blocks = countBlocks(session);
+        assertTrue(blocks > 1000);
+
+        int chunkLines = (int) Files.readAllLines(files.getFirst()).stream().filter(line -> line.startsWith("chunk")).count();
+        assertTrue(chunkLines > 4);
+        Files.copy(files.getFirst(), copy.resolve("floor.txt"));
+        List<HallsFloorJournal.Repair> repairs = HallsFloorJournal.repairAll(readField(manager, "plugin"), manager.getDataFolder(), world);
+        assertEquals(session.origin(), repairs.getFirst().origin());
+        for (int i = 0; i < 2000 && !repairs.getFirst().done(); i++) {
+            tick(1);
+        }
+        assertTrue(repairs.getFirst().done());
+        assertEquals(0, countBlocks(session));
+        assertFalse(Files.exists(files.getFirst()));
+    }
+
+    private int countBlocks(HallsSession session) {
+        int blocks = 0;
+        for (int x = -60; x <= 60; x++) {
+            for (int z = -60; z <= 60; z++) {
+                for (int y = -2; y <= 5; y++) {
+                    if (!world.getBlockAt(session.origin().x() + x, session.origin().y() + y, session.origin().z() + z).getType().isAir()) {
+                        blocks++;
+                    }
+                }
+            }
+        }
+        return blocks;
     }
 
     private void clearMinions(Object boss) {
@@ -508,6 +601,9 @@ class HallsSessionTest extends MockServerTest {
         host.teleport(hitbox.getLocation().add(3, 0, 0));
         friend.teleport(session.elevator().elevatorSpawnLocation());
         assertTrue(session.breakables().handleBreakableAttack(host, hitbox));
+        // The totem sinks into the ground first.
+        tick(42);
+        assertFalse(this.<Boolean>field(field(session.bossRuntime, "activeBoss"), "waking"));
         return hitbox;
     }
 

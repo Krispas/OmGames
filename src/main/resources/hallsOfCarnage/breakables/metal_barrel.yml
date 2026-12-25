@@ -7,7 +7,8 @@ scrap-drops:
   - iron_scrap
   - diamond_scrap
 parts:
-  - material: CAULDRON
-    offset: [0, 0, 0]
-  - material: HEAVY_WEIGHTED_PRESSURE_PLATE
-    offset: [0, 1, 0]
+  - {material: CAULDRON, offset: [0, 0, 0], scale: [0.78, 0.78, 0.78]}
+  - {material: IRON_TRAPDOOR, offset: [0, 0.78, 0], scale: [0.74, 0.74, 0.74]}
+  - {material: IRON_BLOCK, offset: [0, 0.92, 0], scale: [0.16, 0.16, 0.16]}
+  - {material: LEVER, block-data: "face=floor", offset: [0.2, 0.9, 0.12], scale: [0.4, 0.4, 0.4]}
+  - {material: YELLOW_CARPET, offset: [0.36, 0, -0.42], scale: [0.26, 0.26, 0.26], rotation: [0, 30, 0]}

@@ -186,10 +186,10 @@ final class HallsBlueprintDistilleries {
             }
         }
         distillery.displayIds().clear();
-        List<HallsBuildingType.Part> parts = blueprintDistilleryParts(distillery.active());
+        List<HallsModelPart> parts = blueprintDistilleryParts(distillery.active());
         if (parts.isEmpty()) {
             spawnBlueprintDistilleryPart(distillery,
-                    new HallsBuildingType.Part(
+                    new HallsModelPart(
                             distillery.active() ? Material.EMERALD_BLOCK : Material.COPPER_BLOCK,
                             "",
                             0.0, 0.0, 0.0,
@@ -197,12 +197,12 @@ final class HallsBlueprintDistilleries {
                             0.0, 0.0, 0.0));
             return;
         }
-        for (HallsBuildingType.Part part : parts) {
+        for (HallsModelPart part : parts) {
             spawnBlueprintDistilleryPart(distillery, part);
         }
     }
 
-    private List<HallsBuildingType.Part> blueprintDistilleryParts(boolean active) {
+    private List<HallsModelPart> blueprintDistilleryParts(boolean active) {
         HallsBuildingType type = session.buildingTypes.get("blueprint_distillery");
         if (type == null) {
             return List.of();
@@ -214,7 +214,7 @@ final class HallsBlueprintDistilleries {
         return type.level(1).parts();
     }
 
-    private void spawnBlueprintDistilleryPart(BlueprintDistillery distillery, HallsBuildingType.Part part) {
+    private void spawnBlueprintDistilleryPart(BlueprintDistillery distillery, HallsModelPart part) {
         Location location = HallsDisplayTransforms.partLocation(
                 new Location(world, distillery.x() + 0.5, distillery.y(), distillery.z() + 0.5), part, BlockFace.NORTH);
         BlockDisplay display = world.spawn(location, BlockDisplay.class, entity -> {

@@ -1,11 +1,14 @@
 id: ender_chest
 rarity: rare
 break-message: "You smashed a glorious chest."
-hitbox-height: 1.0
-particle-material: CHEST
+hitbox-height: 1.1
+particle-material: ENDER_CHEST
 scrap-drops:
   - wood_scrap
   - diamond_scrap
 parts:
-  - material: ENDER_CHEST
-    offset: [0, 0, 0]
+  - {material: POLISHED_BLACKSTONE_SLAB, offset: [0, 0, 0], scale: [0.98, 0.98, 0.98]}
+  - {material: ENDER_CHEST, block-data: "facing=north", offset: [0, 0.49, 0], scale: [0.8, 0.8, 0.8]}
+  - {material: AMETHYST_CLUSTER, offset: [0.4, 0.49, -0.36], scale: [0.38, 0.38, 0.38]}
+  - {material: AMETHYST_CLUSTER, offset: [-0.42, 0.49, -0.3], scale: [0.3, 0.3, 0.3]}
+  - {material: PURPLE_CANDLE, block-data: "candles=3,lit=true", offset: [-0.36, 0.49, 0.4], scale: [0.6, 0.6, 0.6]}

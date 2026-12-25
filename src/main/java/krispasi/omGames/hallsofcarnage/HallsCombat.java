@@ -219,7 +219,7 @@ final class HallsCombat {
                         || living.getLocation().distanceSquared(primaryTarget.getLocation()) > radius * radius) {
                     continue;
                 }
-                living.damage(Math.min(damage, Math.max(0.0, living.getHealth() - 0.5)), player);
+                living.damage(damage, player);
                 world.spawnParticle(Particle.ELECTRIC_SPARK, living.getLocation().add(0.0, 1.0, 0.0), 12, 0.25, 0.35, 0.25, 0.05);
                 hits++;
                 if (hits >= targets) {
@@ -257,7 +257,7 @@ final class HallsCombat {
                         || nearbyLiving.getLocation().distanceSquared(center) > radius * radius) {
                     continue;
                 }
-                nearbyLiving.damage(Math.min(damage, Math.max(0.0, nearbyLiving.getHealth() - 0.5)), player);
+                nearbyLiving.damage(damage, player);
                 applyWeaponKnockbackEffect(type, center, nearbyLiving, player);
                 hits++;
             }
@@ -528,6 +528,8 @@ final class HallsCombat {
             int amplifier = Math.max(0, (int) Math.round(type.stats().getOrDefault("poison_amplifier", 1.0)) - 1);
             session.bossRuntime.applyPoison(player, poisonTicks, amplifier);
         }
+        session.bossRuntime.handleAreaDamage(player, player.getLocation(), type.stats().getOrDefault("aoe_radius", 0.0),
+                type.stats().getOrDefault("aoe_damage", 0.0));
         session.utilities().damageUtilityItem(player, player.getInventory().getItemInMainHand(), type);
     }
 
@@ -587,7 +589,7 @@ final class HallsCombat {
                     || living.getLocation().distanceSquared(center) > radius * radius) {
                 continue;
             }
-            living.damage(Math.min(damage, Math.max(0.0, living.getHealth() - 0.5)), player);
+            living.damage(damage, player);
             hits++;
         }
         if (hits > 0) {

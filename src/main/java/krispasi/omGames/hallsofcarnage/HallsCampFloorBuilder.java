@@ -4,8 +4,8 @@ import java.io.File;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.ArrayDeque;
-import java.util.Collections;
 import java.util.HashSet;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Random;
 import java.util.Set;
@@ -30,6 +30,8 @@ public final class HallsCampFloorBuilder {
     }
 
     private static final int ROOM_HEIGHT = 5;
+    private static final int LIGHT_SPACING = 4;
+    private static final int LIGHT_REACH = 4;
 
     private final BlockPlacer blockPlacer;
     private final HallsCampRuntime campRuntime;
@@ -125,44 +127,52 @@ public final class HallsCampFloorBuilder {
         return (northOpen || southOpen) && (eastOpen || westOpen);
     }
 
+    /**
+     * Lights in even rows, the same distance from opposite walls of a room. Corridors and corners that the rows miss
+     * get lights of their own, so that no spot is more than a few blocks away from one.
+     */
     private void placeLights(HallsCampLayout layout, int startX, int y, int startZ, HallsLevelType levelType) {
-        Random random = new Random((((long) startX) << 32) ^ startZ ^ 0xCA9E1L);
-        Set<Cell> lit = new HashSet<>();
         for (List<Cell> room : campRooms(layout)) {
-            List<Cell> candidates = new ArrayList<>();
-            for (Cell cell : room) {
-                if (cell.x() > 0 && cell.z() > 0 && cell.x() < layout.width() - 1 && cell.z() < layout.depth() - 1) {
-                    candidates.add(cell);
+            for (Cell cell : lightCells(room)) {
+                blockPlacer.setBlock(startX + cell.x(), y + ROOM_HEIGHT, startZ + cell.z(), levelType.light());
+            }
+        }
+    }
+
+    private static Set<Cell> lightCells(List<Cell> room) {
+        Set<Cell> cells = new HashSet<>(room);
+        int minX = room.stream().mapToInt(Cell::x).min().orElse(0);
+        int maxX = room.stream().mapToInt(Cell::x).max().orElse(0);
+        int minZ = room.stream().mapToInt(Cell::z).min().orElse(0);
+        int maxZ = room.stream().mapToInt(Cell::z).max().orElse(0);
+        Set<Cell> lit = new LinkedHashSet<>();
+        for (int x : lightRow(minX, maxX)) {
+            for (int z : lightRow(minZ, maxZ)) {
+                Cell cell = new Cell(x, z);
+                if (cells.contains(cell)) {
+                    lit.add(cell);
                 }
             }
-            if (candidates.isEmpty()) {
-                candidates.addAll(room);
-            }
-            Collections.shuffle(candidates, random);
-            if (!candidates.isEmpty()) {
-                Cell cell = candidates.getFirst();
-                blockPlacer.setBlock(startX + cell.x(), y + ROOM_HEIGHT, startZ + cell.z(), levelType.light());
+        }
+        for (Cell cell : room) {
+            if (lit.stream().noneMatch(light -> Math.abs(light.x() - cell.x()) + Math.abs(light.z() - cell.z()) <= LIGHT_REACH)) {
                 lit.add(cell);
             }
         }
+        return lit;
+    }
 
-        List<Cell> extraCandidates = new ArrayList<>();
-        for (int z = 1; z < layout.depth() - 1; z++) {
-            for (int x = 1; x < layout.width() - 1; x++) {
-                Cell cell = new Cell(x, z);
-                if (isCampRoomCell(layout, x, z) && !lit.contains(cell)) {
-                    extraCandidates.add(cell);
-                }
-            }
+    /** Mirrored positions between two walls, about {@link #LIGHT_SPACING} blocks apart. */
+    static int[] lightRow(int min, int max) {
+        int length = max - min + 1;
+        int count = Math.max(1, Math.round(length / (float) LIGHT_SPACING));
+        int[] row = new int[count];
+        for (int i = 0; i < count; i++) {
+            boolean firstHalf = i < (count + 1) / 2;
+            int offset = length * (2 * (firstHalf ? i : count - 1 - i) + 1) / (2 * count);
+            row[i] = firstHalf ? min + offset : max - offset;
         }
-        Collections.shuffle(extraCandidates, random);
-        int target = Math.max(lit.size(), Math.min(lit.size() + 4,
-                Math.max(1, (lit.size() + extraCandidates.size()) / 28)));
-        for (int i = 0; lit.size() < target && i < extraCandidates.size(); i++) {
-            Cell cell = extraCandidates.get(i);
-            blockPlacer.setBlock(startX + cell.x(), y + ROOM_HEIGHT, startZ + cell.z(), levelType.light());
-            lit.add(cell);
-        }
+        return row;
     }
 
     private List<List<Cell>> campRooms(HallsCampLayout layout) {

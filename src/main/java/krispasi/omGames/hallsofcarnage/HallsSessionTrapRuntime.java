@@ -18,6 +18,7 @@ import java.util.function.Predicate;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.Bukkit;
+import org.bukkit.Color;
 import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
@@ -52,6 +53,7 @@ final class HallsSessionTrapRuntime {
     private static final int ROOM_HEIGHT = 5;
     private static final int TRAP_WARNING_TICKS = 14;
     private static final int DART_WINDUP_TICKS = 8;
+    private static final int PROXIMITY_MINE_FUSE_TICKS = 21;
     private static final int ICE_HANG_TICKS = 8;
     private static final double BEAR_TRAP_HEIGHT = 0.4;
     private static final int ELEVATOR_OUTER_RADIUS = 3;
@@ -74,6 +76,7 @@ final class HallsSessionTrapRuntime {
     private final Map<UUID, Long> trapDamageCooldowns = new java.util.HashMap<>();
     private final Map<HallsTrap, Long> trapNextTriggerTicks = new IdentityHashMap<>();
     private final Map<HallsTrap, Long> homingMineDetonateTicks = new IdentityHashMap<>();
+    private final Map<HallsTrap, Long> proximityDetonateTicks = new IdentityHashMap<>();
     // When poison darts that somebody has set off are going to fly.
     private final Map<HallsTrap, Long> dartFireTicks = new IdentityHashMap<>();
     private final Map<HallsTrap, Integer> trapHitPoints = new IdentityHashMap<>();
@@ -134,6 +137,7 @@ final class HallsSessionTrapRuntime {
         trapHitPoints.clear();
         trapNextTriggerTicks.clear();
         homingMineDetonateTicks.clear();
+        proximityDetonateTicks.clear();
         dartFireTicks.clear();
         transientTrapDisplays.clear();
         trapDamageCooldowns.clear();
@@ -1196,6 +1200,7 @@ final class HallsSessionTrapRuntime {
                 }
             }
             case HOMING_MINE -> tickHomingMine(trap, tick, center);
+            case PROXIMITY_MINE -> tickProximityMine(trap, tick);
             case ENCHANTED_BOOK -> {
                 long activeAge = age % trap.type().intervalTicks();
                 if (isWarningTick(trap, activeAge)) {
@@ -1219,6 +1224,29 @@ final class HallsSessionTrapRuntime {
         return activeAge == trap.type().intervalTicks() - TRAP_WARNING_TICKS;
     }
 
+    /** Somebody stepped close to it. From now on it explodes, no matter who stays. */
+    private void armProximityMine(HallsTrap trap) {
+        proximityDetonateTicks.putIfAbsent(trap, trapRuntimeTick + PROXIMITY_MINE_FUSE_TICKS);
+    }
+
+    private void tickProximityMine(HallsTrap trap, long tick) {
+        Long detonateAt = proximityDetonateTicks.get(trap);
+        if (detonateAt == null) {
+            return;
+        }
+        if (tick >= detonateAt) {
+            triggerProximityMine(trap);
+            return;
+        }
+        long left = detonateAt - tick;
+        if (left % 3L == 0L) {
+            Location location = activeMineLocation(trap);
+            world.playSound(location, Sound.BLOCK_NOTE_BLOCK_BIT, 1.0f, 2.0f - left / (float) PROXIMITY_MINE_FUSE_TICKS * 0.6f);
+            world.spawnParticle(Particle.DUST, location.clone().add(0.0, 0.45, 0.0), 14, 0.3, 0.15, 0.3, 0.0,
+                    new Particle.DustOptions(Color.RED, 1.3f));
+        }
+    }
+
     private void tickHomingMine(HallsTrap trap, long tick, Location center) {
         long armedUntil = trapNextTriggerTicks.getOrDefault(trap, 0L);
         Entity display = trap.movingDisplayId() == null ? null : Bukkit.getEntity(trap.movingDisplayId());
@@ -1232,7 +1260,7 @@ final class HallsSessionTrapRuntime {
             }
             if (tick >= detonateAt) {
                 homingMineDetonateTicks.remove(trap);
-                triggerProximityMine(trap, target);
+                triggerProximityMine(trap);
                 return;
             }
             if (tick % 5L == 0L) {
@@ -1254,7 +1282,7 @@ final class HallsSessionTrapRuntime {
                 trapNextTriggerTicks.remove(trap);
                 return;
             }
-            triggerProximityMine(trap, target);
+            triggerProximityMine(trap);
             return;
         }
         if (target != null && display != null) {
@@ -1513,7 +1541,7 @@ final class HallsSessionTrapRuntime {
                         triggerBearTrap(trap, player);
                     }
                 }
-                case PROXIMITY_MINE -> triggerProximityMine(trap, player);
+                case PROXIMITY_MINE -> armProximityMine(trap);
                 case BUBBLES -> damagePlayerFromTrap(player, trap.type().damage(), "Scalding bubbles bite at you.");
                 case HOLE -> {
                     if (player.getLocation().getY() <= origin.y() - Math.max(3, trap.type().depth() - 2)) {
@@ -1533,7 +1561,7 @@ final class HallsSessionTrapRuntime {
         for (HallsTrap trap : List.copyOf(traps)) {
             if (trap.kind() == TrapKind.HOMING_MINE) {
                 if (canHomingMineContact(trap, monster.getLocation())) {
-                    triggerProximityMine(trap, monster);
+                    triggerProximityMine(trap);
                 }
                 continue;
             }
@@ -1544,7 +1572,7 @@ final class HallsSessionTrapRuntime {
             }
             switch (trap.kind()) {
                 case BEAR_TRAP -> triggerBearTrap(trap, monster);
-                case PROXIMITY_MINE -> triggerProximityMine(trap, monster);
+                case PROXIMITY_MINE -> armProximityMine(trap);
                 case BUBBLES -> damageMonsterFromTrap(monster, trap.type().damage());
                 case HOLE -> {
                     if (monster.getLocation().getY() <= origin.y() - Math.max(3, trap.type().depth() - 2)) {
@@ -1557,7 +1585,7 @@ final class HallsSessionTrapRuntime {
         }
     }
 
-    private void triggerProximityMine(HallsTrap trap, LivingEntity trigger) {
+    private void triggerProximityMine(HallsTrap trap) {
         Location location = activeMineLocation(trap);
         world.playSound(location, Sound.ENTITY_GENERIC_EXPLODE, 1.0f, 1.2f);
         world.spawnParticle(Particle.EXPLOSION, location.clone().add(0.0, 0.45, 0.0), 1, 0.0, 0.0, 0.0, 0.0);
@@ -1650,6 +1678,7 @@ final class HallsSessionTrapRuntime {
         traps.removeIf(candidate -> candidate == trap);
         trapNextTriggerTicks.remove(trap);
         homingMineDetonateTicks.remove(trap);
+        proximityDetonateTicks.remove(trap);
         dartFireTicks.remove(trap);
         trapHitPoints.remove(trap);
     }

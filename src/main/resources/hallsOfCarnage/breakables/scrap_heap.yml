@@ -1,0 +1,15 @@
+id: scrap_heap
+rarity: common
+break-message: "You dug through a heap of scrap."
+hitbox-height: 0.9
+particle-material: IRON_BLOCK
+scrap-drops:
+  - iron_scrap
+  - redstone_scrap
+parts:
+  - {material: CUT_COPPER, offset: [-0.15, 0, 0.1], scale: [0.5, 0.5, 0.5], rotation: [0, 20, 0]}
+  - {material: IRON_BLOCK, offset: [0.27, 0, 0.12], scale: [0.36, 0.36, 0.36], rotation: [0, -15, 0]}
+  - {material: ANVIL, block-data: "facing=west", offset: [0.05, 0, -0.33], scale: [0.42, 0.42, 0.42], rotation: [0, 12, 0]}
+  - {material: IRON_TRAPDOOR, offset: [0.12, 0.42, 0.1], scale: [0.62, 0.62, 0.62], rotation: [0, 35, 14]}
+  - {material: LIGHTNING_ROD, offset: [-0.2, 0.42, 0.05], scale: [0.75, 0.75, 0.75], rotation: [18, 0, 22]}
+  - {material: PISTON, block-data: "facing=north", offset: [-0.38, 0, -0.28], scale: [0.26, 0.26, 0.26], rotation: [0, 40, 0]}

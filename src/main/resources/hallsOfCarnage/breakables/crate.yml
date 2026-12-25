@@ -1,0 +1,15 @@
+id: crate
+rarity: common
+break-message: "You pried open a nailed crate."
+hitbox-height: 0.9
+particle-material: SPRUCE_PLANKS
+scrap-drops:
+  - wood_scrap
+  - iron_scrap
+parts:
+  - {material: SPRUCE_PLANKS, offset: [0, 0.01, 0], scale: [0.7, 0.7, 0.7]}
+  - {material: SPRUCE_TRAPDOOR, block-data: "open=true,half=bottom,facing=south", offset: [0, 0, 0], scale: [0.75, 0.72, 0.75]}
+  - {material: SPRUCE_TRAPDOOR, block-data: "open=true,half=bottom,facing=north", offset: [0, 0, 0], scale: [0.75, 0.72, 0.75]}
+  - {material: SPRUCE_TRAPDOOR, block-data: "open=true,half=bottom,facing=west", offset: [0, 0, 0], scale: [0.744, 0.715, 0.744]}
+  - {material: SPRUCE_TRAPDOOR, block-data: "open=true,half=bottom,facing=east", offset: [0, 0, 0], scale: [0.744, 0.715, 0.744]}
+  - {material: SPRUCE_TRAPDOOR, offset: [0, 0.712, 0], scale: [0.78, 0.78, 0.78]}

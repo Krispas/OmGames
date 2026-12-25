@@ -1,0 +1,64 @@
+# Blueprints by level type. A camp can only have the buildings whose blueprints are in here.
+howling_corridors:
+  normal:
+    - mycelia_farm_blueprint
+    - sculk_purifier_blueprint
+    - deconstructor_blueprint
+  rare:
+    - alchemy_cauldron_blueprint
+frozen_halls:
+  normal:
+    - potato_farm_blueprint
+    - sculk_purifier_blueprint
+    - research_table_blueprint
+  rare:
+    - health_totem_blueprint
+deep_crypt:
+  normal:
+    - carrot_farm_blueprint
+    - sculk_purifier_blueprint
+    - storage_locker_blueprint
+  rare:
+    - elevator_drill_blueprint
+infernal_chambers:
+  normal:
+    - mycelia_farm_blueprint
+    - forge_blueprint
+    - speed_totem_blueprint
+  rare:
+    - alchemy_cauldron_blueprint
+factory:
+  normal:
+    - potato_farm_blueprint
+    - forge_blueprint
+    - storage_locker_blueprint
+  rare:
+    - elevator_drill_blueprint
+backrooms:
+  normal:
+    - carrot_farm_blueprint
+    - forge_blueprint
+    - research_table_blueprint
+  rare:
+    - health_totem_blueprint
+sewer:
+  normal:
+    - mycelia_farm_blueprint
+    - grindstone_blueprint
+    - speed_totem_blueprint
+  rare:
+    - alchemy_cauldron_blueprint
+bunker:
+  normal:
+    - potato_farm_blueprint
+    - scanner_blueprint
+    - deconstructor_blueprint
+  rare:
+    - health_totem_blueprint
+library:
+  normal:
+    - carrot_farm_blueprint
+    - grindstone_blueprint
+    - scanner_blueprint
+  rare:
+    - elevator_drill_blueprint

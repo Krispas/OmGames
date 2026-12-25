@@ -298,21 +298,21 @@ final class HallsVents {
     }
 
     private void setLibraryVentDisplays(LibraryVent vent) {
-        List<HallsBuildingType.Part> parts = libraryVentParts();
+        List<HallsModelPart> parts = libraryVentParts();
         if (parts.isEmpty()) {
-            parts = List.of(new HallsBuildingType.Part(
+            parts = List.of(new HallsModelPart(
                     Material.IRON_TRAPDOOR,
                     "open=true,facing=north",
                     0.0, 0.9, 0.0,
                     1.0, 1.0, 1.0,
                     0.0, 0.0, 0.0));
         }
-        for (HallsBuildingType.Part part : parts) {
+        for (HallsModelPart part : parts) {
             spawnLibraryVentPart(vent, part);
         }
     }
 
-    private List<HallsBuildingType.Part> libraryVentParts() {
+    private List<HallsModelPart> libraryVentParts() {
         HallsBuildingType type = session.buildingTypes.get("library_vent");
         if (type == null) {
             return List.of();
@@ -320,7 +320,7 @@ final class HallsVents {
         return type.level(1).parts();
     }
 
-    private void spawnLibraryVentPart(LibraryVent vent, HallsBuildingType.Part part) {
+    private void spawnLibraryVentPart(LibraryVent vent, HallsModelPart part) {
         BlockFace front = vent.face().getOppositeFace();
         Location location = HallsDisplayTransforms.partLocation(
                 new Location(world, vent.x() + 0.5, vent.y(), vent.z() + 0.5), part, front);

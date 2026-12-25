@@ -1,13 +1,15 @@
 id: stool
 rarity: common
 break-message: "You cracked apart a small stool."
-hitbox-height: 0.8
-particle-material: SPRUCE_FENCE
+hitbox-height: 0.7
+particle-material: SPRUCE_PLANKS
 scrap-drops:
   - wood_scrap
   - iron_scrap
 parts:
-  - material: SPRUCE_FENCE
-    offset: [0, -0.4, 0]
-  - material: SPRUCE_PRESSURE_PLATE
-    offset: [0, 0.6, 0]
+  - {material: SPRUCE_FENCE, offset: [-0.2, 0, -0.2], scale: [0.42, 0.42, 0.42]}
+  - {material: SPRUCE_FENCE, offset: [0.2, 0, -0.2], scale: [0.42, 0.42, 0.42]}
+  - {material: SPRUCE_FENCE, offset: [-0.2, 0, 0.2], scale: [0.42, 0.42, 0.42]}
+  - {material: SPRUCE_FENCE, offset: [0.2, 0, 0.2], scale: [0.42, 0.42, 0.42]}
+  - {material: SPRUCE_TRAPDOOR, offset: [0, 0.42, 0], scale: [0.62, 0.62, 0.62]}
+  - {material: BROWN_CARPET, offset: [0, 0.536, 0], scale: [0.48, 0.48, 0.48], rotation: [0, 12, 0]}

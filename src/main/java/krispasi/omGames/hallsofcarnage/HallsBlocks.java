@@ -20,7 +20,9 @@ import org.bukkit.scheduler.BukkitTask;
  * Places the blocks of a floor, and remembers what was there before so everything can be restored.
  */
 final class HallsBlocks {
-    private static final int CLEAR_HEIGHT = 12;
+    static final int CLEAR_HEIGHT = 12;
+    static final int CLEAR_DEPTH = 16;
+    private static final long JOURNAL_INTERVAL_TICKS = 20L;
     private static final long RESTORE_NANOS_PER_TICK = 10_000_000L;
 
     private final HallsSession session;
@@ -31,6 +33,8 @@ final class HallsBlocks {
     final Map<Long, BlockData> originalBlocks = new HashMap<>();
     // Equal block data is shared, since most of a floor is a handful of materials.
     private final Map<BlockData, BlockData> sharedBlockData = new HashMap<>();
+    private final HallsFloorJournal journal;
+    private BukkitTask journalTask;
     private BukkitTask restoreTask;
     private long[] restoreQueue;
     private int restoreIndex;
@@ -40,6 +44,7 @@ final class HallsBlocks {
         this.plugin = session.plugin;
         this.world = session.world;
         this.origin = session.origin;
+        this.journal = new HallsFloorJournal(plugin, session.dataFolder, origin);
     }
 
     void clearBuildVolume() {
@@ -50,7 +55,7 @@ final class HallsBlocks {
         // Almost all of the volume is air already. Chunk snapshots make skipping it far cheaper than world lookups.
         int minZ = origin.z() - radius;
         int maxZ = origin.z() + radius;
-        int minY = Math.max(world.getMinHeight(), origin.y() - 16);
+        int minY = Math.max(world.getMinHeight(), origin.y() - CLEAR_DEPTH);
         int maxY = Math.min(world.getMaxHeight() - 1, origin.y() + CLEAR_HEIGHT);
         for (int chunkX = minX >> 4; chunkX <= maxX >> 4; chunkX++) {
             for (int chunkZ = minZ >> 4; chunkZ <= maxZ >> 4; chunkZ++) {
@@ -106,6 +111,11 @@ final class HallsBlocks {
             restoreBlock(restoreQueue[restoreIndex++]);
         }
         restoreQueue = null;
+        if (journalTask != null) {
+            journalTask.cancel();
+            journalTask = null;
+        }
+        journal.delete();
         originalBlocks.clear();
         sharedBlockData.clear();
     }
@@ -118,7 +128,7 @@ final class HallsBlocks {
         block.setBlockData(originalBlocks.get(key), false);
     }
 
-    private static long packBlockPosition(int x, int y, int z) {
+    static long packBlockPosition(int x, int y, int z) {
         return ((long) x & 0x3FFFFFFL) << 38 | ((long) z & 0x3FFFFFFL) << 12 | (long) y & 0xFFFL;
     }
 
@@ -140,6 +150,10 @@ final class HallsBlocks {
             BlockData original = block.getBlockData();
             BlockData shared = sharedBlockData.putIfAbsent(original, original);
             originalBlocks.put(key, shared == null ? original : shared);
+            journal.blockChanges(x, y, z, original);
+            if (journalTask == null) {
+                journalTask = Bukkit.getScheduler().runTaskTimer(plugin, journal::flush, 1L, JOURNAL_INTERVAL_TICKS);
+            }
         }
         if (block.getState(false) instanceof Container container) {
             container.getInventory().clear();

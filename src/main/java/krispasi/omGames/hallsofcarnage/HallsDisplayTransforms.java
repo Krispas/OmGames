@@ -36,17 +36,20 @@ final class HallsDisplayTransforms {
      * @param base the middle of the model's bottom
      * @param facing where the front looks
      */
-    static Location partLocation(Location base, HallsBuildingType.Part part, BlockFace facing) {
+    static Location partLocation(Location base, HallsModelPart part, BlockFace facing) {
         Vector3f offset = facingRotation(facing).transform(
                 new Vector3f((float) part.offsetX(), 0.0f, (float) part.offsetZ()));
         return base.clone().add(offset.x, part.offsetY() + part.scaleY() * 0.5, offset.z);
     }
 
-    static Transformation partTransformation(HallsBuildingType.Part part, BlockFace facing) {
-        return centeredBlock(part.scaleX(), part.scaleY(), part.scaleZ(), facingRotation(facing)
-                .rotateXYZ((float) Math.toRadians(part.rotationX()),
-                        (float) Math.toRadians(part.rotationY()),
-                        (float) Math.toRadians(part.rotationZ())));
+    static Transformation partTransformation(HallsModelPart part, BlockFace facing) {
+        return centeredBlock(part.scaleX(), part.scaleY(), part.scaleZ(), facingRotation(facing).mul(partRotation(part)));
+    }
+
+    /** How a part is turned in its model. */
+    static Quaternionf partRotation(HallsModelPart part) {
+        return new Quaternionf().rotateXYZ((float) Math.toRadians(part.rotationX()),
+                (float) Math.toRadians(part.rotationY()), (float) Math.toRadians(part.rotationZ()));
     }
 
     /** Turns north into the given direction. Angles go counterclockwise when seen from above. */

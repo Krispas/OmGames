@@ -49,14 +49,16 @@ final class HallsBossTypeLoader {
                 config.getString("name", fallbackId),
                 config.getString("ai", fallbackId),
                 config.getDouble("health", 150.0),
-                config.getDouble("multiplayer-hp-boost", 1.3),
+                config.getDouble("health-per-extra-player", 0.7),
                 directHitInvulnerabilityMillis(config),
                 material(config.getString("display.material"), Material.SPAWNER),
                 config.getString("display.item-model", ""),
                 config.getDouble("display.hitbox.width", 5.0),
                 config.getDouble("display.hitbox.height", 5.0),
                 config.getDouble("display.hitbox.y-offset", 0.1),
+                config.getBoolean("display.solid", true),
                 displayParts(config.getConfigurationSection("display.parts")),
+                HallsModelPart.parseAll(config.getMapList("display.totem")),
                 animations(config.getConfigurationSection("animations")),
                 drops(config.getConfigurationSection("drops")),
                 overdrive(config.getConfigurationSection("overdrive")),
@@ -74,16 +76,7 @@ final class HallsBossTypeLoader {
             if (row == null) {
                 continue;
             }
-            parts.add(new HallsBossType.DisplayPart(
-                    normalizeId(key),
-                    material(row.getString("material"), Material.SPAWNER),
-                    row.getDouble("offset.x", row.getDouble("offset-x", 0.0)),
-                    row.getDouble("offset.y", row.getDouble("offset-y", 0.0)),
-                    row.getDouble("offset.z", row.getDouble("offset-z", 0.0)),
-                    row.getDouble("scale.x", row.getDouble("scale-x", 1.0)),
-                    row.getDouble("scale.y", row.getDouble("scale-y", 1.0)),
-                    row.getDouble("scale.z", row.getDouble("scale-z", 1.0))
-            ));
+            parts.add(new HallsBossType.DisplayPart(key, HallsModelPart.parse(row.getValues(false)), row.getDouble("spin", 0.0)));
         }
         return List.copyOf(parts);
     }

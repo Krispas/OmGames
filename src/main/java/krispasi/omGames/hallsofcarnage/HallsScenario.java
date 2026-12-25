@@ -19,7 +19,9 @@ public record HallsScenario(
         int maxPlayers,
         int floorCount,
         CampSettings camp,
+        java.util.Set<String> withoutModifiers,
         Map<String, List<String>> allowedItems,
+        Map<String, List<HallsBreakableType.LootEntry>> breakableLoot,
         Map<String, List<String>> blueprintPools,
         Map<String, Map<String, List<String>>> levelTypeBlueprintPools,
         Map<String, Map<Integer, List<String>>> craftingStations,
@@ -29,12 +31,14 @@ public record HallsScenario(
 ) {
     public HallsScenario {
         camp = camp == null ? CampSettings.defaults() : camp;
+        withoutModifiers = java.util.Set.copyOf(withoutModifiers);
         type = normalize(type);
         endlessLevelTypes = endlessLevelTypes == null ? List.of() : List.copyOf(endlessLevelTypes);
         endlessBossPool = endlessBossPool == null ? List.of() : List.copyOf(endlessBossPool);
         endlessBossLayout = endlessBossLayout == null ? "" : endlessBossLayout.trim();
         endlessProgression = endlessProgression == null ? EndlessProgression.defaults() : endlessProgression;
         allowedItems = Map.copyOf(allowedItems);
+        breakableLoot = Map.copyOf(breakableLoot);
         blueprintPools = Map.copyOf(blueprintPools);
         levelTypeBlueprintPools = deepCopyBlueprintPools(levelTypeBlueprintPools);
         craftingStations = deepCopyCraftingStations(craftingStations);
@@ -85,6 +89,13 @@ public record HallsScenario(
 
     public List<String> allowedItems(String category) {
         return allowedItems.getOrDefault(category, List.of());
+    }
+
+    /** What comes out of a breakable, unless it has loot of its own. */
+    public List<HallsBreakableType.LootEntry> breakableLoot(HallsBreakableType type) {
+        return type.loot().isEmpty()
+                ? breakableLoot.getOrDefault(type.rarity(), breakableLoot.getOrDefault("common", List.of()))
+                : type.loot();
     }
 
     public List<String> blueprintPool(String rarity) {

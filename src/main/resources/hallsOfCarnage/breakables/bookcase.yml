@@ -1,0 +1,14 @@
+id: bookcase
+rarity: common
+break-message: "You pulled down a small bookcase."
+hitbox-height: 1.0
+particle-material: BOOKSHELF
+scrap-drops:
+  - wood_scrap
+  - diamond_scrap
+parts:
+  - {material: BOOKSHELF, offset: [0, 0.06, 0.1], scale: [0.72, 0.72, 0.72]}
+  - {material: SPRUCE_TRAPDOOR, offset: [0, -0.07, 0.1], scale: [0.8, 0.8, 0.8]}
+  - {material: SPRUCE_TRAPDOOR, offset: [0, 0.78, 0.1], scale: [0.8, 0.8, 0.8]}
+  - {material: CANDLE, block-data: "candles=1,lit=true", offset: [0.2, 0.93, 0.12], scale: [0.6, 0.6, 0.6]}
+  - {material: BOOKSHELF, offset: [-0.18, 0.93, 0.12], scale: [0.22, 0.22, 0.22], rotation: [0, 20, 0]}

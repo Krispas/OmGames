@@ -1,57 +1,171 @@
 package krispasi.omGames.hallsofcarnage;
 
-import java.io.ByteArrayInputStream;
 import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
 import java.net.URISyntaxException;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.LinkOption;
 import java.nio.file.Path;
-import java.util.Comparator;
+import java.nio.file.StandardCopyOption;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HexFormat;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.util.TreeMap;
 import java.util.jar.JarFile;
+import java.util.regex.Pattern;
 
+/**
+ * Keeps the game files in the server folder up to date with the ones in the plugin.
+ *
+ * <p>The list of installed files remembers what each file looked like when the plugin wrote it. An admin can change a
+ * file and keep the change until an update brings a new version of that same file. Then the new one is used, and the old
+ * one is kept in a separate folder. Files that never came with the plugin, such as own rooms, are left alone.
+ */
 final class HallsResourceManager {
     private static final String PREFIX = "hallsOfCarnage/";
     private static final String CONFIG = "halls-of-carnage.yml";
+    private static final String INSTALLED = "installed-files.txt";
+    private static final String REPLACED = "replaced-files";
     private static final Set<String> EXCLUDED = Set.of("level-maker.jar", "run.bat", "run.vbs");
-    // Only game content is disposable; never infer reset targets from server directories.
-    private static final java.util.List<String> RESET_FOLDERS = java.util.List.of(
-            "scenarios", "level", "level_type", "modifiers", "breakables", "breakable_loot_pools",
-            "vegetation", "traps", "bosses", "monsters", "items", "buildings");
+    // Files of older versions that would still count, or that nothing reads any more.
+    private static final Pattern RETIRED =
+            Pattern.compile("modifiers/(untold_depths|dammed_corridors|endless_mixed|endless_base_game)/[^/]+"
+                    + "|breakable_loot_pools/[^/]+|scenarios/shared\\.yml");
 
     private HallsResourceManager() {
     }
 
-    static void copyMissing(File folder) throws IOException {
-        copyMissing(folder.toPath().toAbsolutePath().normalize(), readBundle());
+    /** What an update did. The replaced files are the ones that somebody had changed, or that may have been changed. */
+    record Update(int updated, List<String> replaced, Path replacedFolder) {
     }
 
-    static void reset(File folder) throws IOException {
-        // Read every source before deleting anything, including in exploded development builds.
+    static Update update(File folder) throws IOException {
+        return install(folder, false);
+    }
+
+    /** Brings back the plugin's version of every game file, also of those that did not change in an update. */
+    static Update reset(File folder) throws IOException {
+        return install(folder, true);
+    }
+
+    private static Update install(File folder, boolean all) throws IOException {
+        // Read every source before changing anything, including in exploded development builds.
         Map<String, byte[]> bundle = readBundle();
         Path root = folder.toPath().toAbsolutePath().normalize();
         for (String name : bundle.keySet()) {
             safeTarget(root, name);
         }
-        for (String name : RESET_FOLDERS) {
-            safeTarget(root, name);
-        }
-        for (String name : RESET_FOLDERS) {
+        Map<String, String> installed = readInstalled(root);
+        Path replacedFolder = root.resolve(REPLACED).resolve(
+                LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd_HH-mm-ss")));
+        List<String> replaced = new ArrayList<>();
+        int updated = 0;
+        Map<String, String> next = new TreeMap<>();
+        for (var resource : bundle.entrySet()) {
+            String name = resource.getKey();
             Path target = safeTarget(root, name);
-            if (Files.exists(target, LinkOption.NOFOLLOW_LINKS)) {
-                try (var paths = Files.walk(target)) {
-                    for (Path path : paths.sorted(Comparator.reverseOrder()).toList()) {
-                        Files.delete(path);
-                    }
+            boolean exists = Files.exists(target, LinkOption.NOFOLLOW_LINKS);
+            if (name.equals(CONFIG)) {
+                // The lobby and session settings belong to the server.
+                if (!exists) {
+                    write(target, resource.getValue());
+                }
+                continue;
+            }
+            String bundledHash = hash(resource.getValue());
+            next.put(name, bundledHash);
+            String currentHash = exists ? hash(Files.readAllBytes(target)) : "";
+            if (currentHash.equals(bundledHash) || !all && exists && bundledHash.equals(installed.get(name))) {
+                continue;
+            }
+            if (exists) {
+                if (!currentHash.equals(installed.get(name))) {
+                    keepOld(target, replacedFolder.resolve(name));
+                    replaced.add(name);
+                }
+                updated++;
+            }
+            write(target, resource.getValue());
+        }
+        for (String name : filesNoLongerBundled(root, bundle.keySet(), installed)) {
+            Path target = safeTarget(root, name);
+            if (!hash(Files.readAllBytes(target)).equals(installed.get(name))) {
+                keepOld(target, replacedFolder.resolve(name));
+                replaced.add(name);
+            }
+            Files.deleteIfExists(target);
+            updated++;
+        }
+        StringBuilder lines = new StringBuilder("# Written by the plugin, to know which files somebody has changed.\n");
+        next.forEach((name, hash) -> lines.append(hash).append(' ').append(name).append('\n'));
+        write(root.resolve(INSTALLED), lines.toString().getBytes(StandardCharsets.UTF_8));
+        return new Update(updated, List.copyOf(replaced), replacedFolder);
+    }
+
+    private static List<String> filesNoLongerBundled(Path root, Set<String> bundled, Map<String, String> installed) throws IOException {
+        List<String> names = new ArrayList<>();
+        for (String name : installed.keySet()) {
+            if (!bundled.contains(name) && Files.isRegularFile(safeTarget(root, name), LinkOption.NOFOLLOW_LINKS)) {
+                names.add(name);
+            }
+        }
+        for (String folder : List.of("modifiers", "breakable_loot_pools", "scenarios")) {
+            if (!Files.isDirectory(root.resolve(folder))) {
+                continue;
+            }
+            try (var paths = Files.walk(root.resolve(folder))) {
+                paths.filter(Files::isRegularFile)
+                        .map(path -> root.relativize(path).toString().replace(File.separatorChar, '/'))
+                        .filter(name -> RETIRED.matcher(name).matches() && !names.contains(name))
+                        .forEach(names::add);
+            }
+        }
+        return names;
+    }
+
+    private static Map<String, String> readInstalled(Path root) throws IOException {
+        Map<String, String> installed = new HashMap<>();
+        Path file = root.resolve(INSTALLED);
+        if (Files.isRegularFile(file)) {
+            for (String line : Files.readAllLines(file)) {
+                int space = line.indexOf(' ');
+                if (space > 0 && !line.startsWith("#")) {
+                    installed.put(line.substring(space + 1), line.substring(0, space));
                 }
             }
         }
-        copyMissing(root, bundle);
+        return installed;
+    }
+
+    private static void keepOld(Path file, Path copy) throws IOException {
+        Files.createDirectories(copy.getParent());
+        Files.copy(file, copy, StandardCopyOption.REPLACE_EXISTING);
+    }
+
+    private static void write(Path target, byte[] content) throws IOException {
+        Files.createDirectories(target.getParent());
+        Path temporary = target.resolveSibling(target.getFileName() + ".tmp");
+        Files.write(temporary, content);
+        Files.move(temporary, target, StandardCopyOption.REPLACE_EXISTING);
+    }
+
+    private static String hash(byte[] content) {
+        try {
+            return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(content));
+        } catch (NoSuchAlgorithmException ex) {
+            throw new IllegalStateException(ex);
+        }
     }
 
     private static Map<String, byte[]> readBundle() throws IOException {
@@ -124,7 +238,9 @@ final class HallsResourceManager {
     }
 
     private static boolean excluded(String name) {
-        return EXCLUDED.contains(name.substring(name.lastIndexOf('/') + 1).toLowerCase(Locale.ROOT));
+        // A build without "clean" can still have files that are gone from the sources.
+        return EXCLUDED.contains(name.substring(name.lastIndexOf('/') + 1).toLowerCase(Locale.ROOT))
+                || RETIRED.matcher(name).matches();
     }
 
     private static void validateName(String name) throws IOException {
@@ -150,18 +266,5 @@ final class HallsResourceManager {
             }
         }
         return target;
-    }
-
-    private static void copyMissing(Path root, Map<String, byte[]> bundle) throws IOException {
-        for (var resource : bundle.entrySet()) {
-            Path target = safeTarget(root, resource.getKey());
-            if (Files.exists(target, LinkOption.NOFOLLOW_LINKS)) {
-                continue;
-            }
-            Files.createDirectories(target.getParent());
-            try (InputStream input = new ByteArrayInputStream(resource.getValue())) {
-                Files.copy(input, target);
-            }
-        }
     }
 }

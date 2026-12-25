@@ -1,0 +1,14 @@
+id: kegs
+rarity: common
+break-message: "You knocked over a stack of kegs."
+hitbox-height: 1.0
+particle-material: BARREL
+scrap-drops:
+  - wood_scrap
+  - redstone_scrap
+parts:
+  - {material: BARREL, block-data: "facing=north", offset: [-0.26, 0, 0.05], scale: [0.5, 0.5, 0.5]}
+  - {material: BARREL, block-data: "facing=north", offset: [0.26, 0, 0], scale: [0.5, 0.5, 0.5]}
+  - {material: BARREL, block-data: "facing=north", offset: [0, 0.5, 0.03], scale: [0.5, 0.5, 0.5], rotation: [0, 6, 0]}
+  - {material: TRIPWIRE_HOOK, block-data: "facing=north,attached=false", offset: [-0.26, 0.08, -0.31], scale: [0.35, 0.35, 0.35]}
+  - {material: TRIPWIRE_HOOK, block-data: "facing=north,attached=false", offset: [0.26, 0.08, -0.36], scale: [0.35, 0.35, 0.35]}

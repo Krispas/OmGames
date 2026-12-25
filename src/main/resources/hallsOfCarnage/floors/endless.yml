@@ -1,0 +1,36 @@
+endless:
+  level-types:
+    - howling_corridors
+    - frozen_halls
+    - deep_crypt
+    - infernal_chambers
+    - factory
+    - backrooms
+    - sewer
+    - library
+    - bunker
+  boss-seed: 4892371
+  boss-layout: special/untold_depths_overdrive_spawner.txt
+  boss-pool:
+    - level-type: howling_corridors
+      boss: overdrive_spawner
+    - level-type: factory
+      boss: archaic_guard
+  progression:
+    starting-difficulty: 10.0
+    difficulty-per-module: 2.0
+    starting-rooms: 6.0
+    rooms-per-exploration: 0.62
+    max-rooms: 50
+    starting-breakables: 24.0
+    breakables-per-exploration: 2.0
+    starting-traps: 7.0
+    traps-per-exploration: 0.40
+    starting-holes: 5.0
+    holes-per-exploration: 0.62
+    starting-sculk-patches: 1.0
+    sculk-patches-per-exploration: 0.38
+    starting-coin-quota: 16.0
+    quota-per-exploration: 1.23
+    blueprint-distilleries-on-final-exploration: 5
+    boss-every-modules: 4

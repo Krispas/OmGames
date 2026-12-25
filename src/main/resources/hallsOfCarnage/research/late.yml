@@ -1,0 +1,124 @@
+# Continues the early research.
+heavy_ordnance:
+  name: "Heavy Ordnance"
+  icon: TNT
+  cost: 2
+  row: 1
+  column: 7
+  prerequisites:
+    - magic_gear
+  unlocks:
+    - longbow
+    - explodificator
+advanced_scouting:
+  name: "Advanced Scouting"
+  icon: COMPASS
+  cost: 2
+  row: 2
+  column: 7
+  prerequisites:
+    - sturdy_armor
+    - heavy_ordnance
+  unlocks:
+    - bubblebow
+    - handheld_scanner
+reinforced_armor:
+  name: "Reinforced Armor"
+  icon: DIAMOND_CHESTPLATE
+  cost: 2
+  row: 3
+  column: 7
+  prerequisites:
+    - sturdy_armor
+    - acrobatics
+    - master_combat
+  unlocks:
+    - reinforced_helmet
+    - reinforced_chestplate
+    - reinforced_leggings
+    - reinforced_boots
+    - smasher
+stormcraft:
+  name: "Stormcraft"
+  icon: TRIDENT
+  cost: 2
+  row: 4
+  column: 7
+  prerequisites:
+    - sturdy_armor
+    - royal_equipment
+  unlocks:
+    - stormterrow
+    - storm_vial
+royal_equipment:
+  name: "Royal Equipment"
+  icon: GOLDEN_CHESTPLATE
+  cost: 2
+  row: 5
+  column: 7
+  prerequisites:
+    - conduction
+  unlocks:
+    - reinforced_crossbow
+    - royal_halberd
+resonance:
+  name: "Resonance"
+  icon: ECHO_SHARD
+  cost: 2
+  row: 1
+  column: 9
+  prerequisites:
+    - heavy_ordnance
+  unlocks:
+    - echo_blade
+    - mending_salve
+    - golden_jerky
+master_combat:
+  name: "Master Combat"
+  icon: NETHERITE_SWORD
+  cost: 2
+  row: 2
+  column: 9
+  prerequisites:
+    - advanced_scouting
+    - deepguard_armor
+  unlocks:
+    - superguard
+    - the_crosshair
+deepguard_armor:
+  name: "Deepguard Armor"
+  icon: NETHERITE_CHESTPLATE
+  cost: 2
+  row: 3
+  column: 9
+  prerequisites:
+    - reinforced_armor
+  unlocks:
+    - deepguard_helmet
+    - deepguard_plate
+    - deepguard_leggings
+    - deepguard_boots
+acrobatics:
+  name: "Acrobatics"
+  icon: FEATHER
+  cost: 2
+  row: 4
+  column: 9
+  prerequisites:
+    - stormcraft
+    - deepguard_armor
+  unlocks:
+    - marathons
+    - the_undetected
+sculk_studies:
+  name: "Sculk Studies"
+  icon: SCULK_CATALYST
+  cost: 2
+  row: 5
+  column: 9
+  prerequisites:
+    - royal_equipment
+  unlocks:
+    - sculk_maul
+    - poison_bomb
+    - deeproot_purge_stew
