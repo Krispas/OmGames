@@ -1,0 +1,16 @@
+id: frost_crystals
+rarity: common
+break-message: "You shattered some frost crystals."
+hitbox-height: 1.1
+particle-material: AMETHYST_BLOCK
+sound: amethyst_block
+scrap-drops:
+  - redstone_scrap
+  - diamond_scrap
+parts:
+  - {material: BLUE_ICE, offset: [0, 0, 0], scale: [0.6, 0.22, 0.56], rotation: [0, 20, 0]}
+  - {material: LIGHT_BLUE_STAINED_GLASS, offset: [0, 0.14, 0], scale: [0.2, 0.86, 0.2], rotation: [0, 45, 4]}
+  - {material: LIGHT_BLUE_STAINED_GLASS, offset: [0.22, 0.1, 0.04], scale: [0.15, 0.6, 0.15], rotation: [0, 20, -20]}
+  - {material: LIGHT_BLUE_STAINED_GLASS, offset: [-0.22, 0.1, 0], scale: [0.15, 0.52, 0.15], rotation: [0, 30, 22]}
+  - {material: BLUE_ICE, offset: [0.02, 0.12, -0.24], scale: [0.13, 0.42, 0.13], rotation: [-20, 30, 0]}
+  - {material: SNOW, block-data: "layers=1", offset: [0, 0, 0], scale: [0.94, 0.6, 0.94]}

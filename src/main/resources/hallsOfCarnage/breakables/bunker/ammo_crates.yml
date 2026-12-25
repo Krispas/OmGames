@@ -1,0 +1,17 @@
+id: ammo_crates
+rarity: common
+break-message: "You broke open some ammunition crates."
+hitbox-height: 0.75
+particle-material: SPRUCE_PLANKS
+scrap-drops:
+  - wood_scrap
+  - redstone_scrap
+parts:
+  - {material: GREEN_TERRACOTTA, offset: [0, 0, 0.12], scale: [0.92, 0.36, 0.5]}
+  - {material: IRON_BLOCK, offset: [0.3, 0.13, -0.14], scale: [0.08, 0.14, 0.06]}
+  - {material: IRON_BLOCK, offset: [-0.3, 0.13, -0.14], scale: [0.08, 0.14, 0.06]}
+  - {material: GREEN_TERRACOTTA, offset: [0.08, 0.36, 0.14], scale: [0.76, 0.32, 0.44], rotation: [0, 8, 0]}
+  - {material: YELLOW_CONCRETE, offset: [0.05, 0.46, -0.09], scale: [0.24, 0.1, 0.04], rotation: [0, 8, 0]}
+  - {material: LIGHTNING_ROD, offset: [-0.26, 0, -0.36], scale: [0.4, 0.42, 0.4]}
+  - {material: LIGHTNING_ROD, offset: [-0.1, 0, -0.38], scale: [0.4, 0.42, 0.4]}
+  - {material: LIGHTNING_ROD, block-data: "facing=east", offset: [0.18, -0.13, -0.4], scale: [0.42, 0.42, 0.42], rotation: [0, 20, 0]}

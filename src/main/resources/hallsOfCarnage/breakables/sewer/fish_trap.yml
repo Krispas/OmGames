@@ -1,0 +1,18 @@
+id: fish_trap
+rarity: common
+break-message: "You smashed an old fish trap."
+hitbox-height: 0.9
+particle-material: PRISMARINE
+sound: metal
+scrap-drops:
+  - iron_scrap
+  - diamond_scrap
+parts:
+  - {material: SPRUCE_SLAB, offset: [0, 0, 0], scale: [0.9, 0.16, 0.64]}
+  - {material: IRON_BARS, block-data: "east=true,west=true", offset: [0, 0.08, -0.28], scale: [0.8, 0.46, 0.8]}
+  - {material: IRON_BARS, block-data: "east=true,west=true", offset: [0, 0.08, 0.28], scale: [0.8, 0.46, 0.8]}
+  - {material: IRON_BARS, block-data: "north=true,south=true", offset: [0.4, 0.08, 0], scale: [0.56, 0.46, 0.56]}
+  - {material: IRON_BARS, block-data: "north=true,south=true", offset: [-0.4, 0.08, 0], scale: [0.56, 0.46, 0.56]}
+  - {material: SPRUCE_SLAB, offset: [0, 0.54, 0], scale: [0.9, 0.16, 0.64]}
+  - {material: SEA_PICKLE, block-data: "pickles=2,waterlogged=true", offset: [0.1, 0.62, 0], scale: [0.7, 0.7, 0.7]}
+  - {material: PRISMARINE, offset: [0.05, 0.08, 0.03], scale: [0.44, 0.14, 0.14], rotation: [0, 20, 0]}

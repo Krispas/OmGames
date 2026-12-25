@@ -3,6 +3,7 @@ rarity: common
 break-message: "You shattered some old pots."
 hitbox-height: 0.8
 particle-material: TERRACOTTA
+sound: decorated_pot
 scrap-drops:
   - iron_scrap
   - redstone_scrap

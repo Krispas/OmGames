@@ -1,0 +1,18 @@
+id: filing_cabinet
+rarity: common
+break-message: "You pried open a filing cabinet."
+hitbox-height: 1.3
+particle-material: LIGHT_GRAY_CONCRETE
+sound: metal
+scrap-drops:
+  - iron_scrap
+  - diamond_scrap
+parts:
+  - {material: LIGHT_GRAY_CONCRETE, offset: [0, 0, 0.1], scale: [0.56, 1.12, 0.56]}
+  - {material: GRAY_CONCRETE, offset: [0, 0.05, -0.17], scale: [0.48, 0.3, 0.1]}
+  - {material: GRAY_CONCRETE, offset: [0, 0.4, -0.25], scale: [0.48, 0.3, 0.24]}
+  - {material: GRAY_CONCRETE, offset: [0, 0.75, -0.17], scale: [0.48, 0.3, 0.1]}
+  - {material: IRON_BLOCK, offset: [0, 0.17, -0.24], scale: [0.16, 0.05, 0.06]}
+  - {material: IRON_BLOCK, offset: [0, 0.52, -0.4], scale: [0.16, 0.05, 0.06]}
+  - {material: IRON_BLOCK, offset: [0, 0.87, -0.24], scale: [0.16, 0.05, 0.06]}
+  - {material: WHITE_CARPET, offset: [0.08, 1.12, 0.08], scale: [0.3, 0.4, 0.36], rotation: [0, 18, 0]}

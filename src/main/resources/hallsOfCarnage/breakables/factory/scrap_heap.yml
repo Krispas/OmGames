@@ -3,6 +3,7 @@ rarity: common
 break-message: "You dug through a heap of scrap."
 hitbox-height: 0.9
 particle-material: IRON_BLOCK
+sound: metal
 scrap-drops:
   - iron_scrap
   - redstone_scrap

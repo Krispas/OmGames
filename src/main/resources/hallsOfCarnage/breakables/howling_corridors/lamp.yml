@@ -3,6 +3,7 @@ rarity: common
 break-message: "You broke down a rusty lamp."
 hitbox-height: 1.4
 particle-material: POLISHED_BLACKSTONE
+sound: metal
 scrap-drops:
   - iron_scrap
   - redstone_scrap

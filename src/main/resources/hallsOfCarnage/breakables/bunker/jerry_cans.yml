@@ -1,0 +1,17 @@
+id: jerry_cans
+rarity: common
+break-message: "You punctured some fuel cans."
+hitbox-height: 0.75
+particle-material: GREEN_CONCRETE
+sound: metal
+scrap-drops:
+  - iron_scrap
+  - diamond_scrap
+parts:
+  - {material: GREEN_CONCRETE, offset: [0.24, 0, 0.05], scale: [0.24, 0.56, 0.42], rotation: [0, 6, 0]}
+  - {material: IRON_BLOCK, offset: [0.24, 0.56, 0.05], scale: [0.08, 0.08, 0.24], rotation: [0, 6, 0]}
+  - {material: GREEN_TERRACOTTA, offset: [-0.08, 0, 0.12], scale: [0.24, 0.56, 0.42], rotation: [0, -5, 0]}
+  - {material: IRON_BLOCK, offset: [-0.08, 0.56, 0.12], scale: [0.08, 0.08, 0.24], rotation: [0, -5, 0]}
+  - {material: GREEN_CONCRETE, offset: [-0.36, 0, -0.12], scale: [0.24, 0.56, 0.42], rotation: [0, 24, 0]}
+  - {material: IRON_BLOCK, offset: [-0.36, 0.56, -0.12], scale: [0.08, 0.08, 0.24], rotation: [0, 24, 0]}
+  - {material: BLACK_CARPET, offset: [0.2, 0, -0.36], scale: [0.36, 0.3, 0.24], rotation: [0, 12, 0]}

@@ -1,0 +1,17 @@
+id: chained_relic
+rarity: common
+break-message: "You broke a chained relic."
+hitbox-height: 1.2
+particle-material: CHISELED_POLISHED_BLACKSTONE
+sound: chain
+scrap-drops:
+  - iron_scrap
+  - diamond_scrap
+parts:
+  - {material: POLISHED_BLACKSTONE_SLAB, offset: [0, 0, 0], scale: [0.9, 0.3, 0.9]}
+  - {material: CHISELED_POLISHED_BLACKSTONE, offset: [0, 0.15, 0], scale: [0.56, 0.56, 0.56]}
+  - {material: IRON_CHAIN, offset: [0.37, 0.15, 0.37], scale: [0.7, 0.8, 0.7]}
+  - {material: IRON_CHAIN, offset: [-0.37, 0.15, 0.37], scale: [0.7, 0.8, 0.7]}
+  - {material: IRON_CHAIN, offset: [0.37, 0.15, -0.37], scale: [0.7, 0.8, 0.7]}
+  - {material: IRON_CHAIN, offset: [-0.37, 0.15, -0.37], scale: [0.7, 0.8, 0.7]}
+  - {material: CRYING_OBSIDIAN, offset: [0, 0.71, 0], scale: [0.3, 0.3, 0.3], rotation: [0, 45, 0]}

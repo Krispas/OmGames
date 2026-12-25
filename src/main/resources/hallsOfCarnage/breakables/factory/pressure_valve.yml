@@ -1,0 +1,18 @@
+id: pressure_valve
+rarity: common
+break-message: "You wrecked a pressure valve."
+hitbox-height: 1.1
+particle-material: CUT_COPPER
+sound: copper
+scrap-drops:
+  - iron_scrap
+  - redstone_scrap
+parts:
+  - {material: CUT_COPPER, offset: [0, 0.26, 0.06], scale: [0.96, 0.34, 0.34]}
+  - {material: COPPER_BLOCK, offset: [0.44, 0.2, 0.06], scale: [0.12, 0.46, 0.46]}
+  - {material: COPPER_BLOCK, offset: [-0.44, 0.2, 0.06], scale: [0.12, 0.46, 0.46]}
+  - {material: POLISHED_ANDESITE, offset: [0, 0, 0.06], scale: [0.34, 0.26, 0.42]}
+  - {material: IRON_BLOCK, offset: [0, 0.6, 0.06], scale: [0.12, 0.2, 0.12]}
+  - {material: RED_CONCRETE, offset: [0, 0.8, 0.06], scale: [0.44, 0.06, 0.1]}
+  - {material: RED_CONCRETE, offset: [0, 0.795, 0.06], scale: [0.1, 0.07, 0.44]}
+  - {material: OBSERVER, block-data: "facing=north", offset: [0, 0.34, -0.14], scale: [0.2, 0.2, 0.1]}

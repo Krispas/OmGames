@@ -1,0 +1,16 @@
+id: frozen_sled
+rarity: common
+break-message: "You broke up a frozen sled."
+hitbox-height: 0.9
+particle-material: SPRUCE_PLANKS
+scrap-drops:
+  - wood_scrap
+  - iron_scrap
+parts:
+  - {material: SPRUCE_PLANKS, offset: [-0.3, 0, 0], scale: [0.09, 0.16, 1]}
+  - {material: SPRUCE_PLANKS, offset: [0.3, 0, 0], scale: [0.09, 0.16, 1]}
+  - {material: SPRUCE_SLAB, offset: [0, 0.16, 0.02], scale: [0.76, 0.2, 0.9]}
+  - {material: BARREL, block-data: "facing=up", offset: [0.12, 0.26, 0.16], scale: [0.4, 0.4, 0.4], rotation: [0, 10, 0]}
+  - {material: WHITE_WOOL, offset: [-0.18, 0.26, -0.2], scale: [0.38, 0.24, 0.34], rotation: [0, -12, 0]}
+  - {material: SNOW, block-data: "layers=2", offset: [0.1, 0.66, 0.16], scale: [0.42, 0.8, 0.42], rotation: [0, 10, 0]}
+  - {material: IRON_CHAIN, block-data: "axis=x", offset: [0, 0.1, -0.42], scale: [0.5, 0.5, 0.5]}

@@ -1,0 +1,16 @@
+id: old_globe
+rarity: common
+break-message: "You smashed an old globe."
+hitbox-height: 1.2
+particle-material: DARK_OAK_PLANKS
+scrap-drops:
+  - iron_scrap
+  - redstone_scrap
+parts:
+  - {material: DARK_OAK_SLAB, offset: [0, 0, 0], scale: [0.6, 0.2, 0.6]}
+  - {material: DARK_OAK_FENCE, offset: [0, 0.1, 0], scale: [0.7, 0.36, 0.7]}
+  - {material: GOLD_BLOCK, offset: [0, 0.66, 0], scale: [0.66, 0.04, 0.66]}
+  - {material: BLUE_CONCRETE, offset: [0, 0.46, 0], scale: [0.46, 0.46, 0.46]}
+  - {material: GREEN_CONCRETE, offset: [0.09, 0.7, -0.05], scale: [0.3, 0.16, 0.4]}
+  - {material: GREEN_CONCRETE, offset: [-0.1, 0.52, -0.03], scale: [0.2, 0.13, 0.44]}
+  - {material: GOLD_BLOCK, offset: [0, 0.92, 0], scale: [0.08, 0.12, 0.08]}

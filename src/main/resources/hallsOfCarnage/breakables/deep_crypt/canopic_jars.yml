@@ -1,0 +1,17 @@
+id: canopic_jars
+rarity: common
+break-message: "You broke some canopic jars."
+hitbox-height: 0.9
+particle-material: SMOOTH_QUARTZ
+sound: decorated_pot
+scrap-drops:
+  - wood_scrap
+  - iron_scrap
+parts:
+  - {material: CUT_SANDSTONE_SLAB, offset: [0, 0, 0.06], scale: [0.98, 0.36, 0.5]}
+  - {material: SMOOTH_QUARTZ, offset: [0.32, 0.18, 0.06], scale: [0.24, 0.36, 0.24]}
+  - {material: GOLD_BLOCK, offset: [0.32, 0.54, 0.06], scale: [0.18, 0.16, 0.18]}
+  - {material: SMOOTH_QUARTZ, offset: [0, 0.18, 0.06], scale: [0.24, 0.36, 0.24]}
+  - {material: LAPIS_BLOCK, offset: [0, 0.54, 0.06], scale: [0.18, 0.16, 0.18]}
+  - {material: SMOOTH_QUARTZ, offset: [-0.32, 0.18, 0.06], scale: [0.24, 0.36, 0.24]}
+  - {material: RED_TERRACOTTA, offset: [-0.32, 0.54, 0.06], scale: [0.18, 0.16, 0.18]}

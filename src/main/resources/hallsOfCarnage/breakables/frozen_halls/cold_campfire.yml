@@ -1,0 +1,16 @@
+id: cold_campfire
+rarity: common
+break-message: "You kicked apart a cold campfire."
+hitbox-height: 0.8
+particle-material: CAMPFIRE
+scrap-drops:
+  - iron_scrap
+  - redstone_scrap
+parts:
+  - {material: CAMPFIRE, block-data: "lit=false", offset: [0, 0, 0], scale: [0.92, 0.92, 0.92], rotation: [0, 12, 0]}
+  - {material: SNOW, block-data: "layers=2", offset: [0, 0.3, 0], scale: [0.6, 0.7, 0.6], rotation: [0, 30, 0]}
+  - {material: CAULDRON, offset: [0, 0.36, 0], scale: [0.42, 0.42, 0.42]}
+  - {material: SPRUCE_FENCE, offset: [-0.4, 0, 0], scale: [0.5, 0.86, 0.5]}
+  - {material: SPRUCE_FENCE, offset: [0.4, 0, 0], scale: [0.5, 0.86, 0.5]}
+  - {material: SPRUCE_LOG, block-data: "axis=x", offset: [0, 0.86, 0], scale: [0.96, 0.09, 0.09]}
+  - {material: IRON_CHAIN, offset: [0, 0.62, 0], scale: [0.4, 0.28, 0.4]}

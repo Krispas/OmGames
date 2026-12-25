@@ -1,0 +1,17 @@
+id: burst_pipe
+rarity: common
+break-message: "You broke a burst pipe."
+hitbox-height: 1.1
+particle-material: CUT_COPPER
+sound: copper
+scrap-drops:
+  - iron_scrap
+  - redstone_scrap
+parts:
+  - {material: OXIDIZED_CUT_COPPER, offset: [0.2, 0, 0.05], scale: [0.36, 0.62, 0.36]}
+  - {material: WEATHERED_CUT_COPPER, offset: [-0.12, 0.6, 0.05], scale: [0.8, 0.34, 0.34]}
+  - {material: OXIDIZED_COPPER, offset: [0.2, 0.18, 0.05], scale: [0.44, 0.1, 0.44]}
+  - {material: OXIDIZED_COPPER, offset: [-0.42, 0.55, 0.05], scale: [0.1, 0.44, 0.44]}
+  - {material: BLUE_STAINED_GLASS, offset: [-0.42, 0, 0.05], scale: [0.18, 0.56, 0.18]}
+  - {material: BLUE_CARPET, offset: [-0.34, 0, 0], scale: [0.42, 0.3, 0.56]}
+  - {material: MOSS_CARPET, offset: [0.02, 0.94, 0.05], scale: [0.4, 0.4, 0.36]}

@@ -3,6 +3,7 @@ rarity: common
 break-message: "You ripped open a dead generator."
 hitbox-height: 1.1
 particle-material: IRON_BLOCK
+sound: metal
 scrap-drops:
   - redstone_scrap
   - iron_scrap

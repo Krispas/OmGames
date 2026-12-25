@@ -1,0 +1,16 @@
+id: charred_skulls
+rarity: common
+break-message: "You kicked over a pile of skulls."
+hitbox-height: 0.9
+particle-material: COAL_BLOCK
+sound: bone_block
+scrap-drops:
+  - wood_scrap
+  - iron_scrap
+parts:
+  - {material: SOUL_SOIL, offset: [0, 0, 0], scale: [0.9, 0.08, 0.8], rotation: [0, 10, 0]}
+  - {material: WITHER_SKELETON_SKULL, block-data: "rotation=15", offset: [0.24, 0.08, 0.02], scale: [0.84, 0.84, 0.84]}
+  - {material: WITHER_SKELETON_SKULL, block-data: "rotation=1", offset: [-0.24, 0.08, -0.04], scale: [0.84, 0.84, 0.84]}
+  - {material: SKELETON_SKULL, block-data: "rotation=0", offset: [0, 0.08, 0.3], scale: [0.8, 0.8, 0.8]}
+  - {material: WITHER_SKELETON_SKULL, block-data: "rotation=0", offset: [0, 0.5, 0.06], scale: [0.84, 0.84, 0.84]}
+  - {material: BONE_BLOCK, block-data: "axis=x", offset: [0.05, 0.08, -0.36], scale: [0.6, 0.1, 0.1], rotation: [0, 14, 0]}

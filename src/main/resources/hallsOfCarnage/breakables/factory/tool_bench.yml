@@ -1,0 +1,16 @@
+id: tool_bench
+rarity: common
+break-message: "You ransacked a tool bench."
+hitbox-height: 1.1
+particle-material: SMITHING_TABLE
+sound: metal
+scrap-drops:
+  - wood_scrap
+  - diamond_scrap
+parts:
+  - {material: SMITHING_TABLE, offset: [0.2, 0, 0.06], scale: [0.52, 0.62, 0.6]}
+  - {material: SPRUCE_FENCE, offset: [-0.36, 0, 0.06], scale: [0.5, 0.62, 0.5]}
+  - {material: SMOOTH_STONE, offset: [0, 0.62, 0.06], scale: [1, 0.09, 0.68]}
+  - {material: ANVIL, block-data: "facing=north", offset: [-0.2, 0.71, 0.06], scale: [0.4, 0.4, 0.4]}
+  - {material: REDSTONE_BLOCK, offset: [0.26, 0.71, 0.1], scale: [0.3, 0.16, 0.18], rotation: [0, 12, 0]}
+  - {material: LIGHTNING_ROD, block-data: "facing=east", offset: [0.2, 0.58, -0.16], scale: [0.4, 0.4, 0.4]}

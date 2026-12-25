@@ -1,0 +1,15 @@
+id: small_sarcophagus
+rarity: common
+break-message: "You pushed open a small sarcophagus."
+hitbox-height: 0.9
+particle-material: SANDSTONE
+sound: stone
+scrap-drops:
+  - iron_scrap
+  - diamond_scrap
+parts:
+  - {material: SMOOTH_SANDSTONE, offset: [0, 0, 0], scale: [0.62, 0.12, 1]}
+  - {material: SANDSTONE, offset: [0, 0.12, 0], scale: [0.54, 0.34, 0.92]}
+  - {material: CHISELED_SANDSTONE, offset: [0.07, 0.46, 0.02], scale: [0.58, 0.14, 0.96], rotation: [0, 7, 0]}
+  - {material: GOLD_BLOCK, offset: [0.06, 0.6, 0.27], scale: [0.24, 0.07, 0.22], rotation: [0, 7, 0]}
+  - {material: LAPIS_BLOCK, offset: [0.08, 0.6, -0.1], scale: [0.1, 0.05, 0.46], rotation: [0, 7, 0]}

@@ -15,7 +15,6 @@ import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.Particle;
-import org.bukkit.Sound;
 import org.bukkit.World;
 import org.bukkit.block.BlockFace;
 import org.bukkit.entity.BlockDisplay;
@@ -66,7 +65,7 @@ final class HallsBreakables {
         }
         prop.damage();
         Location location = entity.getLocation();
-        world.playSound(location, Sound.BLOCK_BARREL_CLOSE, 0.7f, 1.25f);
+        world.playSound(location, "minecraft:block." + prop.sound() + ".hit", 0.9f, 1.0f);
         world.spawnParticle(Particle.BLOCK, location.clone().add(0.0, 0.75, 0.0), 12, 0.25, 0.25, 0.25,
                 prop.material().createBlockData());
         if (prop.health() <= 0) {
@@ -118,7 +117,7 @@ final class HallsBreakables {
             HallsSession.Cell cell = cells.get(random.nextInt(cells.size()));
             HallsExplorationGenerator.Cell absolute = new HallsExplorationGenerator.Cell(room.startX() + cell.x(), room.startZ() + cell.z());
             spawnBreakableProp(absolute.x(), propBaseY(absolute), absolute.z(),
-                    propArchetype(i, roomIndex, HallsLevelType.fallback("howling_corridors")),
+                    commonPropArchetype(i, roomIndex, HallsLevelType.fallback("howling_corridors")),
                     propHealth(i), propLootRolls.get(i));
         }
     }
@@ -146,7 +145,7 @@ final class HallsBreakables {
             HallsExplorationGenerator.Cell absolute = new HallsExplorationGenerator.Cell(room.startX() + cell.x(), room.startZ() + cell.z());
             usedCells.add(absolute);
             spawnBreakableProp(absolute.x(), propBaseY(absolute), absolute.z(),
-                    rarePropArchetype(levelType), propHealth(0), 1);
+                    rarePropArchetype(levelType, random), propHealth(0), 1);
             if (!propLootRolls.isEmpty()) {
                 propLootRolls.removeFirst();
             }
@@ -231,36 +230,37 @@ final class HallsBreakables {
         return x == room.layout().width() / 2 || z == room.layout().depth() / 2;
     }
 
-    private HallsBreakableType propArchetype(int index, int roomIndex, HallsLevelType levelType) {
-        return propArchetype(index, roomIndex, levelType, null);
-    }
-
+    /** Goes through all common breakables of the level type in turn, so that a room does not have the same one twice in a row. */
     private HallsBreakableType commonPropArchetype(int index, int roomIndex, HallsLevelType levelType) {
-        HallsBreakableType type = propArchetype(index, roomIndex, levelType, "common");
-        return type == null ? propArchetype(index, roomIndex, levelType, null) : type;
+        List<HallsBreakableType> types = archetypes("common", levelType);
+        return types.get(Math.floorMod(index + roomIndex, types.size()));
     }
 
-    private HallsBreakableType rarePropArchetype(HallsLevelType levelType) {
-        HallsBreakableType type = propArchetype(0, 0, levelType, "rare");
-        return type == null ? propArchetype(0, 0, levelType, null) : type;
+    private HallsBreakableType rarePropArchetype(HallsLevelType levelType, Random random) {
+        List<HallsBreakableType> types = archetypes("rare", levelType);
+        return types.get(random.nextInt(types.size()));
     }
 
-    private HallsBreakableType propArchetype(int index, int roomIndex, HallsLevelType levelType, String rarity) {
-        List<HallsBreakableType> archetypes = new ArrayList<>(breakableTypes.values());
-        if (archetypes.isEmpty()) {
-            archetypes = new ArrayList<>(HallsBreakableTypeLoader.loadBreakableTypes(plugin, null).values());
+    /**
+     * The breakables of the level type and the ones for all level types. A level type without own ones uses everything.
+     */
+    private List<HallsBreakableType> archetypes(String rarity, HallsLevelType levelType) {
+        String levelTypeId = levelType == null ? "" : levelType.id();
+        List<HallsBreakableType> all = breakableTypes.values().stream()
+                .filter(type -> type.rarity().equals(rarity))
+                .sorted(Comparator.comparing(HallsBreakableType::id))
+                .toList();
+        List<HallsBreakableType> own = all.stream()
+                .filter(type -> type.levelType().isEmpty() || type.levelType().equals(levelTypeId))
+                .toList();
+        if (!own.isEmpty()) {
+            return own;
         }
-        if (rarity != null) {
-            archetypes = new ArrayList<>(archetypes.stream()
-                    .filter(type -> type.rarity().equals(rarity))
-                    .toList());
+        if (!all.isEmpty()) {
+            return all;
         }
-        if (archetypes.isEmpty()) {
-            return null;
-        }
-        archetypes.sort(Comparator.comparing(HallsBreakableType::id));
-        int salt = levelType == null ? 0 : levelType.id().hashCode();
-        return archetypes.get(Math.floorMod(index + roomIndex + salt, archetypes.size()));
+        return List.copyOf(breakableTypes.isEmpty()
+                ? HallsBreakableTypeLoader.loadBreakableTypes(plugin, null).values() : breakableTypes.values());
     }
 
     private int propHealth(int index) {
@@ -306,7 +306,7 @@ final class HallsBreakables {
             entity.addScoreboardTag("omgames_hoc_breakable");
         });
         BreakableProp prop = new BreakableProp(interaction.getUniqueId(), displayIds, x, y, z, health,
-                archetype.particleMaterial(), archetype.scrapDrops(), loot, Math.max(1, lootRolls), archetype.breakMessage());
+                archetype.particleMaterial(), archetype.sound(), archetype.scrapDrops(), loot, Math.max(1, lootRolls), archetype.breakMessage());
         breakableProps.put(interaction.getUniqueId(), prop);
         for (UUID displayId : displayIds) {
             breakableProps.put(displayId, prop);
@@ -332,7 +332,7 @@ final class HallsBreakables {
         removeBreakableProp(prop);
         session.drops().wakePhysicsDropsNear(dropLocation);
         if (dropLocation != null) {
-            world.playSound(dropLocation, Sound.BLOCK_WOOD_BREAK, 0.8f, 1.0f);
+            world.playSound(dropLocation, "minecraft:block." + prop.sound() + ".break", 0.9f, 1.0f);
             session.monsterRuntime.alert(dropLocation);
             for (int i = 0; i < prop.lootRolls(); i++) {
                 applyLoot(prop.loot(), prop.scrapDrops(), dropLocation);
@@ -441,6 +441,7 @@ final class HallsBreakables {
         private final int y;
         private final int z;
         private final Material material;
+        private final String sound;
         private final List<String> scrapDrops;
         private final List<HallsBreakableType.LootEntry> loot;
         private final int lootRolls;
@@ -454,6 +455,7 @@ final class HallsBreakables {
                               int z,
                               int health,
                               Material material,
+                              String sound,
                               List<String> scrapDrops,
                               List<HallsBreakableType.LootEntry> loot,
                               int lootRolls,
@@ -465,6 +467,7 @@ final class HallsBreakables {
             this.z = z;
             this.health = health;
             this.material = material;
+            this.sound = sound;
             this.scrapDrops = List.copyOf(scrapDrops);
             this.loot = List.copyOf(loot);
             this.lootRolls = Math.max(1, lootRolls);
@@ -497,6 +500,10 @@ final class HallsBreakables {
 
         private Material material() {
             return material;
+        }
+
+        private String sound() {
+            return sound;
         }
 
         private List<String> scrapDrops() {

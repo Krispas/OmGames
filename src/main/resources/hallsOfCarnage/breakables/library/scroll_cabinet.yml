@@ -1,0 +1,15 @@
+id: scroll_cabinet
+rarity: common
+break-message: "You emptied a cabinet of scrolls."
+hitbox-height: 1.1
+particle-material: CHISELED_BOOKSHELF
+scrap-drops:
+  - redstone_scrap
+  - diamond_scrap
+parts:
+  - {material: CHISELED_BOOKSHELF, block-data: "facing=north,slot_0_occupied=true,slot_1_occupied=true,slot_3_occupied=true,slot_5_occupied=true", offset: [0, 0.1, 0.08], scale: [0.86, 0.7, 0.6]}
+  - {material: DARK_OAK_SLAB, offset: [0, 0, 0.08], scale: [0.92, 0.2, 0.66]}
+  - {material: DARK_OAK_SLAB, offset: [0, 0.8, 0.08], scale: [0.94, 0.2, 0.68]}
+  - {material: BIRCH_PLANKS, offset: [0.16, 0.9, 0.06], scale: [0.4, 0.1, 0.1], rotation: [0, 14, 0]}
+  - {material: BIRCH_PLANKS, offset: [0.14, 0.9, 0.22], scale: [0.38, 0.1, 0.1], rotation: [0, -8, 0]}
+  - {material: LANTERN, offset: [-0.28, 0.9, 0.1], scale: [0.55, 0.55, 0.55]}

@@ -1,0 +1,17 @@
+id: sandbags
+rarity: common
+break-message: "You tore open a stack of sandbags."
+hitbox-height: 0.9
+particle-material: SAND
+sound: sand
+scrap-drops:
+  - wood_scrap
+  - diamond_scrap
+parts:
+  - {material: SANDSTONE, offset: [-0.24, 0, 0], scale: [0.46, 0.24, 0.5], rotation: [0, 3, 0]}
+  - {material: SMOOTH_SANDSTONE, offset: [0.24, 0, 0.02], scale: [0.46, 0.24, 0.5], rotation: [0, -4, 0]}
+  - {material: SMOOTH_SANDSTONE, offset: [0, 0.24, 0.02], scale: [0.46, 0.22, 0.46], rotation: [0, 5, 0]}
+  - {material: SANDSTONE, offset: [0.36, 0.24, 0.03], scale: [0.24, 0.22, 0.44]}
+  - {material: SANDSTONE, offset: [-0.36, 0.24, 0], scale: [0.24, 0.22, 0.44]}
+  - {material: SANDSTONE, offset: [-0.18, 0.46, 0.03], scale: [0.44, 0.2, 0.42], rotation: [0, -7, 0]}
+  - {material: SAND, offset: [0.3, 0, -0.36], scale: [0.26, 0.08, 0.18], rotation: [0, 25, 0]}

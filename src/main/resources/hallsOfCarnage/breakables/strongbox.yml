@@ -3,6 +3,7 @@ rarity: rare
 break-message: "You cracked a heavy strongbox."
 hitbox-height: 1.4
 particle-material: IRON_BLOCK
+sound: metal
 scrap-drops:
   - iron_scrap
   - diamond_scrap

@@ -1,0 +1,15 @@
+id: weapon_locker
+rarity: common
+break-message: "You forced open a weapon locker."
+hitbox-height: 1.4
+particle-material: IRON_BLOCK
+sound: metal
+scrap-drops:
+  - iron_scrap
+  - diamond_scrap
+parts:
+  - {material: GRAY_CONCRETE, offset: [0, 0, 0.14], scale: [0.74, 1.24, 0.44]}
+  - {material: IRON_TRAPDOOR, block-data: "open=true,facing=south", offset: [0.18, 0.06, -0.12], scale: [0.34, 1.12, 0.34]}
+  - {material: IRON_TRAPDOOR, block-data: "open=true,facing=south", offset: [-0.18, 0.06, -0.12], scale: [0.34, 1.12, 0.34]}
+  - {material: IRON_CHAIN, offset: [0, 0.4, -0.3], scale: [0.7, 0.5, 0.5]}
+  - {material: GRAY_CONCRETE, offset: [0.12, 1.24, 0.12], scale: [0.36, 0.14, 0.26], rotation: [0, 10, 0]}

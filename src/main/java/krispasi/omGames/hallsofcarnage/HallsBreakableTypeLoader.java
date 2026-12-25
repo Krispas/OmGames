@@ -19,27 +19,40 @@ public final class HallsBreakableTypeLoader {
         if (folder == null || !folder.isDirectory()) {
             return fallbackTypes();
         }
+        Map<String, HallsBreakableType> types = new LinkedHashMap<>();
+        loadFolder(plugin, folder, "", types);
+        File[] levelTypeFolders = folder.listFiles(File::isDirectory);
+        if (levelTypeFolders != null) {
+            for (File levelTypeFolder : java.util.Arrays.stream(levelTypeFolders).sorted(Comparator.comparing(File::getName)).toList()) {
+                loadFolder(plugin, levelTypeFolder, normalizeId(levelTypeFolder.getName()), types);
+            }
+        }
+        return types.isEmpty() ? fallbackTypes() : Map.copyOf(types);
+    }
+
+    private static void loadFolder(JavaPlugin plugin, File folder, String levelType, Map<String, HallsBreakableType> types) {
         File[] files = folder.listFiles((dir, name) -> name.endsWith(".txt")
                 || name.endsWith(".yml")
                 || name.endsWith(".yaml"));
-        if (files == null || files.length == 0) {
-            return fallbackTypes();
+        if (files == null) {
+            return;
         }
-        Map<String, HallsBreakableType> types = new LinkedHashMap<>();
         for (File file : java.util.Arrays.stream(files).sorted(Comparator.comparing(File::getName)).toList()) {
             try {
-                HallsBreakableType type = loadType(file);
-                types.put(type.id(), type);
+                HallsBreakableType type = loadType(file, levelType);
+                HallsBreakableType same = types.putIfAbsent(type.id(), type);
+                if (same != null) {
+                    throw new IllegalArgumentException("there is already a breakable with the id " + type.id());
+                }
             } catch (IllegalArgumentException ex) {
                 if (plugin != null) {
                     plugin.getLogger().warning("Failed to load Halls breakable " + file + ": " + ex.getMessage());
                 }
             }
         }
-        return types.isEmpty() ? fallbackTypes() : Map.copyOf(types);
     }
 
-    private static HallsBreakableType loadType(File file) {
+    private static HallsBreakableType loadType(File file, String levelType) {
         YamlConfiguration yaml = YamlConfiguration.loadConfiguration(file);
         String id = normalizeId(yaml.getString("id", stripExtension(file.getName())));
         String rarity = normalizeId(yaml.getString("rarity", "common"));
@@ -51,7 +64,8 @@ public final class HallsBreakableTypeLoader {
         if (parts.isEmpty()) {
             throw new IllegalArgumentException("parts must not be empty");
         }
-        return new HallsBreakableType(id, rarity, breakMessage, hitboxHeight, particleMaterial, scrapDrops, parts,
+        return new HallsBreakableType(id, levelType, rarity, breakMessage, hitboxHeight, particleMaterial,
+                normalizeId(yaml.getString("sound", "wood")), scrapDrops, parts,
                 parseLoot(yaml.getMapList("loot")));
     }
 
@@ -144,6 +158,7 @@ public final class HallsBreakableTypeLoader {
                                     List<HallsModelPart> parts,
                                     List<String> scrapDrops,
                                     List<HallsBreakableType.LootEntry> loot) {
-        types.put(id, new HallsBreakableType(id, "common", breakMessage, hitboxHeight, particleMaterial, scrapDrops, parts, loot));
+        types.put(id, new HallsBreakableType(id, "", "common", breakMessage, hitboxHeight, particleMaterial, "wood",
+                scrapDrops, parts, loot));
     }
 }

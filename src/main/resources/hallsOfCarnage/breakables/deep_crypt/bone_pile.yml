@@ -1,0 +1,16 @@
+id: bone_pile
+rarity: common
+break-message: "You scattered a pile of bones."
+hitbox-height: 0.8
+particle-material: BONE_BLOCK
+sound: bone_block
+scrap-drops:
+  - wood_scrap
+  - iron_scrap
+parts:
+  - {material: BONE_BLOCK, block-data: "axis=z", offset: [-0.1, 0, 0.12], scale: [0.14, 0.14, 0.8], rotation: [0, 35, 0]}
+  - {material: BONE_BLOCK, block-data: "axis=z", offset: [0.12, 0.06, 0.05], scale: [0.13, 0.13, 0.76], rotation: [8, -40, 0]}
+  - {material: BONE_BLOCK, block-data: "axis=x", offset: [0, 0, -0.2], scale: [0.8, 0.13, 0.13], rotation: [0, 12, 0]}
+  - {material: SKELETON_SKULL, block-data: "rotation=1", offset: [-0.05, 0.17, 0.08], scale: [0.9, 0.9, 0.9]}
+  - {material: SKELETON_SKULL, block-data: "rotation=15", offset: [0.3, 0, -0.22], scale: [0.75, 0.75, 0.75]}
+  - {material: SKELETON_SKULL, block-data: "rotation=2", offset: [-0.32, 0, -0.2], scale: [0.75, 0.75, 0.75]}

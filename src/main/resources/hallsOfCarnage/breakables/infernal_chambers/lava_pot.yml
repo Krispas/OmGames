@@ -1,0 +1,16 @@
+id: lava_pot
+rarity: common
+break-message: "You spilled a cauldron of lava."
+hitbox-height: 1.0
+particle-material: CAULDRON
+sound: metal
+scrap-drops:
+  - iron_scrap
+  - redstone_scrap
+parts:
+  - {material: LAVA_CAULDRON, offset: [0, 0.12, 0], scale: [0.76, 0.76, 0.76]}
+  - {material: POLISHED_BLACKSTONE_BRICKS, offset: [0.33, 0, 0.33], scale: [0.16, 0.2, 0.16]}
+  - {material: POLISHED_BLACKSTONE_BRICKS, offset: [-0.33, 0, 0.33], scale: [0.16, 0.2, 0.16]}
+  - {material: POLISHED_BLACKSTONE_BRICKS, offset: [0.33, 0, -0.33], scale: [0.16, 0.2, 0.16]}
+  - {material: POLISHED_BLACKSTONE_BRICKS, offset: [-0.33, 0, -0.33], scale: [0.16, 0.2, 0.16]}
+  - {material: MAGMA_BLOCK, offset: [0, 0, 0], scale: [0.44, 0.12, 0.44]}

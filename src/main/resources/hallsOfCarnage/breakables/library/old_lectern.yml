@@ -1,0 +1,12 @@
+id: old_lectern
+rarity: common
+break-message: "You knocked over a lectern."
+hitbox-height: 1.2
+particle-material: LECTERN
+scrap-drops:
+  - iron_scrap
+  - redstone_scrap
+parts:
+  - {material: LECTERN, block-data: "facing=north", offset: [0, 0, 0.05], scale: [0.86, 0.86, 0.86]}
+  - {material: BROWN_WOOL, offset: [0.32, 0, -0.36], scale: [0.26, 0.1, 0.2], rotation: [0, 20, 0]}
+  - {material: CANDLE, block-data: "candles=3,lit=true", offset: [-0.36, 0, -0.3], scale: [0.7, 0.7, 0.7]}

@@ -1369,8 +1369,8 @@ SQLite tables:
 - Halls physics-drop pickup inserts the item into the player's currently selected hotbar slot; it should not scan ahead to another empty hotbar slot.
 - Halls physics item displays and breakable prop block displays use tiny random per-axis scale jitter to reduce display z-fighting. Trident-based physics drops should use the GUI item-display transform instead of a raised upright offset.
 - Halls breakable props are session-owned displays with one interaction. Their models use `HallsModelPart`, like camp buildings and bosses: x and z are the middle of a part, y is its bottom, north is the front. Each prop is turned in one of four directions. Keep them within about one block and below 9 parts, because large floors have over 200 of them; keep cleanup routed through `HallsSession`.
-- Halls breakable prop archetypes are loaded from `plugins/OmGames/HallsOfCarnage/breakables/` and seeded from bundled defaults.
-- Breakable files define `id`, `rarity`, `break-message`, `hitbox-height`, `particle-material`, `scrap-drops`, and `parts`.
+- Halls breakables are in `breakables/<level type>/` and only appear in that level type; each has 8 that fit its theme. Files directly in `breakables/` are shared by all level types, which are the rare ones. A new level type without a folder uses all common ones. Ids have to be unique across the folders, and the 8 should give all four kinds of scrap about equally often.
+- Breakable files define `id`, `rarity`, `break-message`, `hitbox-height`, `particle-material`, `sound` (the middle of a block sound, such as `glass` for `block.glass.break`, `wood` if missing), `scrap-drops`, and `parts`.
 - Breakable display parts support decimal `offset`, optional `block-data`, and `rotation`/`euler` `[x, y, z]` degrees.
 - Breakable drops are in the `breakables` section of the scenario's loot pool, by rarity; a breakable file with its own `loot` list overrides that.
 - Generic breakable loot entries `scrap` / `random_scrap` choose randomly from that breakable's configured `scrap-drops`.

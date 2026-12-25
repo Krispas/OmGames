@@ -1,0 +1,15 @@
+id: snowed_in_crate
+rarity: common
+break-message: "You broke open a snowed-in crate."
+hitbox-height: 0.95
+particle-material: SNOW_BLOCK
+sound: snow
+scrap-drops:
+  - wood_scrap
+  - iron_scrap
+parts:
+  - {material: SPRUCE_PLANKS, offset: [0, 0, 0.05], scale: [0.7, 0.62, 0.7], rotation: [0, 8, 0]}
+  - {material: SNOW_BLOCK, offset: [0, 0.62, 0.05], scale: [0.76, 0.14, 0.76], rotation: [0, 8, 0]}
+  - {material: SNOW_BLOCK, offset: [0.36, 0, 0.1], scale: [0.3, 0.32, 0.62], rotation: [0, 20, 0]}
+  - {material: SNOW_BLOCK, offset: [-0.3, 0, -0.3], scale: [0.5, 0.18, 0.34], rotation: [0, -15, 0]}
+  - {material: PACKED_ICE, offset: [0.22, 0, -0.36], scale: [0.2, 0.26, 0.16], rotation: [0, 30, 0]}

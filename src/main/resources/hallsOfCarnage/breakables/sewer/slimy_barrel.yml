@@ -1,0 +1,15 @@
+id: slimy_barrel
+rarity: common
+break-message: "You broke open a slimy barrel."
+hitbox-height: 1.0
+particle-material: SLIME_BLOCK
+sound: slime_block
+scrap-drops:
+  - wood_scrap
+  - redstone_scrap
+parts:
+  - {material: BARREL, block-data: "facing=up", offset: [0, 0, 0.05], scale: [0.74, 0.74, 0.74]}
+  - {material: SLIME_BLOCK, offset: [0, 0.7, 0.05], scale: [0.6, 0.16, 0.6]}
+  - {material: SLIME_BLOCK, offset: [0.3, 0.24, -0.25], scale: [0.18, 0.5, 0.18]}
+  - {material: SLIME_BLOCK, offset: [-0.36, 0, -0.3], scale: [0.34, 0.12, 0.3], rotation: [0, 20, 0]}
+  - {material: LIME_CARPET, offset: [0.12, 0, -0.38], scale: [0.5, 0.3, 0.24], rotation: [0, 8, 0]}

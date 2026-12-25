@@ -231,6 +231,36 @@ class HallsSessionTest extends MockServerTest {
         assertEquals(Set.of(host.getUniqueId()), Set.copyOf(session.lives().ghostPlayers));
     }
 
+    @Test
+    void floorsHaveTheBreakablesOfTheirLevelType() {
+        HallsSession session = start("untold_depths");
+        Map<String, HallsBreakableType> types = readField(manager, "breakableTypes");
+        Set<String> seen = new HashSet<>();
+        for (int floor = 2; floor <= session.scenario().floorCount(); floor++) {
+            String levelType = session.floorDefinition(floor).levelType();
+            if (!session.floorDefinition(floor).kind().equals("exploration") || !seen.add(levelType)) {
+                continue;
+            }
+            assertTrue(session.forceBuildFloor(floor));
+            Map<String, Integer> kinds = new HashMap<>();
+            for (HallsBreakables.BreakableProp prop : new HashSet<>(session.breakables().breakableProps.values())) {
+                kinds.merge(this.<String>field(prop, "breakMessage"), 1, Integer::sum);
+            }
+            int rare = 0;
+            for (HallsBreakableType type : types.values()) {
+                Integer count = kinds.remove(type.breakMessage());
+                if (type.rarity().equals("rare")) {
+                    rare += count == null ? 0 : count;
+                } else {
+                    assertEquals(type.levelType().equals(levelType), count != null, levelType + " " + type.id());
+                }
+            }
+            assertEquals(1, rare, levelType);
+            assertTrue(kinds.isEmpty(), levelType + " " + kinds);
+        }
+        assertEquals(9, seen.size());
+    }
+
     /** Pits, bridges and walls must leave a way to everything. Pits may not even block it together. */
     @Test
     void everythingOnAFloorCanBeReached() {

@@ -1,0 +1,16 @@
+id: cot
+rarity: common
+break-message: "You flipped a bunk."
+hitbox-height: 0.8
+particle-material: GREEN_WOOL
+sound: metal
+scrap-drops:
+  - wood_scrap
+  - iron_scrap
+parts:
+  - {material: IRON_BARS, block-data: "east=true,west=true", offset: [0, 0, -0.36], scale: [0.86, 0.3, 0.8]}
+  - {material: IRON_BARS, block-data: "east=true,west=true", offset: [0, 0, 0.36], scale: [0.86, 0.3, 0.8]}
+  - {material: GRAY_WOOL, offset: [0, 0.3, 0], scale: [0.62, 0.12, 0.96]}
+  - {material: GREEN_WOOL, offset: [0, 0.33, -0.12], scale: [0.66, 0.12, 0.62]}
+  - {material: WHITE_WOOL, offset: [0, 0.42, 0.34], scale: [0.44, 0.1, 0.2]}
+  - {material: SPRUCE_PLANKS, offset: [0, 0.14, 0.48], scale: [0.66, 0.5, 0.05]}

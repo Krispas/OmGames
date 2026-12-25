@@ -41,7 +41,10 @@ final class HallsResourceManager {
     // Files of older versions that would still count, or that nothing reads any more.
     private static final Pattern RETIRED =
             Pattern.compile("modifiers/(untold_depths|dammed_corridors|endless_mixed|endless_base_game)/[^/]+"
-                    + "|breakable_loot_pools/[^/]+|scenarios/shared\\.yml");
+                    + "|breakable_loot_pools/[^/]+|scenarios/shared\\.yml"
+                    // These have their own folder for each level type now.
+                    + "|breakables/(barrel|bookcase|chair|chest|crate|crate_pile|generator|kegs|lamp|metal_barrel|pots"
+                    + "|radiator|scrap_heap|stool|table)\\.yml");
 
     private HallsResourceManager() {
     }
@@ -120,7 +123,7 @@ final class HallsResourceManager {
                 names.add(name);
             }
         }
-        for (String folder : List.of("modifiers", "breakable_loot_pools", "scenarios")) {
+        for (String folder : List.of("modifiers", "breakable_loot_pools", "scenarios", "breakables")) {
             if (!Files.isDirectory(root.resolve(folder))) {
                 continue;
             }

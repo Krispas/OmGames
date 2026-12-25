@@ -1,0 +1,16 @@
+id: basalt_spikes
+rarity: common
+break-message: "You broke some basalt spikes."
+hitbox-height: 1.3
+particle-material: BASALT
+sound: basalt
+scrap-drops:
+  - iron_scrap
+  - diamond_scrap
+parts:
+  - {material: MAGMA_BLOCK, offset: [0, 0, 0], scale: [0.7, 0.08, 0.66], rotation: [0, 20, 0]}
+  - {material: BASALT, offset: [0.02, 0, 0.1], scale: [0.3, 1.16, 0.3], rotation: [0, 15, 3]}
+  - {material: BASALT, offset: [0.3, 0, -0.06], scale: [0.24, 0.76, 0.24], rotation: [0, 35, -8]}
+  - {material: POLISHED_BASALT, offset: [-0.26, 0, 0.05], scale: [0.26, 0.86, 0.26], rotation: [0, 5, 8]}
+  - {material: BASALT, offset: [-0.1, 0, -0.27], scale: [0.22, 0.44, 0.22], rotation: [6, 25, 0]}
+  - {material: MAGMA_BLOCK, offset: [0.12, 0, -0.36], scale: [0.16, 0.14, 0.14], rotation: [0, 15, 0]}

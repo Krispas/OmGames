@@ -3,6 +3,7 @@ rarity: common
 break-message: "You dented open a metal barrel."
 hitbox-height: 1.0
 particle-material: CAULDRON
+sound: metal
 scrap-drops:
   - iron_scrap
   - diamond_scrap

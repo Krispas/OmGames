@@ -1,0 +1,18 @@
+id: old_cage
+rarity: common
+break-message: "You broke open an old cage."
+hitbox-height: 1.2
+particle-material: IRON_BARS
+sound: metal
+scrap-drops:
+  - iron_scrap
+  - redstone_scrap
+parts:
+  - {material: TUFF_BRICK_SLAB, offset: [0, 0, 0], scale: [0.8, 0.24, 0.8]}
+  - {material: IRON_BARS, block-data: "east=true,west=true", offset: [0, 0.12, -0.32], scale: [0.64, 0.8, 0.64]}
+  - {material: IRON_BARS, block-data: "east=true,west=true", offset: [0, 0.12, 0.32], scale: [0.64, 0.8, 0.64]}
+  - {material: IRON_BARS, block-data: "north=true,south=true", offset: [0.32, 0.12, 0], scale: [0.64, 0.8, 0.64]}
+  - {material: IRON_BARS, block-data: "north=true,south=true", offset: [-0.32, 0.12, 0], scale: [0.64, 0.8, 0.64]}
+  - {material: TUFF_BRICK_SLAB, offset: [0, 0.92, 0], scale: [0.8, 0.24, 0.8]}
+  - {material: SKELETON_SKULL, block-data: "rotation=2", offset: [0.08, 0.12, 0.05], scale: [0.7, 0.7, 0.7]}
+  - {material: IRON_CHAIN, offset: [0, 1.04, 0], scale: [0.6, 0.3, 0.6]}

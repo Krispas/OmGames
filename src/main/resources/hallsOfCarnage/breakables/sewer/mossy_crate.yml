@@ -1,0 +1,15 @@
+id: mossy_crate
+rarity: common
+break-message: "You broke open a mossy crate."
+hitbox-height: 0.95
+particle-material: MOSSY_COBBLESTONE
+scrap-drops:
+  - wood_scrap
+  - diamond_scrap
+parts:
+  - {material: MANGROVE_PLANKS, offset: [0, 0, 0.03], scale: [0.72, 0.6, 0.72], rotation: [0, 10, 0]}
+  - {material: MOSS_BLOCK, offset: [0.06, 0.6, 0.06], scale: [0.64, 0.1, 0.62], rotation: [0, 10, 0]}
+  - {material: MOSS_BLOCK, offset: [0.36, 0, 0.05], scale: [0.12, 0.44, 0.5], rotation: [0, 10, 0]}
+  - {material: MANGROVE_ROOTS, offset: [-0.33, 0, -0.3], scale: [0.34, 0.34, 0.34], rotation: [0, 20, 0]}
+  - {material: BROWN_MUSHROOM, offset: [-0.12, 0.7, 0.1], scale: [0.5, 0.5, 0.5]}
+  - {material: MOSS_CARPET, offset: [0.12, 0, -0.42], scale: [0.46, 0.4, 0.2], rotation: [0, 10, 0]}

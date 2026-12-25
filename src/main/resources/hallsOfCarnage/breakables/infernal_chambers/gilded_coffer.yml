@@ -1,0 +1,16 @@
+id: gilded_coffer
+rarity: common
+break-message: "You smashed a gilded coffer."
+hitbox-height: 0.75
+particle-material: GILDED_BLACKSTONE
+sound: gilded_blackstone
+scrap-drops:
+  - wood_scrap
+  - diamond_scrap
+parts:
+  - {material: POLISHED_BLACKSTONE_BRICKS, offset: [0, 0, 0.05], scale: [0.86, 0.4, 0.58]}
+  - {material: GILDED_BLACKSTONE, offset: [0, 0.4, 0.05], scale: [0.9, 0.2, 0.62]}
+  - {material: GOLD_BLOCK, offset: [0.3, 0, 0.05], scale: [0.08, 0.64, 0.66]}
+  - {material: GOLD_BLOCK, offset: [-0.3, 0, 0.05], scale: [0.08, 0.64, 0.66]}
+  - {material: GOLD_BLOCK, offset: [0, 0.28, -0.27], scale: [0.16, 0.2, 0.06]}
+  - {material: RAW_GOLD_BLOCK, offset: [0.3, 0, -0.4], scale: [0.16, 0.1, 0.14], rotation: [0, 30, 0]}

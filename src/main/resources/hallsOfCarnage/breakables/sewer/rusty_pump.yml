@@ -1,0 +1,17 @@
+id: rusty_pump
+rarity: common
+break-message: "You smashed a rusty pump."
+hitbox-height: 1.2
+particle-material: OXIDIZED_COPPER
+sound: metal
+scrap-drops:
+  - iron_scrap
+  - redstone_scrap
+parts:
+  - {material: TUFF_BRICK_SLAB, offset: [0, 0, 0.05], scale: [0.84, 0.3, 0.74]}
+  - {material: OXIDIZED_COPPER, offset: [0, 0.15, 0.08], scale: [0.4, 0.62, 0.4]}
+  - {material: WEATHERED_COPPER, offset: [0, 0.77, 0.08], scale: [0.5, 0.12, 0.5]}
+  - {material: HOPPER, offset: [0, 0.3, -0.28], scale: [0.34, 0.34, 0.34]}
+  - {material: LIGHTNING_ROD, block-data: "facing=east", offset: [0.06, 0.76, 0.1], scale: [0.62, 0.62, 0.62], rotation: [0, 0, 14]}
+  - {material: OXIDIZED_CUT_COPPER, offset: [-0.33, 0.15, 0.1], scale: [0.2, 0.36, 0.2]}
+  - {material: IRON_BLOCK, offset: [0, 0.89, 0.08], scale: [0.12, 0.18, 0.12]}

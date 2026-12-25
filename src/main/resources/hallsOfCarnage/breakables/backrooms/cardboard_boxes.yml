@@ -1,0 +1,16 @@
+id: cardboard_boxes
+rarity: common
+break-message: "You tore open some cardboard boxes."
+hitbox-height: 1.0
+particle-material: BARREL
+sound: packed_mud
+scrap-drops:
+  - wood_scrap
+  - diamond_scrap
+parts:
+  - {material: PACKED_MUD, offset: [-0.16, 0, 0.12], scale: [0.58, 0.58, 0.58]}
+  - {material: BIRCH_TRAPDOOR, offset: [-0.16, 0.58, 0.12], scale: [0.2, 0.12, 0.6]}
+  - {material: PACKED_MUD, offset: [0.32, 0, -0.2], scale: [0.36, 0.32, 0.4], rotation: [0, 18, 0]}
+  - {material: BIRCH_TRAPDOOR, offset: [0.32, 0.32, -0.2], scale: [0.12, 0.1, 0.42], rotation: [0, 18, 0]}
+  - {material: PACKED_MUD, offset: [-0.2, 0.6, 0.14], scale: [0.4, 0.28, 0.34], rotation: [0, -14, 0]}
+  - {material: WHITE_CARPET, offset: [-0.3, 0, -0.38], scale: [0.24, 0.3, 0.18], rotation: [0, 30, 0]}

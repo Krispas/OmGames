@@ -3,11 +3,16 @@ package krispasi.omGames.hallsofcarnage;
 import java.util.List;
 import org.bukkit.Material;
 
+/**
+ * A prop that players break for loot. An empty level type means that it can appear in all of them.
+ */
 public record HallsBreakableType(String id,
+                                 String levelType,
                                  String rarity,
                                  String breakMessage,
                                  float hitboxHeight,
                                  Material particleMaterial,
+                                 String sound,
                                  List<String> scrapDrops,
                                  List<HallsModelPart> parts,
                                  List<LootEntry> loot) {

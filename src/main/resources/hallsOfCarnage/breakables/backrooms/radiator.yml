@@ -3,6 +3,7 @@ rarity: common
 break-message: "You tore scrap from a dead radiator."
 hitbox-height: 1.0
 particle-material: IRON_BLOCK
+sound: metal
 scrap-drops:
   - iron_scrap
   - redstone_scrap

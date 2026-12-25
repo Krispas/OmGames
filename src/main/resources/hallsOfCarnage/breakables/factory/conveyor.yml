@@ -1,0 +1,16 @@
+id: conveyor
+rarity: common
+break-message: "You broke a stopped conveyor."
+hitbox-height: 0.9
+particle-material: IRON_BLOCK
+sound: metal
+scrap-drops:
+  - wood_scrap
+  - redstone_scrap
+parts:
+  - {material: POLISHED_ANDESITE, offset: [-0.36, 0, 0], scale: [0.12, 0.36, 0.4]}
+  - {material: POLISHED_ANDESITE, offset: [0.36, 0, 0], scale: [0.12, 0.36, 0.4]}
+  - {material: IRON_BLOCK, offset: [0, 0.36, 0], scale: [1, 0.1, 0.62]}
+  - {material: BLACK_CONCRETE, offset: [0, 0.38, 0], scale: [1.02, 0.1, 0.48]}
+  - {material: CUT_COPPER, offset: [0.22, 0.48, 0.02], scale: [0.3, 0.28, 0.3], rotation: [0, 14, 0]}
+  - {material: SPRUCE_PLANKS, offset: [-0.24, 0.48, -0.02], scale: [0.28, 0.24, 0.28], rotation: [0, -20, 0]}

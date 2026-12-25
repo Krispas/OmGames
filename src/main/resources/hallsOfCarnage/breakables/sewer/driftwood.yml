@@ -1,0 +1,16 @@
+id: driftwood
+rarity: common
+break-message: "You broke up some driftwood."
+hitbox-height: 0.6
+particle-material: MANGROVE_ROOTS
+scrap-drops:
+  - wood_scrap
+  - redstone_scrap
+parts:
+  - {material: STRIPPED_SPRUCE_LOG, block-data: "axis=x", offset: [0, 0, 0.2], scale: [1, 0.24, 0.24], rotation: [0, 8, 0]}
+  - {material: STRIPPED_OAK_LOG, block-data: "axis=x", offset: [0, 0, -0.12], scale: [0.84, 0.22, 0.22], rotation: [0, -10, 0]}
+  - {material: SPRUCE_LOG, block-data: "axis=x", offset: [0.04, 0.22, 0.04], scale: [0.9, 0.2, 0.2], rotation: [0, 14, 0]}
+  - {material: MOSS_CARPET, offset: [-0.12, 0.42, 0], scale: [0.4, 0.3, 0.2], rotation: [0, 14, 0]}
+  - {material: MANGROVE_ROOTS, offset: [-0.34, 0, -0.34], scale: [0.28, 0.28, 0.28], rotation: [0, 15, 0]}
+  - {material: BROWN_MUSHROOM, offset: [0.3, 0.22, -0.14], scale: [0.45, 0.45, 0.45]}
+  - {material: DRIED_KELP_BLOCK, offset: [0.32, 0, -0.36], scale: [0.3, 0.1, 0.24], rotation: [0, 30, 0]}

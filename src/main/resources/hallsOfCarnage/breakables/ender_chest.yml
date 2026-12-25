@@ -3,6 +3,7 @@ rarity: rare
 break-message: "You smashed a glorious chest."
 hitbox-height: 1.1
 particle-material: ENDER_CHEST
+sound: stone
 scrap-drops:
   - wood_scrap
   - diamond_scrap

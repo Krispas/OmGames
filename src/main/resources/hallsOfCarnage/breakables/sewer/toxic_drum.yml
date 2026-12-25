@@ -1,0 +1,17 @@
+id: toxic_drum
+rarity: common
+break-message: "You punctured a toxic drum."
+hitbox-height: 1.0
+particle-material: YELLOW_CONCRETE
+sound: metal
+scrap-drops:
+  - iron_scrap
+  - diamond_scrap
+parts:
+  - {material: YELLOW_TERRACOTTA, offset: [-0.08, 0, 0.1], scale: [0.56, 0.78, 0.56], rotation: [0, 10, 0]}
+  - {material: BLACK_CONCRETE, offset: [-0.08, 0.08, 0.1], scale: [0.6, 0.06, 0.6], rotation: [0, 10, 0]}
+  - {material: BLACK_CONCRETE, offset: [-0.08, 0.36, 0.1], scale: [0.6, 0.06, 0.6], rotation: [0, 10, 0]}
+  - {material: BLACK_CONCRETE, offset: [-0.08, 0.64, 0.1], scale: [0.6, 0.06, 0.6], rotation: [0, 10, 0]}
+  - {material: LIME_CONCRETE, offset: [-0.08, 0.72, 0.1], scale: [0.44, 0.08, 0.44], rotation: [0, 10, 0]}
+  - {material: LIME_CONCRETE, offset: [-0.02, 0.3, -0.185], scale: [0.1, 0.42, 0.05], rotation: [0, 10, 0]}
+  - {material: LIME_CARPET, offset: [0.1, 0, -0.34], scale: [0.6, 0.3, 0.3], rotation: [0, -8, 0]}

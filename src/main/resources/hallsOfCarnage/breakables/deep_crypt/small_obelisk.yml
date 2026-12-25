@@ -1,0 +1,16 @@
+id: small_obelisk
+rarity: common
+break-message: "You toppled a small obelisk."
+hitbox-height: 1.4
+particle-material: RED_SANDSTONE
+sound: stone
+scrap-drops:
+  - redstone_scrap
+  - diamond_scrap
+parts:
+  - {material: SMOOTH_SANDSTONE, offset: [0, 0, 0], scale: [0.66, 0.16, 0.66]}
+  - {material: CHISELED_RED_SANDSTONE, offset: [0, 0.16, 0], scale: [0.42, 0.42, 0.42]}
+  - {material: CUT_RED_SANDSTONE, offset: [0, 0.58, 0], scale: [0.34, 0.4, 0.34]}
+  - {material: RED_SANDSTONE, offset: [0, 0.98, 0], scale: [0.26, 0.24, 0.26]}
+  - {material: GOLD_BLOCK, offset: [0, 1.22, 0], scale: [0.17, 0.13, 0.17]}
+  - {material: SMOOTH_SANDSTONE, offset: [0.36, 0, -0.36], scale: [0.2, 0.12, 0.16], rotation: [0, 30, 0]}

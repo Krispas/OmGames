@@ -1,0 +1,16 @@
+id: water_cooler
+rarity: common
+break-message: "You knocked over a water cooler."
+hitbox-height: 1.4
+particle-material: LIGHT_BLUE_STAINED_GLASS
+sound: glass
+scrap-drops:
+  - iron_scrap
+  - diamond_scrap
+parts:
+  - {material: WHITE_CONCRETE, offset: [0, 0, 0], scale: [0.46, 0.8, 0.46]}
+  - {material: LIGHT_GRAY_CONCRETE, offset: [0, 0.42, -0.12], scale: [0.34, 0.24, 0.26]}
+  - {material: LEVER, block-data: "face=wall,facing=north", offset: [0.08, 0.56, -0.32], scale: [0.3, 0.3, 0.3]}
+  - {material: LEVER, block-data: "face=wall,facing=north", offset: [-0.08, 0.56, -0.32], scale: [0.3, 0.3, 0.3]}
+  - {material: LIGHT_BLUE_STAINED_GLASS, offset: [0, 0.8, 0], scale: [0.38, 0.5, 0.38]}
+  - {material: LIGHT_GRAY_CARPET, offset: [0, 0, -0.38], scale: [0.3, 0.5, 0.24]}

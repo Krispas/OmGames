@@ -1,0 +1,16 @@
+id: carpet_rolls
+rarity: common
+break-message: "You cut through some carpet rolls."
+hitbox-height: 0.8
+particle-material: YELLOW_WOOL
+sound: wool
+scrap-drops:
+  - wood_scrap
+  - redstone_scrap
+parts:
+  - {material: YELLOW_WOOL, offset: [-0.24, 0, 0.02], scale: [0.36, 0.36, 0.92]}
+  - {material: BROWN_WOOL, offset: [0.2, 0, 0.05], scale: [0.34, 0.34, 0.86], rotation: [0, 5, 0]}
+  - {material: SANDSTONE, offset: [-0.02, 0.35, 0.04], scale: [0.34, 0.34, 0.9], rotation: [0, -6, 0]}
+  - {material: YELLOW_CARPET, offset: [-0.24, 0, -0.4], scale: [0.38, 0.6, 0.2]}
+  - {material: STRIPPED_BAMBOO_BLOCK, block-data: "axis=z", offset: [-0.24, 0.12, 0], scale: [0.1, 0.1, 0.98]}
+  - {material: STRIPPED_BAMBOO_BLOCK, block-data: "axis=z", offset: [-0.02, 0.47, 0.04], scale: [0.1, 0.1, 0.96], rotation: [0, -6, 0]}

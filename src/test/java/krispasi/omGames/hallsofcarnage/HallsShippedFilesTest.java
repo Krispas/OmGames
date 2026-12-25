@@ -197,11 +197,14 @@ class HallsShippedFilesTest extends MockServerTest {
         Files.writeString(own, "OOO");
         Files.createDirectories(retired.getParent());
         Files.writeString(retired, "modifiers: {}");
+        // From before every level type had its own breakables. It would appear everywhere.
+        Files.writeString(folder.resolve("breakables/barrel.yml"), "id: barrel");
         HallsResourceManager.Update update = HallsResourceManager.update(folder.toFile());
         assertEquals("health: 1", Files.readString(changed));
         assertEquals("OOO", Files.readString(own));
         assertFalse(Files.exists(retired));
-        assertEquals(List.of("modifiers/untold_depths/shared.yml"), update.replaced());
+        assertFalse(Files.exists(folder.resolve("breakables/barrel.yml")));
+        assertEquals(Set.of("modifiers/untold_depths/shared.yml", "breakables/barrel.yml"), Set.copyOf(update.replaced()));
 
         // Now both files were installed by an older version, and somebody changed one of them.
         Path list = folder.resolve("installed-files.txt");
@@ -234,8 +237,8 @@ class HallsShippedFilesTest extends MockServerTest {
     @Test
     void breakableAndBossModelsOnlyUseWhatExists() throws IOException {
         List<Map<?, ?>> parts = new ArrayList<>();
-        try (Stream<Path> files = Files.list(Path.of("src/main/resources/hallsOfCarnage/breakables"))) {
-            files.forEach(file -> parts.addAll(YamlConfiguration.loadConfiguration(file.toFile()).getMapList("parts")));
+        try (Stream<Path> files = Files.walk(Path.of("src/main/resources/hallsOfCarnage/breakables"))) {
+            files.filter(Files::isRegularFile).forEach(file -> parts.addAll(YamlConfiguration.loadConfiguration(file.toFile()).getMapList("parts")));
         }
         try (Stream<Path> files = Files.list(Path.of("src/main/resources/hallsOfCarnage/bosses"))) {
             files.forEach(file -> {
@@ -246,11 +249,37 @@ class HallsShippedFilesTest extends MockServerTest {
                 parts.addAll(boss.getMapList("display.totem"));
             });
         }
-        assertTrue(parts.size() > 150);
+        assertTrue(parts.size() > 450);
         for (Map<?, ?> part : parts) {
             Material material = Material.getMaterial(String.valueOf(part.get("material")));
             assertNotNull(material, part.toString());
             assertTrue(material.isBlock(), part.toString());
+        }
+    }
+
+    @Test
+    void everyLevelTypeHasEightBreakables() {
+        Map<String, HallsBreakableType> types = readField(manager, "breakableTypes");
+        for (String levelType : levelTypes.keySet()) {
+            List<HallsBreakableType> own = types.values().stream().filter(type -> type.levelType().equals(levelType)).toList();
+            assertEquals(8, own.size(), levelType);
+            assertTrue(own.stream().allMatch(type -> type.rarity().equals("common")), levelType);
+            // Otherwise a level type would be better or worse for some recipes.
+            for (String scrap : SCRAP) {
+                long sources = own.stream().filter(type -> type.scrapDrops().contains(scrap + "_scrap")).count();
+                assertTrue(sources >= 3 && sources <= 5, levelType + " " + scrap + " " + sources);
+            }
+        }
+        List<HallsBreakableType> shared = types.values().stream().filter(type -> type.levelType().isEmpty()).toList();
+        assertFalse(shared.isEmpty());
+        assertTrue(shared.stream().allMatch(type -> type.rarity().equals("rare")));
+        assertEquals(levelTypes.size() * 8 + shared.size(), types.size());
+        for (HallsBreakableType type : types.values()) {
+            for (String action : List.of("_HIT", "_BREAK")) {
+                String sound = "BLOCK_" + type.sound().toUpperCase(java.util.Locale.ROOT) + action;
+                assertTrue(Stream.of(org.bukkit.Sound.class.getFields()).anyMatch(field -> field.getName().equals(sound)),
+                        type.id() + " " + sound);
+            }
         }
     }
 

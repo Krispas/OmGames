@@ -1,0 +1,14 @@
+id: burial_urn
+rarity: common
+break-message: "You smashed a burial urn."
+hitbox-height: 1.2
+particle-material: TERRACOTTA
+sound: decorated_pot
+scrap-drops:
+  - wood_scrap
+  - diamond_scrap
+parts:
+  - {material: CUT_SANDSTONE_SLAB, offset: [0, 0, 0], scale: [0.72, 0.3, 0.72]}
+  - {material: DECORATED_POT, offset: [0, 0.15, 0], scale: [0.7, 0.7, 0.7]}
+  - {material: GOLD_BLOCK, offset: [0.34, 0, -0.38], scale: [0.12, 0.06, 0.12], rotation: [0, 20, 0]}
+  - {material: GOLD_BLOCK, offset: [0.2, 0, -0.43], scale: [0.1, 0.05, 0.1], rotation: [0, 50, 0]}

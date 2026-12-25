@@ -1,0 +1,17 @@
+id: stamping_press
+rarity: common
+break-message: "You tore down a small press."
+hitbox-height: 1.4
+particle-material: PISTON
+sound: metal
+scrap-drops:
+  - iron_scrap
+  - diamond_scrap
+parts:
+  - {material: POLISHED_DEEPSLATE, offset: [0, 0, 0.04], scale: [0.86, 0.3, 0.76]}
+  - {material: IRON_BLOCK, offset: [0, 0.3, -0.02], scale: [0.4, 0.1, 0.4]}
+  - {material: IRON_BLOCK, offset: [-0.35, 0.3, 0.14], scale: [0.12, 0.72, 0.24]}
+  - {material: IRON_BLOCK, offset: [0.35, 0.3, 0.14], scale: [0.12, 0.72, 0.24]}
+  - {material: DEEPSLATE_TILES, offset: [0, 1.02, 0.08], scale: [0.86, 0.22, 0.56]}
+  - {material: PISTON, block-data: "facing=down", offset: [0, 0.62, 0.02], scale: [0.42, 0.4, 0.42]}
+  - {material: LEVER, block-data: "face=wall,facing=north", offset: [0.3, 1.1, -0.29], scale: [0.36, 0.36, 0.36]}
