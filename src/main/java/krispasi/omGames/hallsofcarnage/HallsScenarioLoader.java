@@ -120,18 +120,10 @@ public final class HallsScenarioLoader {
             if (id.isBlank()) {
                 continue;
             }
-            org.bukkit.Material icon = org.bukkit.Material.BOOK;
-            String configuredIcon = nodeSection.getString("icon", "");
-            if (configuredIcon != null && !configuredIcon.isBlank()) {
-                try {
-                    icon = org.bukkit.Material.valueOf(configuredIcon.trim().toUpperCase(Locale.ROOT));
-                } catch (IllegalArgumentException ignored) {
-                }
-            }
             nodes.put(id, new HallsResearchNode(
                     id,
                     nodeSection.getString("name", id.replace('_', ' ')),
-                    icon,
+                    nodeSection.getString("icon", ""),
                     Math.max(0, nodeSection.getInt("cost", 1)),
                     nodeSection.getInt("row", 0),
                     nodeSection.getInt("column", 0),

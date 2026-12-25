@@ -1,7 +1,8 @@
-# The first half of the research tree. Row and column are the place in the menu.
+# The first half of the research tree. The icon is the id of an item. Row (1 to 5) and column (1 to 9) are the place in the
+# menu; keep every second column free for the lines.
 basics:
   name: "Basics"
-  icon: BOOK
+  icon: vagabonds_club
   cost: 0
   row: 3
   column: 1
@@ -18,7 +19,7 @@ basics:
     - sculk_cleansing_hash
 knights_feast:
   name: "Knight's Feast"
-  icon: COOKED_BEEF
+  icon: stonehide_chowder
   cost: 1
   row: 2
   column: 3
@@ -33,7 +34,7 @@ knights_feast:
     - absorption_tonic
 improved_gear:
   name: "Improved Gear"
-  icon: IRON_SWORD
+  icon: bone_cleaver
   cost: 1
   row: 3
   column: 3
@@ -49,7 +50,7 @@ improved_gear:
     - bone_cleaver
 soup_mastery:
   name: "Soup Mastery"
-  icon: RABBIT_STEW
+  icon: ember_stew
   cost: 1
   row: 4
   column: 3
@@ -63,7 +64,7 @@ soup_mastery:
     - pufferfish_stew
 magic_gear:
   name: "Magic Gear"
-  icon: TOTEM_OF_UNDYING
+  icon: warding_totem
   cost: 2
   row: 1
   column: 5
@@ -74,7 +75,7 @@ magic_gear:
     - warding_totem
 advanced_combat:
   name: "Advanced Combat"
-  icon: DIAMOND_SWORD
+  icon: sightline
   cost: 1
   row: 2
   column: 5
@@ -86,7 +87,7 @@ advanced_combat:
     - sightline
 sturdy_armor:
   name: "Sturdy Armor"
-  icon: IRON_CHESTPLATE
+  icon: cinderplate
   cost: 2
   row: 3
   column: 5
@@ -105,7 +106,7 @@ sturdy_armor:
     - adrenaline_shot
 scouting:
   name: "Scouting"
-  icon: LEATHER_LEGGINGS
+  icon: sneakers
   cost: 1
   row: 4
   column: 5
@@ -117,7 +118,7 @@ scouting:
     - sprinters_treasure
 conduction:
   name: "Conduction"
-  icon: LIGHTNING_ROD
+  icon: conductpole
   cost: 2
   row: 5
   column: 5

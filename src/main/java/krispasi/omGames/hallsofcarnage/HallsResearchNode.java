@@ -1,11 +1,11 @@
 package krispasi.omGames.hallsofcarnage;
 
 import java.util.List;
-import org.bukkit.Material;
 
+/** @param icon the id of the Halls item that stands for this research in the menu */
 public record HallsResearchNode(String id,
                                 String name,
-                                Material icon,
+                                String icon,
                                 int cost,
                                 int row,
                                 int column,
@@ -14,7 +14,7 @@ public record HallsResearchNode(String id,
     public HallsResearchNode {
         id = normalize(id);
         name = name == null || name.isBlank() ? id.replace('_', ' ') : name;
-        icon = icon == null ? Material.BOOK : icon;
+        icon = normalize(icon);
         cost = Math.max(0, cost);
         row = Math.max(0, Math.min(5, row));
         column = Math.max(0, Math.min(9, column));

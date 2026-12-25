@@ -1,7 +1,7 @@
 # Continues the early research.
 heavy_ordnance:
   name: "Heavy Ordnance"
-  icon: TNT
+  icon: explodificator
   cost: 2
   row: 1
   column: 7
@@ -12,7 +12,7 @@ heavy_ordnance:
     - explodificator
 advanced_scouting:
   name: "Advanced Scouting"
-  icon: COMPASS
+  icon: handheld_scanner
   cost: 2
   row: 2
   column: 7
@@ -24,7 +24,7 @@ advanced_scouting:
     - handheld_scanner
 reinforced_armor:
   name: "Reinforced Armor"
-  icon: DIAMOND_CHESTPLATE
+  icon: reinforced_chestplate
   cost: 2
   row: 3
   column: 7
@@ -40,7 +40,7 @@ reinforced_armor:
     - smasher
 stormcraft:
   name: "Stormcraft"
-  icon: TRIDENT
+  icon: storm_vial
   cost: 2
   row: 4
   column: 7
@@ -52,7 +52,7 @@ stormcraft:
     - storm_vial
 royal_equipment:
   name: "Royal Equipment"
-  icon: GOLDEN_CHESTPLATE
+  icon: royal_halberd
   cost: 2
   row: 5
   column: 7
@@ -63,7 +63,7 @@ royal_equipment:
     - royal_halberd
 resonance:
   name: "Resonance"
-  icon: ECHO_SHARD
+  icon: echo_blade
   cost: 2
   row: 1
   column: 9
@@ -75,7 +75,7 @@ resonance:
     - golden_jerky
 master_combat:
   name: "Master Combat"
-  icon: NETHERITE_SWORD
+  icon: superguard
   cost: 2
   row: 2
   column: 9
@@ -87,7 +87,7 @@ master_combat:
     - the_crosshair
 deepguard_armor:
   name: "Deepguard Armor"
-  icon: NETHERITE_CHESTPLATE
+  icon: deepguard_plate
   cost: 2
   row: 3
   column: 9
@@ -100,7 +100,7 @@ deepguard_armor:
     - deepguard_boots
 acrobatics:
   name: "Acrobatics"
-  icon: FEATHER
+  icon: marathons
   cost: 2
   row: 4
   column: 9
@@ -112,7 +112,7 @@ acrobatics:
     - the_undetected
 sculk_studies:
   name: "Sculk Studies"
-  icon: SCULK_CATALYST
+  icon: sculk_maul
   cost: 2
   row: 5
   column: 9
