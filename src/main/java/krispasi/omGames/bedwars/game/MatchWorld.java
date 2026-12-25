@@ -188,7 +188,7 @@ public final class MatchWorld {
         Set<UUID> relocatedPlayers = new HashSet<>();
         for (UUID playerId : assignments.keySet()) {
             Player player = Bukkit.getPlayer(playerId);
-            if (player == null) {
+            if (player == null || session.connections().hasLeftArena(playerId)) {
                 continue;
             }
             relocatedPlayers.add(playerId);

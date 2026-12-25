@@ -49,6 +49,8 @@ public final class FortunaManager {
     private final JavaPlugin plugin;
     private final FortunaMapDisplay mapDisplay;
     private final List<FortunaMatch> matches = new ArrayList<>();
+    // Written back unchanged on every save, so a typo in the file does not delete the match.
+    private final List<Map<?, ?>> unreadableMatches = new ArrayList<>();
     // Read by the async chat event.
     private final Map<UUID, FortunaPromptSession> prompts = new ConcurrentHashMap<>();
     private int nextMatchId = 1;
@@ -69,6 +71,7 @@ public final class FortunaManager {
 
     public void load() {
         matches.clear();
+        unreadableMatches.clear();
         prompts.clear();
         ensureConfigFile();
 
@@ -83,6 +86,12 @@ public final class FortunaManager {
         for (Map<?, ?> rawMatch : config.getMapList("matches")) {
             FortunaMatch match = parseMatch(rawMatch);
             if (match == null) {
+                plugin.getLogger().warning("Fortuna match " + rawMatch.get("id") + " (" + rawMatch.get("home-name")
+                        + " vs " + rawMatch.get("away-name") + ") in " + getConfigFile() + " was not loaded: "
+                        + String.join(", ", problemsOf(rawMatch)) + ". Fix it with the server stopped.");
+                unreadableMatches.add(rawMatch);
+                Integer id = asInt(rawMatch.get("id"));
+                maxId = Math.max(maxId, id == null ? 0 : id);
                 continue;
             }
             matches.add(match);
@@ -485,10 +494,11 @@ public final class FortunaManager {
         config.set("map-display.height", FortunaMapDisplay.MAP_ROWS);
         config.set("map-display.map-ids", mapDisplay.getMapIds());
         config.set("next-match-id", nextMatchId);
-        List<Map<String, Object>> rows = new ArrayList<>();
+        List<Map<?, ?>> rows = new ArrayList<>();
         for (FortunaMatch match : matches) {
             rows.add(serializeMatch(match));
         }
+        rows.addAll(unreadableMatches);
         config.set("matches", rows);
         try {
             YamlFiles.save(config, getConfigFile());
@@ -533,8 +543,7 @@ public final class FortunaManager {
         Double homeOdds = asDouble(raw.get("odds-home"));
         Double drawOdds = asDouble(raw.get("odds-draw"));
         Double awayOdds = asDouble(raw.get("odds-away"));
-        if (id == null || homeName == null || awayName == null || scheduledAt == null
-                || homeOdds == null || drawOdds == null || awayOdds == null) {
+        if (!problemsOf(raw).isEmpty()) {
             return null;
         }
         FortunaMatch match = new FortunaMatch(
@@ -571,6 +580,23 @@ public final class FortunaManager {
             match.addOddsPoint(new FortunaOddsPoint(match.getCreatedAt(), match.getHomeOdds(), match.getDrawOdds(), match.getAwayOdds()));
         }
         return match;
+    }
+
+    private List<String> problemsOf(Map<?, ?> raw) {
+        List<String> problems = new ArrayList<>();
+        for (String key : List.of("id", "home-name", "away-name", "scheduled-at", "odds-home", "odds-draw", "odds-away")) {
+            Object value = raw.get(key);
+            boolean valid = switch (key) {
+                case "id" -> asInt(value) != null;
+                case "home-name", "away-name" -> asString(value) != null;
+                case "scheduled-at" -> parseStorageTime(asString(value)) != null;
+                default -> asDouble(value) != null;
+            };
+            if (!valid) {
+                problems.add(value == null ? key + " is missing" : key + " is invalid (" + value + ")");
+            }
+        }
+        return problems;
     }
 
     private File getDataFolder() {

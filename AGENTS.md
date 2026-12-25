@@ -196,6 +196,8 @@ BedWars crash recovery (`bedwars/recovery/`):
   - temporary karma and karma event runtime
   - internal support classes under `bedwars/game/` do not change this ownership; they are implementation detail
 
+- A participant who goes to another world counts as disconnected (`MatchConnections`). Their inventory then belongs to that world: never clear it or move them.
+
 - `BedwarsListener` should stay as Bukkit event translation and call into `GameSession` for rules.
   - internal support classes under `bedwars/listener/` are still listener implementation detail, not a place to move match ownership
 
@@ -1247,6 +1249,7 @@ Behavior notes:
 - `HallsSession` owns the active run and creates its parts, one class per concern: `HallsFloorPlanner`, `HallsFloorBuilder`, `HallsElevator`, `HallsBreakables`, `HallsCombat`, `HallsStorage`, `HallsDrops`, `HallsLives`, `HallsHud` and so on.
   - Each part owns its own state. Reach it through the session: `session.storage()`. Put new logic there, not into `HallsSession`.
 - `HallsSessionTrapRuntime` is the session-owned trap placement/ticking helper.
+- Camp and boss floors are lists of short `HallsBuildSteps` made in `HallsFloorBuilder`; the elevator spreads them over ticks, commands and loaded saves run them at once. Add new parts of these floors as steps.
 - `HallsSessionFloorBuildJob` owns incremental exploration rebuild cursors; keep it session-owned and do not move build scheduling back into a large nested `HallsSession` class.
 - `HallsGeneratedTrapPlacement` owns resumable generated-trap candidate preparation and placement through `HallsSessionTrapRuntime`; trap runtime activation must wait until floor loading finishes.
 - `HallsSessionMonsterRuntime` is the session-owned first-pass monster flood helper; keep monster spawning/alert cleanup routed through `HallsSession`.

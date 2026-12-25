@@ -9,16 +9,17 @@ import java.util.Map;
 import java.util.Random;
 import java.util.Set;
 import java.util.UUID;
+import java.util.logging.Level;
 import org.bukkit.Bukkit;
 import org.bukkit.ChatColor;
 import org.bukkit.Location;
 import org.bukkit.Material;
-import org.bukkit.Particle;
 import org.bukkit.Sound;
 import org.bukkit.World;
 import org.bukkit.block.BlockFace;
 import org.bukkit.entity.Player;
 import org.bukkit.plugin.java.JavaPlugin;
+import org.bukkit.scheduler.BukkitRunnable;
 import org.bukkit.scheduler.BukkitTask;
 
 /**
@@ -28,6 +29,9 @@ final class HallsFloorBuilder {
     private static final int ROOM_HEIGHT = 5;
     private static final int CAMP_ELEVATOR_CORRIDOR_LENGTH = 5;
     private static final int MIN_ELEVATOR_TRANSITION_TICKS = 100;
+    private static final int BOSS_ROOM_HEIGHT = 10;
+    private static final int CLEAR_COLUMNS_PER_STEP = 3;
+    private static final long BUILD_NANOS_PER_TICK = 5_000_000L;
 
     private final HallsSession session;
     private final JavaPlugin plugin;
@@ -40,6 +44,7 @@ final class HallsFloorBuilder {
     private volatile HallsSession.ExplorationBuild pendingFloorBuild;
     private volatile boolean floorPlanningStarted;
     private volatile int planningFloor;
+    private boolean buildingCamp;
 
     HallsFloorBuilder(HallsSession session) {
         this.session = session;
@@ -54,14 +59,12 @@ final class HallsFloorBuilder {
     void buildFloor(int floor) {
         HallsScenario.FloorDefinition definition = session.floorDefinition(floor);
         if ("camp".equalsIgnoreCase(definition.kind())) {
-            buildCampFloor(floor);
-            return;
+            buildCampFloor(floor, true);
+        } else if (isBossFloor(definition)) {
+            bossFloorSteps(floor, HallsSession.CLEAR_RADIUS).runAll();
+        } else {
+            buildExplorationFloor(floor);
         }
-        if ("combat".equalsIgnoreCase(definition.kind()) && !definition.boss().isBlank()) {
-            buildBossFloor(floor);
-            return;
-        }
-        buildExplorationFloor(floor);
     }
 
     private void buildExplorationFloor(int floor) {
@@ -97,55 +100,76 @@ final class HallsFloorBuilder {
         session.utilities().applyCompassModifier();
     }
 
-    private void buildCampFloor(int floor) {
-        buildCampFloor(floor, true);
-    }
-
-    private void buildBossFloor(int floor) {
+    /** Removes the old floor. The steps after this one build the new one. */
+    private void leaveOldFloor(int floor, HallsLevelType levelType) {
         session.saver().captureCurrentCampState();
         session.elevator().captureElevatorChestContents();
         session.removeSessionEntities();
-        HallsScenario.FloorDefinition floorDefinition = session.planner().adjustedDifficulty(session.floorDefinition(floor));
-        HallsLevelType levelType = session.levelTypeFor(floorDefinition);
+        session.currentFloor = floor;
+        session.researchCrates().researchCrateDepositedThisFloor = false;
         session.activeLevelTypeId = levelType.id();
         session.activeTargetRooms = 1;
         session.activeGeneratedRooms = 1;
         session.activeFloorModifiers = HallsFloorModifiers.none();
-        session.activeClearRadius = HallsSession.CLEAR_RADIUS;
-        session.activeFloorMapCells = Set.of();
-        session.activeLiquidCells = Set.of();
-        session.activeVentGateCells = Set.of();
-        session.blocks().clearBuildVolume();
-        session.elevator().buildElevator();
-        session.elevator().ensureElevatorWaypoint();
-        session.currentFloor = floor;
-        session.researchCrates().researchCrateDepositedThisFloor = false;
-        session.floorStartedAtMillis = System.currentTimeMillis();
+    }
+
+    private void addClearSteps(HallsBuildSteps steps, int radius) {
+        int maxX = origin.x() + radius;
+        for (int x = origin.x() - radius; x <= maxX; x += CLEAR_COLUMNS_PER_STEP) {
+            int firstX = x;
+            steps.add("Clearing", () -> session.blocks().clearBuildVolumeColumns(
+                    firstX, Math.min(maxX, firstX + CLEAR_COLUMNS_PER_STEP - 1), radius));
+        }
+        steps.add("Elevator", this::buildFloorElevator);
+    }
+
+    private HallsBuildSteps bossFloorSteps(int floor, int clearRadius) {
+        HallsScenario.FloorDefinition floorDefinition = session.planner().adjustedDifficulty(session.floorDefinition(floor));
+        HallsLevelType levelType = session.levelTypeFor(floorDefinition);
         HallsLayout layout = loadBossLayout(floorDefinition);
         int roomStartX = origin.x() - layout.width() / 2;
         int roomStartZ = origin.z() - HallsElevator.ELEVATOR_OUTER_RADIUS - 6 - layout.depth();
         int openingX = layout.width() / 2;
-        buildBossLayoutRoom(layout, roomStartX, origin.y(), roomStartZ,
-                Map.of(BlockFace.SOUTH, openingX), levelType, new Random((((long) session.id) << 32) ^ floor));
-        buildConnector(origin.x(), origin.y(), session.elevator().elevatorFrontZ(1), roomStartZ + layout.depth(), levelType, 1);
+        Location bossLocation = bossCenterLocation(layout, roomStartX, roomStartZ);
+
+        HallsBuildSteps steps = new HallsBuildSteps();
+        steps.add("Clearing", () -> {
+            leaveOldFloor(floor, levelType);
+            session.activeClearRadius = HallsSession.CLEAR_RADIUS;
+            session.activeFloorMapCells = Set.of();
+        });
+        addClearSteps(steps, clearRadius);
+        for (int z = -1; z <= layout.depth(); z++) {
+            int row = z;
+            steps.add("Arena", () -> buildBossLayoutRow(layout, row, roomStartX, origin.y(), roomStartZ,
+                    Map.of(BlockFace.SOUTH, openingX), levelType));
+        }
+        steps.add("Arena", () -> placeBossArenaLights(layout, roomStartX, origin.y(), roomStartZ, levelType,
+                bossLocation, BOSS_ROOM_HEIGHT));
+        steps.add("Corridors", () -> buildConnector(origin.x(), origin.y(), session.elevator().elevatorFrontZ(1),
+                roomStartZ + layout.depth(), levelType, 1));
+        steps.add("Arrival", () -> {
+            HallsSessionBossRuntime.DoorSeal seal = new HallsSessionBossRuntime.DoorSeal(
+                    roomStartX + openingX - 1,
+                    roomStartX + openingX + 1,
+                    origin.y(),
+                    roomStartZ + layout.depth(),
+                    roomStartZ + layout.depth(),
+                    wallMaterial(levelType, roomStartX + openingX, origin.y(), roomStartZ + layout.depth(), false, 0xB055)
+            );
+            session.bossRuntime.prepare(floorDefinition.boss(), bossLocation, seal,
+                    bossArenaCells(layout, roomStartX, roomStartZ),
+                    session.planner().parseDifficulty(floorDefinition.difficulty(), floorDefinition.firstFloor()));
+            arrive(floor, "Floor " + floor, "Boss: " + bossName(floorDefinition.boss()));
+        });
+        return steps;
+    }
+
+    private void arrive(int floor, String title, String subtitle) {
+        session.floorStartedAtMillis = System.currentTimeMillis();
         session.elevator().restoreElevatorChestContents();
         session.elevator().closeElevatorDoors();
-        session.elevator().openElevatorDoors();
-        world.playSound(new Location(world, origin.x() + 0.5, origin.y() + 1.0, origin.z() + 0.5),
-                Sound.BLOCK_IRON_DOOR_OPEN, 0.9f, 0.7f);
-        Location bossLocation = bossCenterLocation(layout, roomStartX, roomStartZ);
-        Set<HallsExplorationGenerator.Cell> bossArenaCells = bossArenaCells(layout, roomStartX, roomStartZ);
-        HallsSessionBossRuntime.DoorSeal seal = new HallsSessionBossRuntime.DoorSeal(
-                roomStartX + openingX - 1,
-                roomStartX + openingX + 1,
-                origin.y(),
-                roomStartZ + layout.depth(),
-                roomStartZ + layout.depth(),
-                wallMaterial(levelType, roomStartX + openingX, origin.y(), roomStartZ + layout.depth(), false, 0xB055)
-        );
-        session.bossRuntime.prepare(floorDefinition.boss(), bossLocation, seal, bossArenaCells,
-                session.planner().parseDifficulty(floorDefinition.difficulty(), floorDefinition.firstFloor()));
-        session.elevator().teleportParticipantsToElevator("Floor " + floor, "Boss: " + bossName(floorDefinition.boss()));
+        session.elevator().teleportParticipantsToElevator(title, subtitle);
     }
 
     private Set<HallsExplorationGenerator.Cell> bossArenaCells(HallsLayout layout, int roomStartX, int roomStartZ) {
@@ -273,6 +297,10 @@ final class HallsFloorBuilder {
 
     boolean isCurrentFloorBoss() {
         HallsScenario.FloorDefinition definition = session.floorDefinition(session.currentFloor);
+        return isBossFloor(definition);
+    }
+
+    private boolean isBossFloor(HallsScenario.FloorDefinition definition) {
         return "combat".equalsIgnoreCase(definition.kind()) && !definition.boss().isBlank();
     }
 
@@ -288,33 +316,14 @@ final class HallsFloorBuilder {
     }
 
     void buildCampFloor(int floor, boolean refreshRunUses) {
+        campFloorSteps(floor, refreshRunUses, HallsSession.CLEAR_RADIUS).runAll();
+    }
+
+    private HallsBuildSteps campFloorSteps(int floor, boolean refreshRunUses, int minClearRadius) {
+        // Before the steps, because they need it when the old floor is this camp as well.
         session.saver().captureCurrentCampState();
-        session.elevator().captureElevatorChestContents();
-        session.removeSessionEntities();
-        HallsScenario.FloorDefinition floorDefinition = session.floorDefinition(floor);
-        HallsLevelType levelType = session.levelTypeFor(floorDefinition);
-        session.activeLevelTypeId = levelType.id();
-        session.activeTargetRooms = 1;
-        session.activeGeneratedRooms = 1;
-        session.activeFloorModifiers = HallsFloorModifiers.none();
-        session.activeClearRadius = HallsSession.CLEAR_RADIUS;
-        HallsCampLayout layout;
-        try {
-            layout = HallsCampFloorBuilder.load(dataFolder, scenario);
-        } catch (IOException ex) {
-            plugin.getLogger().warning("Failed to load Halls camp layout for session " + session.id + ": " + ex.getMessage());
-            layout = new HallsCampLayout(List.of("OOOOO", "OCCCO", "OCNCO", "OCCCO", "OOOOO"), 5, 5,
-                    List.of(new HallsCampLayout.BuildSpot(1, 1, 3, 1, 3, 2, 2, BlockFace.NORTH, "medium")),
-                    List.of(), null);
-        }
-        session.activeClearRadius = Math.max(HallsSession.CLEAR_RADIUS, 16 + Math.max(layout.width(), layout.depth()));
-        session.blocks().clearBuildVolume();
-        session.elevator().buildElevator();
-        session.elevator().ensureElevatorWaypoint();
-        session.currentFloor = floor;
-        session.researchCrates().researchCrateDepositedThisFloor = false;
-        session.lives().lastCampFloor = Math.max(session.lives().lastCampFloor, floor);
-        session.floorStartedAtMillis = System.currentTimeMillis();
+        HallsLevelType levelType = session.levelTypeFor(session.floorDefinition(floor));
+        HallsCampLayout layout = loadCampLayout();
         HallsCampLayout.Cell link = layout.elevatorLink();
         int linkX = link == null ? layout.width() / 2 : link.x();
         int linkZ = link == null ? 0 : link.z();
@@ -326,8 +335,19 @@ final class HallsFloorBuilder {
         int entranceX = southDock || link == null || link.z() != 0
                 ? (southDock ? linkX : nearestCampEntranceX(layout, origin.x() - roomStartX))
                 : link.x();
-        session.campRuntime.startLayout(layout, roomStartX, origin.y(), roomStartZ,
-                session.saver().savedCampUnlockedDoors.getOrDefault(session.saver().sharedCampStateKey(), session.saver().savedCampUnlockedDoors.get(floor)));
+        int clearRadius = Math.max(HallsSession.CLEAR_RADIUS, 16 + Math.max(layout.width(), layout.depth()));
+
+        HallsBuildSteps steps = new HallsBuildSteps();
+        steps.add("Clearing", () -> {
+            leaveOldFloor(floor, levelType);
+            // From here on the camp is only partly there, and must not be saved like that.
+            buildingCamp = true;
+            session.activeClearRadius = clearRadius;
+        });
+        addClearSteps(steps, Math.max(clearRadius, minClearRadius));
+        steps.add("Camp Plots", () -> session.campRuntime.startLayout(layout, roomStartX, origin.y(), roomStartZ,
+                session.saver().savedCampUnlockedDoors.getOrDefault(session.saver().sharedCampStateKey(),
+                        session.saver().savedCampUnlockedDoors.get(floor))));
         HallsCampFloorBuilder.BlockPlacer campBlockPlacer = new HallsCampFloorBuilder.BlockPlacer() {
             @Override
             public void setBlock(int x, int y, int z, Material material, BlockFace facing) {
@@ -339,23 +359,47 @@ final class HallsFloorBuilder {
                 return HallsFloorBuilder.this.wallMaterial(type, x, y, z, pillar, 0xCA9E1L);
             }
         };
-        new HallsCampFloorBuilder(campBlockPlacer, session.campRuntime).build(layout, roomStartX, origin.y(), roomStartZ,
-                levelType, entranceX, southDock ? BlockFace.SOUTH : BlockFace.NORTH);
-        session.decoration().renderLayoutVegetation(layout, roomStartX, origin.y(), roomStartZ, levelType,
-                new Random((((long) session.id) << 32) ^ (((long) floor) << 16) ^ 0xCA4F), session.decoration().campVegetationReservedCells(layout, roomStartX, roomStartZ), 0.75);
-        session.campRuntime.restore(session.saver().savedCampStates.getOrDefault(session.saver().sharedCampStateKey(), session.saver().savedCampStates.get(floor)));
-        if (refreshRunUses) {
-            session.saver().refreshCurrentCampRunUses();
+        new HallsCampFloorBuilder(campBlockPlacer, session.campRuntime).addSteps(steps, layout, roomStartX, origin.y(),
+                roomStartZ, levelType, entranceX, southDock ? BlockFace.SOUTH : BlockFace.NORTH);
+        steps.add("Vegetation", () -> session.decoration().renderLayoutVegetation(layout, roomStartX, origin.y(),
+                roomStartZ, levelType, new Random((((long) session.id) << 32) ^ (((long) floor) << 16) ^ 0xCA4F),
+                session.decoration().campVegetationReservedCells(layout, roomStartX, roomStartZ), 0.75));
+        List<HallsCampRuntime.PlotState> buildings = session.saver().savedCampStates.getOrDefault(
+                session.saver().sharedCampStateKey(), session.saver().savedCampStates.getOrDefault(floor, List.of()));
+        for (HallsCampRuntime.PlotState building : buildings) {
+            steps.add("Buildings", () -> session.campRuntime.restore(List.of(building)));
         }
-        int connectorTargetZ = southDock ? roomStartZ + linkZ + 1 : roomStartZ + linkZ - 1;
-        buildCampConnector(roomStartX + linkX, origin.y(), connectorTargetZ, levelType);
-        session.storage().depositCampBankCoins();
-        session.totems().clearAllTotemBuffs();
-        session.elevator().restoreElevatorChestContents();
-        session.elevator().closeElevatorDoors();
-        session.elevator().teleportParticipantsToElevator("Camp Floor " + floor, "Keys " + session.storage().campKeys + " | " + session.storage().nextCampKeyProgressLabel());
-        session.lives().captureLastCampCheckpoint();
-        session.saver().save("camp-floor");
+        steps.add("Corridors", () -> buildCampConnector(roomStartX + linkX, origin.y(),
+                southDock ? roomStartZ + linkZ + 1 : roomStartZ + linkZ - 1, levelType));
+        steps.add("Arrival", () -> {
+            buildingCamp = false;
+            if (refreshRunUses) {
+                session.saver().refreshCurrentCampRunUses();
+            }
+            session.lives().lastCampFloor = Math.max(session.lives().lastCampFloor, floor);
+            session.storage().depositCampBankCoins();
+            session.totems().clearAllTotemBuffs();
+            arrive(floor, "Camp Floor " + floor, "Keys " + session.storage().campKeys + " | "
+                    + session.storage().nextCampKeyProgressLabel());
+            session.lives().captureLastCampCheckpoint();
+            session.saver().save("camp-floor");
+        });
+        return steps;
+    }
+
+    private HallsCampLayout loadCampLayout() {
+        try {
+            return HallsCampFloorBuilder.load(dataFolder, scenario);
+        } catch (IOException ex) {
+            plugin.getLogger().warning("Failed to load Halls camp layout for session " + session.id + ": " + ex.getMessage());
+            return new HallsCampLayout(List.of("OOOOO", "OCCCO", "OCNCO", "OCCCO", "OOOOO"), 5, 5,
+                    List.of(new HallsCampLayout.BuildSpot(1, 1, 3, 1, 3, 2, 2, BlockFace.NORTH, "medium")),
+                    List.of(), null);
+        }
+    }
+
+    boolean isBuildingCamp() {
+        return buildingCamp;
     }
 
     private int nearestCampEntranceX(HallsCampLayout layout, int targetX) {
@@ -390,38 +434,52 @@ final class HallsFloorBuilder {
     void startStagedFloorBuild(int floor) {
         cancelFloorBuildTask();
         HallsScenario.FloorDefinition definition = session.floorDefinition(floor);
-        if ("camp".equalsIgnoreCase(definition.kind())) {
-            buildCampFloor(floor);
-            Bukkit.getScheduler().runTaskLater(plugin, () -> {
-                if (!session.running) {
-                    return;
-                }
-                session.elevator().openElevatorDoors();
-                session.transitioning = false;
-                world.playSound(new Location(world, origin.x() + 0.5, origin.y() + 1.0, origin.z() + 0.5),
-                        Sound.BLOCK_IRON_DOOR_OPEN, 0.9f, 0.8f);
-            }, MIN_ELEVATOR_TRANSITION_TICKS);
-            return;
-        }
-        if ("combat".equalsIgnoreCase(definition.kind()) && !definition.boss().isBlank()) {
-            buildBossFloor(floor);
-            Bukkit.getScheduler().runTaskLater(plugin, () -> {
-                if (!session.running) {
-                    return;
-                }
-                session.elevator().openElevatorDoors();
-                session.transitioning = false;
-                world.playSound(new Location(world, origin.x() + 0.5, origin.y() + 1.0, origin.z() + 0.5),
-                        Sound.BLOCK_IRON_DOOR_OPEN, 0.9f, 0.8f);
-            }, MIN_ELEVATOR_TRANSITION_TICKS);
-            return;
-        }
         int oldClearRadius = session.activeClearRadius;
+        if ("camp".equalsIgnoreCase(definition.kind()) || isBossFloor(definition)) {
+            startSteps(floor, isBossFloor(definition)
+                    ? bossFloorSteps(floor, oldClearRadius)
+                    : campFloorSteps(floor, true, oldClearRadius));
+            return;
+        }
         session.activeClearRadius = clearRadiusFor(session.floorDefinition(floor));
         HallsSessionFloorBuildJob job = new HallsSessionFloorBuildJob(session, floor,
                 Math.max(oldClearRadius, session.activeClearRadius), origin.x());
         updateFloorBuildProgress(0.0, "Planning");
         floorBuildTask = Bukkit.getScheduler().runTaskTimer(plugin, job::tick, 1L, 1L);
+    }
+
+    private void startSteps(int floor, HallsBuildSteps steps) {
+        updateFloorBuildProgress(0.0, steps.phase());
+        floorBuildTask = new BukkitRunnable() {
+            private int ticks;
+
+            @Override
+            public void run() {
+                ticks++;
+                try {
+                    // The last step lets the players in, and the ride takes some time even when the floor is done.
+                    if (!steps.isLast()) {
+                        steps.runFor(BUILD_NANOS_PER_TICK);
+                        updateFloorBuildProgress(steps.progress(), steps.phase());
+                    } else if (ticks >= MIN_ELEVATOR_TRANSITION_TICKS) {
+                        steps.runAll();
+                        openFloor();
+                        cancelFloorBuildTask();
+                    }
+                } catch (RuntimeException ex) {
+                    plugin.getLogger().log(Level.SEVERE, "Failed to build Halls floor " + floor + ".", ex);
+                    cancelFloorBuildTask();
+                    openFloor();
+                }
+            }
+        }.runTaskTimer(plugin, 1L, 1L);
+    }
+
+    private void openFloor() {
+        session.elevator().openElevatorDoors();
+        session.transitioning = false;
+        world.playSound(new Location(world, origin.x() + 0.5, origin.y() + 1.0, origin.z() + 0.5),
+                Sound.BLOCK_IRON_DOOR_OPEN, 0.9f, 0.8f);
     }
 
     private String explorationFloorSubtitle(HallsLevelType levelType) {
@@ -558,44 +616,35 @@ final class HallsFloorBuilder {
         placeRoomCeilingLights(layout, startX, y, startZ, levelType, random);
     }
 
-    private void buildBossLayoutRoom(HallsLayout layout,
-                                     int startX,
-                                     int y,
-                                     int startZ,
-                                     Map<BlockFace, Integer> openings,
-                                     HallsLevelType levelType,
-                                     Random random) {
+    private void buildBossLayoutRow(HallsLayout layout,
+                                    int z,
+                                    int startX,
+                                    int y,
+                                    int startZ,
+                                    Map<BlockFace, Integer> openings,
+                                    HallsLevelType levelType) {
         Material floor = levelType.floor();
         Material ceiling = levelType.ceiling();
-        int height = 10;
-        for (int z = -1; z <= layout.depth(); z++) {
-            for (int x = -1; x <= layout.width(); x++) {
-                boolean border = x < 0 || z < 0 || x >= layout.width() || z >= layout.depth();
-                boolean opening = border && isRoomOpening(layout, x, z, openings, levelType);
-                char cell = border ? 'X' : layout.at(x, z);
-                int blockX = startX + x;
-                int blockZ = startZ + z;
-                boolean wallColumn = !opening && (border || cell == 'X');
-                session.blocks().setBlock(blockX, y - 1, blockZ, wallColumn
-                        ? roomWallMaterial(levelType, layout, x, z, blockX, y - 1, blockZ)
-                        : floor);
-                session.blocks().setBlock(blockX, y + height, blockZ, ceiling);
-                for (int dy = 0; dy < height; dy++) {
-                    session.blocks().setBlock(blockX, y + dy, blockZ,
-                            wallColumn
-                                    ? roomWallMaterial(levelType, layout, x, z, blockX, y + dy, blockZ)
-                                    : opening && dy >= 3
-                                            ? roomWallMaterial(levelType, layout, x, z, blockX, y + dy, blockZ)
-                                            : Material.AIR);
-                }
+        int height = BOSS_ROOM_HEIGHT;
+        for (int x = -1; x <= layout.width(); x++) {
+            boolean border = x < 0 || z < 0 || x >= layout.width() || z >= layout.depth();
+            boolean opening = border && isRoomOpening(layout, x, z, openings, levelType);
+            char cell = border ? 'X' : layout.at(x, z);
+            int blockX = startX + x;
+            int blockZ = startZ + z;
+            boolean wallColumn = !opening && (border || cell == 'X');
+            session.blocks().setBlock(blockX, y - 1, blockZ, wallColumn
+                    ? roomWallMaterial(levelType, layout, x, z, blockX, y - 1, blockZ)
+                    : floor);
+            session.blocks().setBlock(blockX, y + height, blockZ, ceiling);
+            for (int dy = 0; dy < height; dy++) {
+                session.blocks().setBlock(blockX, y + dy, blockZ,
+                        wallColumn
+                                ? roomWallMaterial(levelType, layout, x, z, blockX, y + dy, blockZ)
+                                : opening && dy >= 3
+                                        ? roomWallMaterial(levelType, layout, x, z, blockX, y + dy, blockZ)
+                                        : Material.AIR);
             }
-        }
-        placeBossArenaLights(layout, startX, y, startZ, levelType,
-                bossCenterLocation(layout, startX, startZ), height);
-        if (random != null) {
-            world.spawnParticle(Particle.DUST_PLUME,
-                    new Location(world, startX + layout.width() / 2.0 + 0.5, y + 0.2, startZ + layout.depth() / 2.0 + 0.5),
-                    40, 3.0, 0.1, 3.0, 0.02);
         }
     }
 

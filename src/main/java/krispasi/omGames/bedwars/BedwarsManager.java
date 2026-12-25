@@ -618,7 +618,8 @@ public class BedwarsManager {
             Player player = Bukkit.getPlayer(playerId);
             if (player != null) {
                 player.sendMessage(message);
-                if (winner != null && winner.equals(session.getAssignments().get(playerId))) {
+                if (winner != null && winner.equals(session.getAssignments().get(playerId))
+                        && session.world().isInArenaWorld(player.getWorld())) {
                     launchVictoryFirework(player, winner);
                 }
             }

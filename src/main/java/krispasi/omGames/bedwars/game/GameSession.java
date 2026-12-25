@@ -633,7 +633,8 @@ public class GameSession {
         startCountdownRemaining = Math.max(0, countdownSeconds);
         List<UUID> startingParticipants = new ArrayList<>();
         for (Map.Entry<UUID, TeamColor> entry : assignments.entrySet()) {
-            if (entry.getValue() != null) {
+            // Someone who is offline cannot receive their reward, so it stays for a later match.
+            if (entry.getValue() != null && Bukkit.getPlayer(entry.getKey()) != null) {
                 startingParticipants.add(entry.getKey());
             }
         }
@@ -771,11 +772,7 @@ public class GameSession {
                 }
             }
         }
-        if (statsEnabled) {
-            for (UUID playerId : assignments.keySet()) {
-                bedwarsManager.getStatsService().addGamePlayed(playerId);
-            }
-        }
+        connections.countGamesOfPresentPlayers();
         generatorManager = new GeneratorManager(plugin, arena, (GameSession) this);
         upgrades.syncForgeTiers();
         events.applyPreStartGeneratorEventOverrides();

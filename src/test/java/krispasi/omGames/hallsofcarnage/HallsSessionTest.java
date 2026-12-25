@@ -195,6 +195,52 @@ class HallsSessionTest extends MockServerTest {
         assertTrue(ghosts.isEmpty());
     }
 
+    /** Camp and boss floors are built over several ticks on the way down, and at once by commands and loaded saves. */
+    @ParameterizedTest
+    @CsvSource({"camp, untold_depths", "camp, dammed_corridors", "combat, untold_depths", "combat, dammed_corridors"})
+    void stagedFloorLooksLikeTheInstantOne(String kind, String scenario) {
+        HallsSession session = start(scenario);
+        int floor = 2;
+        while (!session.floorDefinition(floor).kind().equals(kind) || kind.equals("combat") && session.floorDefinition(floor).boss().isBlank()) {
+            floor++;
+        }
+        session.saver().savedCampStates.put(session.saver().sharedCampStateKey(), List.of(campBuilding()));
+        assertTrue(session.forceBuildFloor(floor));
+        Map<String, String> expected = world.blocks();
+        int entities = world.getEntities().size();
+        // An exploration floor in between, larger than the next one.
+        assertTrue(session.forceBuildFloor(2));
+        session.transitioning = true;
+        session.builder().startStagedFloorBuild(floor);
+        int ticks = 0;
+        while (session.isTransitioning()) {
+            tick(1);
+            if (++ticks == 3) {
+                // Saving a half-built camp must not lose the buildings in it.
+                session.saver().save("test");
+                assertTrue(hasCampBuilding(session));
+            }
+            assertTrue(ticks <= 1000);
+        }
+        assertTrue(ticks >= 100);
+        assertEquals(floor, session.currentFloor());
+        assertEquals(expected, world.blocks());
+        assertEquals(entities, world.getEntities().size());
+        session.saver().save("test");
+        assertTrue(hasCampBuilding(session));
+    }
+
+    private boolean hasCampBuilding(HallsSession session) {
+        return session.saver().savedCampStates.get(session.saver().sharedCampStateKey()).stream()
+                .anyMatch(plot -> plot.buildingId().equals(campBuilding().buildingId()));
+    }
+
+    private HallsCampRuntime.PlotState campBuilding() {
+        Map<String, HallsBuildingType> buildings = field(manager, "buildingTypes");
+        String building = buildings.keySet().stream().filter(id -> !id.equals("camp_station")).sorted().findFirst().orElseThrow();
+        return new HallsCampRuntime.PlotState(2, building, 1, 0, 0, new ItemStack[0]);
+    }
+
     private HallsSession start(String scenario) {
         HallsOfCarnageManager.Result result = manager.startScenario(host, scenario, List.of(host, friend));
         assertTrue(result.success(), result.message());

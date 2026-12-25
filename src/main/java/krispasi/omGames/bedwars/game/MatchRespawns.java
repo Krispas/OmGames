@@ -265,7 +265,7 @@ public final class MatchRespawns {
                 continue;
             }
             Player target = Bukkit.getPlayer(playerId);
-            if (target == null || !target.isOnline()) {
+            if (target == null || !target.isOnline() || session.connections().hasLeftArena(playerId)) {
                 continue;
             }
             targets.add(target);
@@ -523,7 +523,7 @@ public final class MatchRespawns {
                 respawnTask.cancel();
             }
             Player teammate = Bukkit.getPlayer(playerId);
-            if (teammate != null && teammate.isOnline()) {
+            if (teammate != null && teammate.isOnline() && !session.connections().hasLeftArena(playerId)) {
                 restoreRevivedTeammate(teammate, team, spawn);
             }
         }

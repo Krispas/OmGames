@@ -58,57 +58,57 @@ public final class HallsCampFloorBuilder {
         return HallsCampLayoutLoader.load(new File(dataFolder, "level/" + layoutPath));
     }
 
-    public void build(HallsCampLayout layout,
-                      int roomStartX,
-                      int y,
-                      int roomStartZ,
-                      HallsLevelType levelType,
-                      int northOpeningX) {
-        build(layout, roomStartX, y, roomStartZ, levelType, northOpeningX, BlockFace.NORTH);
-    }
-
-    public void build(HallsCampLayout layout,
-                      int roomStartX,
-                      int y,
-                      int roomStartZ,
-                      HallsLevelType levelType,
-                      int openingX,
-                      BlockFace openingFace) {
-        buildRoom(layout, roomStartX, y, roomStartZ, levelType, openingX, openingFace);
-        renderCampPlots(layout, roomStartX, y, roomStartZ);
-        renderCampDoors(layout, roomStartX, y, roomStartZ, levelType);
-    }
-
-    private void buildRoom(HallsCampLayout layout,
-                           int startX,
-                           int y,
-                           int startZ,
-                           HallsLevelType levelType,
-                           int openingX,
-                           BlockFace openingFace) {
+    void addSteps(HallsBuildSteps steps,
+                  HallsCampLayout layout,
+                  int roomStartX,
+                  int y,
+                  int roomStartZ,
+                  HallsLevelType levelType,
+                  int openingX,
+                  BlockFace openingFace) {
         for (int z = -1; z <= layout.depth(); z++) {
-            for (int x = -1; x <= layout.width(); x++) {
-                boolean border = x < 0 || z < 0 || x >= layout.width() || z >= layout.depth();
-                boolean opening = border && x >= 0 && x < layout.width()
-                        && Math.abs(x - openingX) <= 1
-                        && ((openingFace == BlockFace.NORTH && z == -1)
-                        || (openingFace == BlockFace.SOUTH && z == layout.depth()));
-                boolean wall = !opening && (border || layout.at(x, z) == 'X');
-                int blockX = startX + x;
-                int blockZ = startZ + z;
-                boolean pillar = pillarColumn(layout, x, z, border);
-                Material wallMaterial = blockPlacer.wallMaterial(levelType, blockX, y, blockZ, pillar);
-                blockPlacer.setBlock(blockX, y - 1, blockZ, wall ? wallMaterial : levelType.floor());
-                blockPlacer.setBlock(blockX, y + ROOM_HEIGHT, blockZ, levelType.ceiling());
-                for (int dy = 0; dy < ROOM_HEIGHT; dy++) {
-                    boolean openingHeader = opening && dy >= 3;
-                    blockPlacer.setBlock(blockX, y + dy, blockZ, wall || openingHeader
-                            ? blockPlacer.wallMaterial(levelType, blockX, y + dy, blockZ, pillar)
-                            : Material.AIR);
-                }
+            int row = z;
+            steps.add("Rooms", () -> buildRow(layout, row, roomStartX, y, roomStartZ, levelType, openingX, openingFace));
+        }
+        steps.add("Rooms", () -> placeLights(layout, roomStartX, y, roomStartZ, levelType));
+        steps.add("Camp Plots", () -> layPlotFloors(layout, roomStartX, y, roomStartZ));
+        for (HallsCampLayout.BuildSpot spot : layout.buildSpots()) {
+            steps.add("Camp Plots", () -> campRuntime.addPlot(
+                    roomStartX + spot.centerX(), y, roomStartZ + spot.centerZ(), spot));
+        }
+        for (HallsCampLayout.DoorCell door : layout.doors()) {
+            steps.add("Camp Doors", () -> placeDoor(layout, door, roomStartX, y, roomStartZ, levelType));
+        }
+    }
+
+    private void buildRow(HallsCampLayout layout,
+                          int z,
+                          int startX,
+                          int y,
+                          int startZ,
+                          HallsLevelType levelType,
+                          int openingX,
+                          BlockFace openingFace) {
+        for (int x = -1; x <= layout.width(); x++) {
+            boolean border = x < 0 || z < 0 || x >= layout.width() || z >= layout.depth();
+            boolean opening = border && x >= 0 && x < layout.width()
+                    && Math.abs(x - openingX) <= 1
+                    && ((openingFace == BlockFace.NORTH && z == -1)
+                    || (openingFace == BlockFace.SOUTH && z == layout.depth()));
+            boolean wall = !opening && (border || layout.at(x, z) == 'X');
+            int blockX = startX + x;
+            int blockZ = startZ + z;
+            boolean pillar = pillarColumn(layout, x, z, border);
+            Material wallMaterial = blockPlacer.wallMaterial(levelType, blockX, y, blockZ, pillar);
+            blockPlacer.setBlock(blockX, y - 1, blockZ, wall ? wallMaterial : levelType.floor());
+            blockPlacer.setBlock(blockX, y + ROOM_HEIGHT, blockZ, levelType.ceiling());
+            for (int dy = 0; dy < ROOM_HEIGHT; dy++) {
+                boolean openingHeader = opening && dy >= 3;
+                blockPlacer.setBlock(blockX, y + dy, blockZ, wall || openingHeader
+                        ? blockPlacer.wallMaterial(levelType, blockX, y + dy, blockZ, pillar)
+                        : Material.AIR);
             }
         }
-        placeLights(layout, startX, y, startZ, levelType);
     }
 
     private boolean pillarColumn(HallsCampLayout layout, int x, int z, boolean border) {
@@ -204,7 +204,7 @@ public final class HallsCampFloorBuilder {
     private record Cell(int x, int z) {
     }
 
-    private void renderCampPlots(HallsCampLayout layout, int roomStartX, int y, int roomStartZ) {
+    private void layPlotFloors(HallsCampLayout layout, int roomStartX, int y, int roomStartZ) {
         for (int z = 0; z < layout.depth(); z++) {
             for (int x = 0; x < layout.width(); x++) {
                 char cell = layout.at(x, z);
@@ -213,32 +213,28 @@ public final class HallsCampFloorBuilder {
                 }
             }
         }
-        for (HallsCampLayout.BuildSpot spot : layout.buildSpots()) {
-            campRuntime.addPlot(roomStartX + spot.centerX(), y, roomStartZ + spot.centerZ(), spot);
-        }
     }
 
-    private void renderCampDoors(HallsCampLayout layout,
-                                 int roomStartX,
-                                 int y,
-                                 int roomStartZ,
-                                 HallsLevelType levelType) {
-        for (HallsCampLayout.DoorCell door : layout.doors()) {
-            int worldX = roomStartX + door.x();
-            int worldZ = roomStartZ + door.z();
-            blockPlacer.setBlock(worldX, y - 1, worldZ, levelType.floor());
-            blockPlacer.setBlock(worldX, y + ROOM_HEIGHT, worldZ, levelType.ceiling());
-            BlockFace barFacing = doorBarFacing(layout, door);
-            for (int dy = 0; dy < ROOM_HEIGHT; dy++) {
-                if (dy < 3) {
-                    blockPlacer.setBlock(worldX, y + dy, worldZ, Material.IRON_BARS, barFacing);
-                } else {
-                    blockPlacer.setBlock(worldX, y + dy, worldZ,
-                            blockPlacer.wallMaterial(levelType, worldX, y + dy, worldZ, false));
-                }
+    private void placeDoor(HallsCampLayout layout,
+                           HallsCampLayout.DoorCell door,
+                           int roomStartX,
+                           int y,
+                           int roomStartZ,
+                           HallsLevelType levelType) {
+        int worldX = roomStartX + door.x();
+        int worldZ = roomStartZ + door.z();
+        blockPlacer.setBlock(worldX, y - 1, worldZ, levelType.floor());
+        blockPlacer.setBlock(worldX, y + ROOM_HEIGHT, worldZ, levelType.ceiling());
+        BlockFace barFacing = doorBarFacing(layout, door);
+        for (int dy = 0; dy < ROOM_HEIGHT; dy++) {
+            if (dy < 3) {
+                blockPlacer.setBlock(worldX, y + dy, worldZ, Material.IRON_BARS, barFacing);
+            } else {
+                blockPlacer.setBlock(worldX, y + dy, worldZ,
+                        blockPlacer.wallMaterial(levelType, worldX, y + dy, worldZ, false));
             }
-            campRuntime.addDoor(worldX, y, worldZ, door);
         }
+        campRuntime.addDoor(worldX, y, worldZ, door);
     }
 
     private BlockFace doorBarFacing(HallsCampLayout layout, HallsCampLayout.DoorCell door) {

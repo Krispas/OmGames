@@ -41,6 +41,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
 import org.mockbukkit.mockbukkit.entity.PlayerMock;
+import org.mockbukkit.mockbukkit.world.WorldMock;
 
 class BedwarsMatchTest extends MockServerTest {
     private static final Set<Material> RESOURCES =
@@ -149,6 +150,106 @@ class BedwarsMatchTest extends MockServerTest {
         assertFalse(session.respawns().isEliminated(blue.getUniqueId()));
         assertEquals(0, manager.getStatsService().getStats(red.getUniqueId()).getFinalKills());
         assertEquals(1, manager.getStatsService().getStats(red.getUniqueId()).getKills());
+    }
+
+    @Test
+    void gameOfOfflinePlayerIsNotCounted() {
+        Arena arena = manager.getArena("Slumber");
+        buildMap(arena);
+        blue.disconnect();
+        start(arena, null);
+        assertEquals(1, gamesPlayed(red));
+        assertEquals(0, gamesPlayed(blue));
+
+        // It counts once they really play, and only once.
+        blue.reconnect();
+        assertEquals(1, gamesPlayed(blue));
+        blue.disconnect();
+        blue.reconnect();
+        tick(20);
+        assertEquals(1, gamesPlayed(blue));
+        assertEquals("bedwars", blue.getWorld().getName());
+    }
+
+    @Test
+    void teleportingOutWithoutBedEliminatesTheTeam() {
+        Arena arena = manager.getArena("Slumber");
+        buildMap(arena);
+        start(arena, null);
+        breakBlueBed(arena);
+        assertTrue(session.isRunning());
+        blue.teleport(new Location(survivalWorld(), 0, 5, 0));
+        assertTrue(blue.getInventory().isEmpty());
+        assertFalse(session.isActive());
+        assertEquals(1, manager.getStatsService().getStats(red.getUniqueId()).getWins());
+        assertEquals("smp", blue.getWorld().getName());
+    }
+
+    @Test
+    void bedBreaksWhilePlayerIsInAnotherWorld() {
+        Arena arena = manager.getArena("Slumber");
+        buildMap(arena);
+        start(arena, null);
+        blue.teleport(new Location(survivalWorld(), 0, 5, 0));
+        assertTrue(session.isRunning());
+        breakBlueBed(arena);
+        assertFalse(session.isActive());
+        assertEquals("smp", blue.getWorld().getName());
+    }
+
+    @Test
+    void survivalItemsAreSafeAfterLeavingTheMatch() {
+        Arena arena = manager.getArena("Slumber");
+        buildMap(arena);
+        start(arena, null);
+        assertFalse(blue.getInventory().isEmpty());
+        blue.teleport(new Location(survivalWorld(), 0, 5, 0));
+        assertTrue(blue.getInventory().isEmpty());
+        blue.getInventory().addItem(new ItemStack(Material.DIAMOND, 3));
+
+        blue.disconnect();
+        blue.reconnect();
+        assertEquals("smp", blue.getWorld().getName());
+        assertTrue(blue.getInventory().contains(Material.DIAMOND, 3));
+
+        manager.endSession(session, TeamColor.RED);
+        assertEquals("smp", blue.getWorld().getName());
+        assertTrue(blue.getInventory().contains(Material.DIAMOND, 3));
+        assertEquals("bedwars_lobby", red.getWorld().getName());
+    }
+
+    @Test
+    void playerWithBedReturnsAfterTeleportingOut() {
+        Arena arena = manager.getArena("Slumber");
+        buildMap(arena);
+        start(arena, null);
+        blue.teleport(new Location(survivalWorld(), 0, 5, 0));
+        blue.teleport(arena.getCenter().toLocation(world));
+        assertTrue(session.isRunning());
+        assertFalse(blue.getInventory().isEmpty());
+        assertEquals(arena.getSpawn(TeamColor.BLUE).toVector(), blue.getLocation().toVector());
+        breakBlueBed(arena);
+        assertTrue(session.isRunning());
+
+        blue.teleport(new Location(server.getWorld("bedwars_lobby"), 0, 5, 0));
+        assertFalse(session.isActive());
+    }
+
+    private WorldMock survivalWorld() {
+        WorldMock smp = new TestWorld("smp");
+        server.addWorld(smp);
+        return smp;
+    }
+
+    private int gamesPlayed(PlayerMock player) {
+        return manager.getStatsService().getStats(player.getUniqueId()).getGamesPlayed();
+    }
+
+    private void breakBlueBed(Arena arena) {
+        BlockPoint bed = arena.getBeds().get(TeamColor.BLUE).head();
+        red.teleport(new Location(world, bed.x() + 1.5, bed.y(), bed.z() + 0.5));
+        red.simulateBlockBreak(world.getBlockAt(bed.x(), bed.y(), bed.z()));
+        assertEquals(BedState.DESTROYED, session.beds().getBedState(TeamColor.BLUE));
     }
 
     @Test

@@ -280,7 +280,7 @@ final class HallsRunSaver {
     }
 
     void captureCurrentCampState() {
-        if (!session.isCurrentFloorCamp()) {
+        if (!session.isCurrentFloorCamp() || session.builder().isBuildingCamp()) {
             return;
         }
         List<HallsCampRuntime.PlotState> snapshot = session.campRuntime.snapshot();

@@ -2008,13 +2008,23 @@ public class BedwarsListener extends BedwarsListenerRuntimeSupport implements Li
         });
     }
 
+    @EventHandler(ignoreCancelled = true, priority = EventPriority.MONITOR)
+    public void onTeleportOutOfMatch(PlayerTeleportEvent event) {
+        safeHandle("onTeleportOutOfMatch", () -> {
+            GameSession session = bedwarsManager.getActiveSession();
+            if (session != null) {
+                session.connections().handleTeleportOut(event.getPlayer(), event.getTo());
+            }
+        });
+    }
+
     @EventHandler
     public void onPlayerChangedWorld(PlayerChangedWorldEvent event) {
         safeHandle("onPlayerChangedWorld", () -> {
             GameSession session = bedwarsManager.getActiveSession();
             Player player = event.getPlayer();
             if (session != null) {
-                session.connections().handleWorldChange(player);
+                session.connections().handleWorldChange(player, event.getFrom());
                 if (gigantifyTasks.containsKey(player.getUniqueId())
                         && (!session.isParticipant(player.getUniqueId()) || !session.world().isInArenaWorld(player.getWorld()))) {
                     clearGigantifyEffect(player, session, true);
