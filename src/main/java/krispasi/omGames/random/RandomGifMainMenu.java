@@ -4,18 +4,15 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import krispasi.omGames.shared.menu.Menu;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
-import org.bukkit.Bukkit;
 import org.bukkit.Material;
 import org.bukkit.entity.Player;
 import org.bukkit.event.inventory.InventoryClickEvent;
-import org.bukkit.inventory.Inventory;
-import org.bukkit.inventory.ItemFlag;
 import org.bukkit.inventory.ItemStack;
-import org.bukkit.inventory.meta.ItemMeta;
 
-public final class RandomGifMainMenu implements RandomInventoryMenu {
+public final class RandomGifMainMenu extends Menu {
     private static final int SIZE = 54;
     private static final int CREATE_SLOT = 10;
     private static final int RELOAD_SLOT = 12;
@@ -24,33 +21,16 @@ public final class RandomGifMainMenu implements RandomInventoryMenu {
     private static final int BINDINGS_START_SLOT = 18;
 
     private final RandomGifManager manager;
-    private final Inventory inventory;
     private final Map<Integer, Integer> bindingSlots = new HashMap<>();
 
     RandomGifMainMenu(RandomGifManager manager) {
+        super(SIZE, Component.text("OmGames GIF", NamedTextColor.LIGHT_PURPLE));
         this.manager = manager;
-        this.inventory = Bukkit.createInventory(this, SIZE, Component.text("OmGames GIF", NamedTextColor.LIGHT_PURPLE));
         refresh();
     }
 
-    void open(Player player) {
-        refresh();
-        player.openInventory(inventory);
-    }
-
     @Override
-    public Inventory getInventory() {
-        return inventory;
-    }
-
-    @Override
-    public void handleClick(InventoryClickEvent event) {
-        event.setCancelled(true);
-        if (!(event.getWhoClicked() instanceof Player player)) {
-            return;
-        }
-
-        int slot = event.getRawSlot();
+    protected void onClick(Player player, int slot, InventoryClickEvent event) {
         if (slot == CREATE_SLOT) {
             new RandomGifFileMenu(manager).open(player);
             return;
@@ -133,16 +113,6 @@ public final class RandomGifMainMenu implements RandomInventoryMenu {
                         + " -> " + binding.fileName(), NamedTextColor.WHITE),
                 lore
         );
-    }
-
-    private ItemStack item(Material material, Component name, List<Component> lore) {
-        ItemStack item = new ItemStack(material);
-        ItemMeta meta = item.getItemMeta();
-        meta.displayName(name);
-        meta.lore(lore);
-        meta.addItemFlags(ItemFlag.HIDE_ATTRIBUTES);
-        item.setItemMeta(meta);
-        return item;
     }
 
     private void send(Player player, RandomGifManager.Result result) {

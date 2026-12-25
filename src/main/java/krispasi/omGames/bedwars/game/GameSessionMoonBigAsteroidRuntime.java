@@ -51,14 +51,14 @@ final class GameSessionMoonBigAsteroidRuntime {
         if (session.plugin == null || config == null) {
             return;
         }
-        double intervalSeconds = session.resolveMoonBigAsteroidIntervalSeconds(config);
+        double intervalSeconds = session.events().resolveMoonBigAsteroidIntervalSeconds(config);
         if (intervalSeconds <= 0.0) {
             return;
         }
         long delayTicks = Math.max(1L, Math.round(intervalSeconds * 20.0));
         BukkitTask task = session.plugin.getServer().getScheduler().runTaskLater(session.plugin, () -> {
             session.safeRun("moonBigAsteroid", () -> {
-                if (!session.isRunning() || session.getActiveMatchEvent() != BedwarsMatchEventType.MOON_BIG) {
+                if (!session.isRunning() || session.events().getActiveMatchEvent() != BedwarsMatchEventType.MOON_BIG) {
                     return;
                 }
                 spawnAsteroid(config);
@@ -116,7 +116,7 @@ final class GameSessionMoonBigAsteroidRuntime {
         if (findCollisionPoint(world, initialPositions, Set.of(), groundY) != null) {
             return;
         }
-        session.rememberAsteroidPath(world, ASTEROID_MATERIAL,
+        session.events().rememberAsteroidPath(world, ASTEROID_MATERIAL,
                 new BlockPoint(centerX - radius, groundY + 1, centerZ - radius),
                 new BlockPoint(centerX + radius, (int) Math.floor(centerY) + radius, centerZ + radius));
         occupyBlocks(world, initialPositions);
@@ -129,7 +129,7 @@ final class GameSessionMoonBigAsteroidRuntime {
             @Override
             public void run() {
                 session.safeRun("moonBigAsteroidTick", () -> {
-                    if (!session.isRunning() || session.getActiveMatchEvent() != BedwarsMatchEventType.MOON_BIG) {
+                    if (!session.isRunning() || session.events().getActiveMatchEvent() != BedwarsMatchEventType.MOON_BIG) {
                         clearCurrentAsteroid();
                         cancel();
                         return;
@@ -138,7 +138,7 @@ final class GameSessionMoonBigAsteroidRuntime {
                         double nextY = currentY - speedPerStep;
                         if (nextY <= world.getMinHeight()) {
                             clearCurrentAsteroid();
-                            session.handleMoonBigAsteroidImpact(
+                            session.events().handleMoonBigAsteroidImpact(
                                     new Location(world, centerX + 0.5, currentY, centerZ + 0.5),
                                     radius,
                                     config);
@@ -149,7 +149,7 @@ final class GameSessionMoonBigAsteroidRuntime {
                         BlockPoint collisionPoint = findCollisionPoint(world, nextPositions, currentPositions, groundY);
                         if (collisionPoint != null) {
                             clearCurrentAsteroid();
-                            session.handleMoonBigAsteroidImpact(
+                            session.events().handleMoonBigAsteroidImpact(
                                     new Location(world, centerX + 0.5, currentY - 1.0, centerZ + 0.5),
                                     radius,
                                     config);
@@ -160,7 +160,7 @@ final class GameSessionMoonBigAsteroidRuntime {
                         currentPositions = nextPositions;
                         currentY = nextY;
                     }
-                    session.spawnMoonBigAsteroidParticles(
+                    session.events().spawnMoonBigAsteroidParticles(
                             world,
                             new Location(world, centerX + 0.5, currentY, centerZ + 0.5),
                             radius);
@@ -266,7 +266,7 @@ final class GameSessionMoonBigAsteroidRuntime {
             Block block = world.getBlockAt(point.x(), point.y(), point.z());
             BlockState originalState = block.getState();
             if (!block.getType().isAir()) {
-                session.rememberOriginalBlock(block);
+                session.world().rememberOriginalBlock(block);
             }
             block.setType(ASTEROID_MATERIAL, false);
             occupiedBlocks.put(point, new OccupiedAsteroidBlock(originalState));

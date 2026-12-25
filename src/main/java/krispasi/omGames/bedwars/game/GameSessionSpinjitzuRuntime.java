@@ -45,7 +45,7 @@ final class GameSessionSpinjitzuRuntime {
                 || custom == null
                 || !session.isRunning()
                 || !session.isParticipant(player.getUniqueId())
-                || !session.isInArenaWorld(player.getWorld())) {
+                || !session.world().isInArenaWorld(player.getWorld())) {
             return false;
         }
         UUID playerId = player.getUniqueId();
@@ -168,10 +168,10 @@ final class GameSessionSpinjitzuRuntime {
                 && player.isOnline()
                 && session.isRunning()
                 && session.isParticipant(player.getUniqueId())
-                && session.isInArenaWorld(player.getWorld())
+                && session.world().isInArenaWorld(player.getWorld())
                 && player.getGameMode() != GameMode.SPECTATOR
-                && !session.isPendingRespawn(player.getUniqueId())
-                && !session.isEliminated(player.getUniqueId());
+                && !session.respawns().isPendingRespawn(player.getUniqueId())
+                && !session.respawns().isEliminated(player.getUniqueId());
     }
 
     private double resolveHorizontalSpeed(CustomItemDefinition custom) {

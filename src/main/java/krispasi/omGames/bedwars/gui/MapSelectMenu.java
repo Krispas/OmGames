@@ -4,14 +4,13 @@ import java.util.HashMap;
 import java.util.Map;
 import krispasi.omGames.bedwars.BedwarsManager;
 import krispasi.omGames.bedwars.model.Arena;
+import krispasi.omGames.shared.menu.Menu;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
-import org.bukkit.Bukkit;
 import org.bukkit.Material;
 import org.bukkit.entity.Player;
 import org.bukkit.event.inventory.InventoryClickEvent;
 import org.bukkit.inventory.Inventory;
-import org.bukkit.inventory.InventoryHolder;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
 
@@ -21,39 +20,26 @@ import org.bukkit.inventory.meta.ItemMeta;
  * {@link krispasi.omGames.bedwars.gui.TeamAssignMenu}.</p>
  * @see krispasi.omGames.bedwars.gui.TeamAssignMenu
  */
-public class MapSelectMenu implements InventoryHolder {
+public class MapSelectMenu extends Menu {
     private static final int RANDOM_SLOT = 26;
     private final BedwarsManager bedwarsManager;
     private final boolean statsEnabled;
-    private final Inventory inventory;
     private final Map<Integer, String> arenaSlots = new HashMap<>();
 
     public MapSelectMenu(BedwarsManager bedwarsManager, boolean statsEnabled) {
+        super(27, Component.text("BedWars - Select Arena", NamedTextColor.GOLD));
         this.bedwarsManager = bedwarsManager;
         this.statsEnabled = statsEnabled;
-        this.inventory = Bukkit.createInventory(this, 27, Component.text("BedWars - Select Arena", NamedTextColor.GOLD));
         build();
     }
 
-    public void open(Player player) {
-        player.openInventory(inventory);
-    }
-
     @Override
-    public Inventory getInventory() {
-        return inventory;
-    }
-
-    public void handleClick(InventoryClickEvent event) {
-        if (event.getRawSlot() >= inventory.getSize()) {
+    protected void onClick(Player player, int slot, InventoryClickEvent event) {
+        if (slot == RANDOM_SLOT) {
+            openRandomArena(player);
             return;
         }
-        event.setCancelled(true);
-        if (event.getRawSlot() == RANDOM_SLOT) {
-            openRandomArena((Player) event.getWhoClicked());
-            return;
-        }
-        String arenaId = arenaSlots.get(event.getRawSlot());
+        String arenaId = arenaSlots.get(slot);
         if (arenaId == null) {
             return;
         }
@@ -61,7 +47,7 @@ public class MapSelectMenu implements InventoryHolder {
         if (arena == null) {
             return;
         }
-        bedwarsManager.openTeamAssignMenu((Player) event.getWhoClicked(), arena, statsEnabled);
+        bedwarsManager.openTeamAssignMenu(player, arena, statsEnabled);
     }
 
     private void build() {

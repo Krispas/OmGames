@@ -6,48 +6,32 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import krispasi.omGames.shared.menu.Menu;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.Bukkit;
 import org.bukkit.Material;
 import org.bukkit.entity.Player;
 import org.bukkit.event.inventory.InventoryClickEvent;
-import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.SkullMeta;
 
-public final class BankOnlinePlayerMenu implements BankInventoryMenu {
+public final class BankOnlinePlayerMenu extends Menu {
     private static final int SIZE = 54;
     private static final int BACK_SLOT = 45;
     private static final int PLAYER_START_SLOT = 9;
 
     private final BankManager manager;
-    private final Inventory inventory;
     private final Map<Integer, UUID> playerSlots = new HashMap<>();
 
     public BankOnlinePlayerMenu(BankManager manager) {
+        super(SIZE, Component.text("Bank Online Players", NamedTextColor.GOLD));
         this.manager = manager;
-        this.inventory = Bukkit.createInventory(this, SIZE, Component.text("Bank Online Players", NamedTextColor.GOLD));
         refresh();
     }
 
-    public void open(Player player) {
-        refresh();
-        player.openInventory(inventory);
-    }
-
     @Override
-    public Inventory getInventory() {
-        return inventory;
-    }
-
-    @Override
-    public void handleClick(InventoryClickEvent event) {
-        event.setCancelled(true);
-        if (!(event.getWhoClicked() instanceof Player admin)) {
-            return;
-        }
-        int slot = event.getRawSlot();
+    protected void onClick(Player admin, int slot, InventoryClickEvent event) {
         if (slot == BACK_SLOT) {
             manager.openAdminMenu(admin);
             return;
@@ -86,7 +70,7 @@ public final class BankOnlinePlayerMenu implements BankInventoryMenu {
             playerSlots.put(slot, player.getUniqueId());
             slot++;
         }
-        inventory.setItem(BACK_SLOT, BankMenuItems.item(
+        inventory.setItem(BACK_SLOT, item(
                 Material.ARROW,
                 Component.text("Back", NamedTextColor.YELLOW),
                 List.of(Component.text("Return to Bank Admin.", NamedTextColor.GRAY))

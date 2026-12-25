@@ -9,6 +9,7 @@ import java.util.UUID;
 import krispasi.omGames.bedwars.game.GameSession;
 import krispasi.omGames.bedwars.item.CustomItemData;
 import krispasi.omGames.bedwars.model.TeamColor;
+import krispasi.omGames.shared.menu.Menu;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.Bukkit;
@@ -17,14 +18,12 @@ import org.bukkit.OfflinePlayer;
 import org.bukkit.block.Block;
 import org.bukkit.entity.Player;
 import org.bukkit.event.inventory.InventoryClickEvent;
-import org.bukkit.inventory.Inventory;
-import org.bukkit.inventory.InventoryHolder;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.PlayerInventory;
 import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.inventory.meta.SkullMeta;
 
-public class LockpickTargetMenu implements InventoryHolder {
+public class LockpickTargetMenu extends Menu {
     private static final int INVENTORY_SIZE = 27;
     private static final String LOCKPICK_ID = "lockpick";
 
@@ -32,36 +31,19 @@ public class LockpickTargetMenu implements InventoryHolder {
     private final UUID viewerId;
     private final Block chestBlock;
     private final TeamColor ownerTeam;
-    private final Inventory inventory;
     private final Map<Integer, UUID> targetSlots = new HashMap<>();
 
     public LockpickTargetMenu(GameSession session, Player viewer, Block chestBlock, TeamColor ownerTeam) {
+        super(INVENTORY_SIZE, Component.text("Lockpick Target", NamedTextColor.GOLD));
         this.session = session;
         this.viewerId = viewer.getUniqueId();
         this.chestBlock = chestBlock;
         this.ownerTeam = ownerTeam;
-        this.inventory = Bukkit.createInventory(this, INVENTORY_SIZE,
-                Component.text("Lockpick Target", NamedTextColor.GOLD));
         build();
     }
 
-    public void open(Player player) {
-        player.openInventory(inventory);
-    }
-
     @Override
-    public Inventory getInventory() {
-        return inventory;
-    }
-
-    public void handleClick(InventoryClickEvent event) {
-        if (event.getRawSlot() >= inventory.getSize()) {
-            return;
-        }
-        event.setCancelled(true);
-        if (!(event.getWhoClicked() instanceof Player player)) {
-            return;
-        }
+    protected void onClick(Player player, int slot, InventoryClickEvent event) {
         if (!player.getUniqueId().equals(viewerId)) {
             return;
         }
@@ -69,7 +51,7 @@ public class LockpickTargetMenu implements InventoryHolder {
             player.closeInventory();
             return;
         }
-        UUID targetPlayerId = targetSlots.get(event.getRawSlot());
+        UUID targetPlayerId = targetSlots.get(slot);
         if (targetPlayerId == null) {
             return;
         }

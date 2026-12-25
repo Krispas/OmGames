@@ -57,39 +57,39 @@ final class HallsSessionFloorBuildJob {
     }
 
     void tick() {
-        if (!session.floorBuildRunning()) {
-            session.cancelFloorBuildTask();
+        if (!session.builder().floorBuildRunning()) {
+            session.builder().cancelFloorBuildTask();
             return;
         }
         ticksElapsed++;
         switch (stage) {
             case 0 -> {
-                if (!session.floorBuildPlanningStarted()) {
-                    session.beginFloorBuild(floor);
+                if (!session.builder().floorBuildPlanningStarted()) {
+                    session.builder().beginFloorBuild(floor);
                 }
-                if (!session.floorBuildPlanReady()) {
+                if (!session.builder().floorBuildPlanReady()) {
                     phaseProgress = Math.min(0.95, ticksElapsed / 100.0);
                 } else {
-                    build = session.takeFloorBuildPlan();
-                    clearRadius = Math.max(clearRadius, session.floorBuildClearRadius());
+                    build = session.builder().takeFloorBuildPlan();
+                    clearRadius = Math.max(clearRadius, session.builder().floorBuildClearRadius());
                     clearX = originX - clearRadius;
                     advance();
                 }
             }
             case 1 -> {
                 int endX = Math.min(originX + clearRadius, clearX + CLEAR_COLUMNS_PER_TICK - 1);
-                session.clearBuildVolumeColumns(clearX, endX, clearRadius);
+                session.blocks().clearBuildVolumeColumns(clearX, endX, clearRadius);
                 clearX = endX + 1;
                 phaseProgress = ratio(clearX - (originX - clearRadius), clearRadius * 2 + 1);
                 if (clearX > originX + clearRadius) advance();
             }
             case 2 -> {
-                session.buildFloorElevator();
+                session.builder().buildFloorElevator();
                 advance();
             }
             case 3 -> {
                 if (index < build.plan().rooms().size()) {
-                    session.buildFloorRoom(build, build.plan().rooms().get(index++));
+                    session.builder().buildFloorRoom(build, build.plan().rooms().get(index++));
                     phaseProgress = ratio(index, build.plan().rooms().size());
                 } else {
                     cells = new ArrayList<>(build.plan().corridorShellCells());
@@ -98,12 +98,12 @@ final class HallsSessionFloorBuildJob {
             }
             case 4 -> {
                 int end = Math.min(cells.size(), index + CORRIDOR_CELLS_PER_TICK);
-                while (index < end) session.buildFloorCorridor(build, cells.get(index++));
+                while (index < end) session.builder().buildFloorCorridor(build, cells.get(index++));
                 phaseProgress = ratio(index, cells.size());
                 if (index >= cells.size()) advance();
             }
             case 5 -> {
-                if (traps == null) traps = session.beginFloorTraps(build);
+                if (traps == null) traps = session.builder().beginFloorTraps(build);
                 if (traps.tick()) {
                     reserved.addAll(traps.occupiedCells());
                     if (build.levelType().liquid().enabled() && !build.plan().rooms().isEmpty()) {
@@ -114,11 +114,11 @@ final class HallsSessionFloorBuildJob {
             }
             case 6 -> {
                 if (build.levelType().liquid().enabled() && index < build.plan().rooms().size()) {
-                    liquids.addAll(session.roomLiquidCells(build, build.plan().rooms().get(index++), reserved));
+                    liquids.addAll(session.decoration().roomLiquidCells(build, build.plan().rooms().get(index++), reserved));
                     phaseProgress = ratio(index, build.plan().rooms().size());
                 } else {
                     // Freeze the complete set before rendering: touching puddles must merge, not grow divider walls.
-                    session.setFloorLiquids(liquids);
+                    session.builder().setFloorLiquids(liquids);
                     cells = new ArrayList<>(liquids);
                     advance();
                 }
@@ -127,7 +127,7 @@ final class HallsSessionFloorBuildJob {
                 long deadline = System.nanoTime() + CONTENT_BUDGET_NANOS;
                 int end = Math.min(cells.size(), index + CONTENT_CELLS_PER_TICK);
                 while (index < end && System.nanoTime() < deadline) {
-                    session.renderLiquidCell(cells.get(index++), build.levelType(), liquids);
+                    session.decoration().renderLiquidCell(cells.get(index++), build.levelType(), liquids);
                 }
                 phaseProgress = ratio(index, cells.size());
                 if (index >= cells.size()) {
@@ -145,14 +145,14 @@ final class HallsSessionFloorBuildJob {
             }
             case 10 -> {
                 // Sculk preserves the original trap-only reservation rule; breakables may still occupy liquid cells.
-                if (sculk == null) sculk = session.beginFloorSculk(build, reserved);
+                if (sculk == null) sculk = session.builder().beginFloorSculk(build, reserved);
                 if (sculk.tick()) {
                     reserved.addAll(vegetation);
                     advance();
                 } else phaseProgress = sculk.progress();
             }
             case 11 -> {
-                reserved.addAll(session.placeResearchCrate(build, reserved));
+                reserved.addAll(session.researchCrates().placeResearchCrate(build, reserved));
                 distilleryRooms = new ArrayList<>(build.plan().rooms());
                 if (!distilleryRooms.isEmpty()) distilleryRooms.removeFirst();
                 Collections.shuffle(distilleryRooms, build.random());
@@ -162,7 +162,7 @@ final class HallsSessionFloorBuildJob {
                 if ("exploration".equalsIgnoreCase(build.floorDefinition().kind())
                         && distilleriesPlaced < build.floorDefinition().blueprintDistilleries()
                         && index < distilleryRooms.size()) {
-                    Set<Cell> added = session.placeFloorDistilleryRoom(build, reserved, distilleryRooms.get(index++));
+                    Set<Cell> added = session.distilleries().placeFloorDistilleryRoom(build, reserved, distilleryRooms.get(index++));
                     reserved.addAll(added);
                     if (!added.isEmpty()) distilleriesPlaced++;
                     phaseProgress = ratio(index, distilleryRooms.size());
@@ -171,18 +171,18 @@ final class HallsSessionFloorBuildJob {
             case 13 -> {
                 if ("library".equalsIgnoreCase(build.levelType().id()) && index < build.plan().rooms().size()) {
                     if (build.plan().rooms().get(index).ventOnly()) {
-                        reserved.addAll(session.placeFloorLibraryVent(build, reserved, index));
+                        reserved.addAll(session.vents().placeFloorLibraryVent(build, reserved, index));
                     }
                     index++;
                     phaseProgress = ratio(index, build.plan().rooms().size());
                 } else {
-                    rareRoom = session.rareBreakableRoomIndex(build.plan(), reserved, build.random());
+                    rareRoom = session.breakables().rareBreakableRoomIndex(build.plan(), reserved, build.random());
                     advance();
                 }
             }
             case 14 -> {
                 if (index < build.plan().rooms().size()) {
-                    session.placeGeneratedRoomContents(build.plan().rooms().get(index), build.random(), floor,
+                    session.breakables().placeGeneratedRoomContents(build.plan().rooms().get(index), build.random(), floor,
                             index, build.floorDefinition(), build.levelType(), reserved, index == rareRoom);
                     index++;
                     phaseProgress = ratio(index, build.plan().rooms().size());
@@ -190,22 +190,22 @@ final class HallsSessionFloorBuildJob {
             }
             default -> {
                 if (ticksElapsed >= MIN_TRANSITION_TICKS) {
-                    session.finishFloorBuild(build);
+                    session.builder().finishFloorBuild(build);
                     return;
                 }
             }
         }
         double end = stage + 1 < PROGRESS.length ? PROGRESS[stage + 1] : 1.0;
-        session.updateFloorBuildProgress(PROGRESS[stage] + (end - PROGRESS[stage]) * phaseProgress, PHASES[stage]);
+        session.builder().updateFloorBuildProgress(PROGRESS[stage] + (end - PROGRESS[stage]) * phaseProgress, PHASES[stage]);
     }
 
     private void roomVegetation() {
         if (vegetationRoom >= build.plan().rooms().size()) {
-            cells = session.vegetationCorridorCells(build);
+            cells = session.decoration().vegetationCorridorCells(build);
             advance();
             return;
         }
-        if (cells.isEmpty()) cells = session.floorRoomVegetationCells(build.plan().rooms().get(vegetationRoom));
+        if (cells.isEmpty()) cells = session.builder().floorRoomVegetationCells(build.plan().rooms().get(vegetationRoom));
         renderVegetationBatch(1.0);
         phaseProgress = (vegetationRoom + ratio(index, cells.size())) / Math.max(1, build.plan().rooms().size());
         if (index >= cells.size()) {
@@ -220,7 +220,7 @@ final class HallsSessionFloorBuildJob {
         int end = Math.min(cells.size(), index + CONTENT_CELLS_PER_TICK);
         while (index < end && System.nanoTime() < deadline) {
             int batchEnd = Math.min(end, index + 16);
-            session.placeVegetationInCells(build, new ArrayList<>(cells.subList(index, batchEnd)),
+            session.decoration().placeVegetationInCells(build, new ArrayList<>(cells.subList(index, batchEnd)),
                     vegetationReserved, vegetation, chance);
             index = batchEnd;
         }

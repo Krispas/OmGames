@@ -58,7 +58,7 @@ final class GameSessionProximityMineRuntime {
                 || item == null
                 || !session.isRunning()
                 || !session.isParticipant(player.getUniqueId())
-                || !session.isInArenaWorld(block.getWorld())) {
+                || !session.world().isInArenaWorld(block.getWorld())) {
             return false;
         }
         TeamColor team = assignments.get(player.getUniqueId());
@@ -67,7 +67,7 @@ final class GameSessionProximityMineRuntime {
         }
         BlockPoint point = new BlockPoint(block.getX(), block.getY(), block.getZ());
         remove(point);
-        session.recordPlacedBlock(point, item);
+        session.world().recordPlacedBlock(point, item);
 
         ProximityMineState state = new ProximityMineState(player.getUniqueId(), team);
         ArmorStand display = spawnDisplay(block.getLocation().add(0.5, PROXIMITY_MINE_DISPLAY_Y_OFFSET, 0.5));
@@ -84,7 +84,7 @@ final class GameSessionProximityMineRuntime {
         if (player == null
                 || !session.isRunning()
                 || !session.isParticipant(player.getUniqueId())
-                || !session.isInArenaWorld(player.getWorld())
+                || !session.world().isInArenaWorld(player.getWorld())
                 || player.getGameMode() == GameMode.SPECTATOR) {
             return;
         }
@@ -194,14 +194,14 @@ final class GameSessionProximityMineRuntime {
 
         World world = session.getArena().getWorld();
         if (world == null) {
-            session.removePlacedBlock(point);
+            session.world().removePlacedBlock(point);
             return;
         }
         Block block = world.getBlockAt(point.x(), point.y(), point.z());
         if (block.getType() == Material.STONE_PRESSURE_PLATE) {
             block.setType(Material.AIR, false);
         }
-        session.removePlacedBlock(point);
+        session.world().removePlacedBlock(point);
         Location spawn = block.getLocation().add(0.5, 0.0, 0.5);
         world.spawn(spawn, TNTPrimed.class, tnt -> {
             tnt.setFuseTicks(0);
@@ -214,7 +214,7 @@ final class GameSessionProximityMineRuntime {
             }
             Player owner = Bukkit.getPlayer(state.ownerId());
             if (owner != null && owner.isOnline() && session.isParticipant(owner.getUniqueId())
-                    && session.isInArenaWorld(owner.getWorld())) {
+                    && session.world().isInArenaWorld(owner.getWorld())) {
                 tnt.setSource(owner);
             }
         });

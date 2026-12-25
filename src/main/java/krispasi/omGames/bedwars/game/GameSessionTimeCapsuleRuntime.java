@@ -210,7 +210,7 @@ final class GameSessionTimeCapsuleRuntime {
             if (item == null || item.getType().isAir()) {
                 continue;
             }
-            session.giveItem(player, item.clone());
+            session.inventories().giveItem(player, item.clone());
         }
     }
 
@@ -262,7 +262,7 @@ final class GameSessionTimeCapsuleRuntime {
     }
 
     private boolean isTimeCapsuleActiveForMatch() {
-        return session.getRotatingItemIds().contains(TIME_CAPSULE_ITEM_ID);
+        return session.rotatingItems().getRotatingItemIds().contains(TIME_CAPSULE_ITEM_ID);
     }
 
     private ShopItemDefinition resolveTimeCapsuleShopDefinition() {

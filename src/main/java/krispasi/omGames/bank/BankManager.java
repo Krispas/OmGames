@@ -19,7 +19,6 @@ import org.bukkit.Sound;
 import org.bukkit.Tag;
 import org.bukkit.block.Block;
 import org.bukkit.entity.Player;
-import org.bukkit.event.inventory.InventoryCloseEvent;
 import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.InventoryHolder;
 import org.bukkit.inventory.ItemFlag;
@@ -70,13 +69,6 @@ public final class BankManager {
     public void shutdown() {
         prompts.clear();
         pendingTerminalItemClickLocations.clear();
-        // Listeners no longer run at this point, so items inside open menus are handed back here.
-        for (Player player : List.copyOf(plugin.getServer().getOnlinePlayers())) {
-            if (player.getOpenInventory().getTopInventory().getHolder() instanceof BankInventoryMenu menu) {
-                menu.handleClose(new InventoryCloseEvent(player.getOpenInventory()));
-                player.closeInventory();
-            }
-        }
         database.shutdown();
     }
 

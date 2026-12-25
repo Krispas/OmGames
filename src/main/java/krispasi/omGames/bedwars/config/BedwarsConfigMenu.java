@@ -5,37 +5,31 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Consumer;
+import krispasi.omGames.shared.menu.Menu;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.format.TextDecoration;
-import org.bukkit.Bukkit;
 import org.bukkit.Material;
+import org.bukkit.entity.Player;
 import org.bukkit.event.inventory.ClickType;
-import org.bukkit.inventory.Inventory;
-import org.bukkit.inventory.InventoryHolder;
+import org.bukkit.event.inventory.InventoryClickEvent;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
 
 /**
  * A page of the BedWars config menu. The content and the click actions come from {@link BedwarsConfigEditor}.
  */
-final class BedwarsConfigMenu implements InventoryHolder {
+final class BedwarsConfigMenu extends Menu {
     static final int PAGE_SIZE = 45;
     static final int BACK_SLOT = 45;
     static final int PREVIOUS_SLOT = 48;
     static final int RESET_SLOT = 49;
     static final int NEXT_SLOT = 50;
 
-    private final Inventory inventory;
     private final Map<Integer, Consumer<ClickType>> actions = new HashMap<>();
 
     BedwarsConfigMenu(String title, int size) {
-        this.inventory = Bukkit.createInventory(this, size, Component.text(title, NamedTextColor.DARK_AQUA));
-    }
-
-    @Override
-    public Inventory getInventory() {
-        return inventory;
+        super(size, Component.text(title, NamedTextColor.DARK_AQUA));
     }
 
     void put(int slot, ItemStack item, Consumer<ClickType> action) {
@@ -43,10 +37,12 @@ final class BedwarsConfigMenu implements InventoryHolder {
         actions.put(slot, action);
     }
 
-    void click(int slot, ClickType click) {
+    @Override
+    protected void onClick(Player player, int slot, InventoryClickEvent event) {
         Consumer<ClickType> action = actions.get(slot);
-        if (action != null) {
-            action.accept(click);
+        // A double click is sent after two normal clicks, so it would count a third time.
+        if (action != null && player.isOp() && event.getClick() != ClickType.DOUBLE_CLICK) {
+            action.accept(event.getClick());
         }
     }
 

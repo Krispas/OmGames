@@ -1,15 +1,14 @@
 package krispasi.omGames.bank;
 
 import java.util.List;
+import krispasi.omGames.shared.menu.Menu;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
-import org.bukkit.Bukkit;
 import org.bukkit.Material;
 import org.bukkit.entity.Player;
 import org.bukkit.event.inventory.InventoryClickEvent;
-import org.bukkit.inventory.Inventory;
 
-public final class BankAtmMenu implements BankInventoryMenu {
+public final class BankAtmMenu extends Menu {
     private static final int SIZE = 27;
     private static final int CARD_SLOT = 11;
     private static final int DEPOSIT_SLOT = 13;
@@ -17,42 +16,22 @@ public final class BankAtmMenu implements BankInventoryMenu {
     private static final int BALANCE_SLOT = 17;
 
     private final BankManager manager;
-    private final Inventory inventory;
     private String cardId;
 
     public BankAtmMenu(BankManager manager, String cardId) {
+        super(SIZE, Component.text("ATM", NamedTextColor.GOLD));
         this.manager = manager;
         this.cardId = cardId;
-        this.inventory = Bukkit.createInventory(this, SIZE, Component.text("ATM", NamedTextColor.GOLD));
         refresh();
     }
 
-    public void open(Player player) {
-        refresh();
-        player.openInventory(inventory);
+    @Override
+    protected void onPlayerInventoryClick(Player player, InventoryClickEvent event) {
+        loadCard(player, event.getCurrentItem());
     }
 
     @Override
-    public Inventory getInventory() {
-        return inventory;
-    }
-
-    @Override
-    public boolean handlesPlayerInventoryClick() {
-        return true;
-    }
-
-    @Override
-    public void handleClick(InventoryClickEvent event) {
-        event.setCancelled(true);
-        if (!(event.getWhoClicked() instanceof Player player)) {
-            return;
-        }
-        if (event.getRawSlot() >= inventory.getSize()) {
-            loadCard(player, event.getCurrentItem());
-            return;
-        }
-        int slot = event.getRawSlot();
+    protected void onClick(Player player, int slot, InventoryClickEvent event) {
         if (slot == CARD_SLOT) {
             if (!loadCard(player, event.getCursor())) {
                 cardId = null;
@@ -85,7 +64,7 @@ public final class BankAtmMenu implements BankInventoryMenu {
         BankCard card = cardId == null ? null : manager.getCard(cardId);
         BankAccount account = card == null ? null : manager.getAccount(card.accountId());
         long balance = account == null ? 0L : account.balance();
-        inventory.setItem(CARD_SLOT, BankMenuItems.item(
+        inventory.setItem(CARD_SLOT, item(
                 card == null ? Material.PAPER : Material.LIME_CONCRETE,
                 Component.text(card == null ? "Insert Credit Card" : "Card: " + card.ownerName(), card == null ? NamedTextColor.YELLOW : NamedTextColor.GREEN),
                 card == null
@@ -98,7 +77,7 @@ public final class BankAtmMenu implements BankInventoryMenu {
                                 Component.text("Click with empty cursor to remove.", NamedTextColor.DARK_GRAY)
                         )
         ));
-        inventory.setItem(DEPOSIT_SLOT, BankMenuItems.item(
+        inventory.setItem(DEPOSIT_SLOT, item(
                 card == null ? Material.BARRIER : Material.HOPPER,
                 Component.text("Deposit Credits", card == null ? NamedTextColor.RED : NamedTextColor.GREEN),
                 card == null
@@ -108,7 +87,7 @@ public final class BankAtmMenu implements BankInventoryMenu {
                                 Component.text("Insert credit items into the ATM deposit slots.", NamedTextColor.DARK_GRAY)
                         )
         ));
-        inventory.setItem(BALANCE_SLOT, BankMenuItems.item(
+        inventory.setItem(BALANCE_SLOT, item(
                 Material.GOLD_INGOT,
                 Component.text("Balance", NamedTextColor.GOLD),
                 List.of(
@@ -116,7 +95,7 @@ public final class BankAtmMenu implements BankInventoryMenu {
                         Component.text("Credits: " + balance, NamedTextColor.GRAY)
                 )
         ));
-        inventory.setItem(WITHDRAW_SLOT, BankMenuItems.item(
+        inventory.setItem(WITHDRAW_SLOT, item(
                 card == null ? Material.BARRIER : Material.DISPENSER,
                 Component.text("Withdraw Credits", card == null ? NamedTextColor.RED : NamedTextColor.GREEN),
                 card == null

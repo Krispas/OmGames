@@ -1,15 +1,14 @@
 package krispasi.omGames.bank;
 
 import java.util.List;
+import krispasi.omGames.shared.menu.Menu;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
-import org.bukkit.Bukkit;
 import org.bukkit.Material;
 import org.bukkit.entity.Player;
 import org.bukkit.event.inventory.InventoryClickEvent;
-import org.bukkit.inventory.Inventory;
 
-public final class BankAccountMenu implements BankInventoryMenu {
+public final class BankAccountMenu extends Menu {
     private static final int SIZE = 27;
     private static final int BACK_SLOT = 18;
     private static final int CREATE_CARD_SLOT = 10;
@@ -23,32 +22,16 @@ public final class BankAccountMenu implements BankInventoryMenu {
 
     private final BankManager manager;
     private final String accountId;
-    private final Inventory inventory;
 
     public BankAccountMenu(BankManager manager, String accountId) {
+        super(SIZE, Component.text("Bank Account", NamedTextColor.GOLD));
         this.manager = manager;
         this.accountId = accountId;
-        this.inventory = Bukkit.createInventory(this, SIZE, Component.text("Bank Account", NamedTextColor.GOLD));
         refresh();
     }
 
-    public void open(Player player) {
-        refresh();
-        player.openInventory(inventory);
-    }
-
     @Override
-    public Inventory getInventory() {
-        return inventory;
-    }
-
-    @Override
-    public void handleClick(InventoryClickEvent event) {
-        event.setCancelled(true);
-        if (!(event.getWhoClicked() instanceof Player player)) {
-            return;
-        }
-        int slot = event.getRawSlot();
+    protected void onClick(Player player, int slot, InventoryClickEvent event) {
         if (slot == BACK_SLOT) {
             manager.openAdminMenu(player);
             return;
@@ -97,14 +80,14 @@ public final class BankAccountMenu implements BankInventoryMenu {
         inventory.clear();
         BankAccount account = manager.getAccount(accountId);
         if (account == null) {
-            inventory.setItem(SUMMARY_SLOT, BankMenuItems.item(
+            inventory.setItem(SUMMARY_SLOT, item(
                     Material.BARRIER,
                     Component.text("Account not found", NamedTextColor.RED),
                     List.of()
             ));
             return;
         }
-        inventory.setItem(CREATE_CARD_SLOT, BankMenuItems.item(
+        inventory.setItem(CREATE_CARD_SLOT, item(
                 Material.PAPER,
                 Component.text("+ Credit Card", NamedTextColor.GREEN),
                 List.of(
@@ -112,23 +95,23 @@ public final class BankAccountMenu implements BankInventoryMenu {
                         Component.text("The card item is given to you.", NamedTextColor.DARK_GRAY)
                 )
         ));
-        inventory.setItem(CARDS_SLOT, BankMenuItems.item(
+        inventory.setItem(CARDS_SLOT, item(
                 Material.BOOK,
                 Component.text("Manage Cards", NamedTextColor.AQUA),
                 List.of(Component.text("Cards: " + manager.listCards(accountId).size(), NamedTextColor.GRAY))
         ));
-        inventory.setItem(CREATE_TERMINAL_SLOT, BankMenuItems.item(
+        inventory.setItem(CREATE_TERMINAL_SLOT, item(
                 Material.COPPER_BLOCK,
                 Component.text("+ Terminal", NamedTextColor.GREEN),
                 List.of(Component.text("Creates terminal ownership data.", NamedTextColor.GRAY))
         ));
-        inventory.setItem(TERMINALS_SLOT, BankMenuItems.item(
+        inventory.setItem(TERMINALS_SLOT, item(
                 Material.COMPARATOR,
                 Component.text("Manage Terminals", NamedTextColor.AQUA),
                 List.of(Component.text("Terminals: " + manager.listTerminals(accountId).size(), NamedTextColor.GRAY))
         ));
         if (!account.playerAccount()) {
-            inventory.setItem(RENAME_SLOT, BankMenuItems.item(
+            inventory.setItem(RENAME_SLOT, item(
                     Material.NAME_TAG,
                     Component.text("Rename Account", NamedTextColor.AQUA),
                     List.of(
@@ -136,12 +119,12 @@ public final class BankAccountMenu implements BankInventoryMenu {
                             Component.text("Click to enter a new name.", NamedTextColor.DARK_GRAY)
                     )
             ));
-            inventory.setItem(EDITORS_SLOT, BankMenuItems.item(
+            inventory.setItem(EDITORS_SLOT, item(
                     Material.NAME_TAG,
                     Component.text("Manage Editors", NamedTextColor.AQUA),
                     List.of(Component.text("Editors: " + manager.listEditors(accountId).size(), NamedTextColor.GRAY))
             ));
-            inventory.setItem(DELETE_SLOT, BankMenuItems.item(
+            inventory.setItem(DELETE_SLOT, item(
                     Material.REDSTONE_BLOCK,
                     Component.text("Delete Account", NamedTextColor.RED),
                     List.of(
@@ -150,7 +133,7 @@ public final class BankAccountMenu implements BankInventoryMenu {
                     )
             ));
         }
-        inventory.setItem(SUMMARY_SLOT, BankMenuItems.item(
+        inventory.setItem(SUMMARY_SLOT, item(
                 Material.GOLD_INGOT,
                 Component.text(account.displayName(), NamedTextColor.GOLD),
                 List.of(
@@ -158,7 +141,7 @@ public final class BankAccountMenu implements BankInventoryMenu {
                         Component.text("Balance: " + account.balance(), NamedTextColor.GRAY)
                 )
         ));
-        inventory.setItem(BACK_SLOT, BankMenuItems.item(
+        inventory.setItem(BACK_SLOT, item(
                 Material.ARROW,
                 Component.text("Back", NamedTextColor.YELLOW),
                 List.of(Component.text("Return to Bank Admin.", NamedTextColor.GRAY))

@@ -74,15 +74,15 @@ class BedwarsMatchTest extends MockServerTest {
         buildMap(arena);
         Map<String, String> map = world.blocks();
         start(arena, event);
-        assertEquals(event, session.getActiveMatchEvent());
+        assertEquals(event, session.events().getActiveMatchEvent());
         // Every rotating item is for sale.
-        Set<String> rotatingItems = readField(session, "rotatingItemIds");
+        Set<String> rotatingItems = session.rotatingItems().rotatingItemIds;
         rotatingItems.addAll(manager.getShopConfig().getItems().keySet());
 
         int bought = 0;
         for (ShopItemDefinition item : manager.getShopConfig().getItems().values()) {
             giveResources(red);
-            if (session.isRunning() && session.handleShopPurchase(red, item)) {
+            if (session.isRunning() && session.purchases().handleShopPurchase(red, item)) {
                 bought++;
                 useInventory(item.getId());
             }
@@ -91,7 +91,7 @@ class BedwarsMatchTest extends MockServerTest {
         clickThroughShops();
         session.triggerKarmaCause();
         for (int phase = 0; phase < 10 && session.isRunning(); phase++) {
-            session.skipNextPhase();
+            session.phases().skipNextPhase();
             tick(20 * 30);
         }
         assertFalse(session.isActive());
@@ -114,8 +114,8 @@ class BedwarsMatchTest extends MockServerTest {
         BlockPoint bed = arena.getBeds().get(TeamColor.BLUE).head();
         red.teleport(new Location(world, bed.x() + 1.5, bed.y(), bed.z() + 0.5));
         red.simulateBlockBreak(world.getBlockAt(bed.x(), bed.y(), bed.z()));
-        assertEquals(BedState.DESTROYED, session.getBedState(TeamColor.BLUE));
-        assertEquals(BedState.ALIVE, session.getBedState(TeamColor.RED));
+        assertEquals(BedState.DESTROYED, session.beds().getBedState(TeamColor.BLUE));
+        assertEquals(BedState.ALIVE, session.beds().getBedState(TeamColor.RED));
 
         blue.setKiller(red);
         blue.damage(1000, red);
@@ -145,8 +145,8 @@ class BedwarsMatchTest extends MockServerTest {
         }
         tick(20 * 15);
         assertTrue(session.isRunning());
-        assertFalse(session.isPendingRespawn(blue.getUniqueId()));
-        assertFalse(session.isEliminated(blue.getUniqueId()));
+        assertFalse(session.respawns().isPendingRespawn(blue.getUniqueId()));
+        assertFalse(session.respawns().isEliminated(blue.getUniqueId()));
         assertEquals(0, manager.getStatsService().getStats(red.getUniqueId()).getFinalKills());
         assertEquals(1, manager.getStatsService().getStats(red.getUniqueId()).getKills());
     }
@@ -162,7 +162,7 @@ class BedwarsMatchTest extends MockServerTest {
         assertFalse(mapBlock.isEmpty());
         // Close to generators nothing can be placed.
         Block placed = mapBlock.getRelative(BlockFace.UP);
-        while (session.isPlacementBlocked(new BlockPoint(placed.getX(), placed.getY(), placed.getZ()))) {
+        while (session.world().isPlacementBlocked(new BlockPoint(placed.getX(), placed.getY(), placed.getZ()))) {
             assertTrue(place(red, placed, new ItemStack(Material.WHITE_WOOL)).isCancelled());
             placed = placed.getRelative(BlockFace.EAST);
         }
@@ -177,9 +177,9 @@ class BedwarsMatchTest extends MockServerTest {
         session.assignTeam(blue.getUniqueId(), TeamColor.BLUE);
         session.setStatsEnabled(true);
         if (event == null) {
-            session.setMatchEventRollEnabled(false);
+            session.events().setMatchEventRollEnabled(false);
         } else {
-            session.setForcedMatchEvent(event);
+            session.events().setForcedMatchEvent(event);
         }
         manager.startSession(red, session);
         tick(200);
@@ -283,7 +283,7 @@ class BedwarsMatchTest extends MockServerTest {
     private void clickThroughShops() {
         for (int slot = 0; slot < 54 && session.isRunning(); slot++) {
             giveResources(red);
-            session.openShop(red, ShopType.UPGRADES);
+            session.shopkeepers().openShop(red, ShopType.UPGRADES);
             clickSlot(red, slot);
             for (ShopCategoryType category : ShopCategoryType.values()) {
                 giveResources(blue);

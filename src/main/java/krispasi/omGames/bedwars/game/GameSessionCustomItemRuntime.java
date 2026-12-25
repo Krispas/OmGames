@@ -252,7 +252,7 @@ final class GameSessionCustomItemRuntime {
             player.sendMessage(Component.text("Your team already owns this chest.", NamedTextColor.RED));
             return false;
         }
-        if (session.getBedState(ownerTeam) == BedState.DESTROYED) {
+        if (session.beds().getBedState(ownerTeam) == BedState.DESTROYED) {
             player.sendMessage(Component.text("That chest is already open to everyone.", NamedTextColor.RED));
             return false;
         }
@@ -644,7 +644,7 @@ final class GameSessionCustomItemRuntime {
                 || plugin == null
                 || !session.isRunning()
                 || !session.isParticipant(player.getUniqueId())
-                || !session.isInArenaWorld(player.getWorld())) {
+                || !session.world().isInArenaWorld(player.getWorld())) {
             return false;
         }
         UUID playerId = player.getUniqueId();
@@ -725,7 +725,7 @@ final class GameSessionCustomItemRuntime {
                 || custom == null
                 || !session.isRunning()
                 || !session.isParticipant(player.getUniqueId())
-                || !session.isInArenaWorld(player.getWorld())) {
+                || !session.world().isInArenaWorld(player.getWorld())) {
             return false;
         }
         UUID playerId = player.getUniqueId();
@@ -769,10 +769,10 @@ final class GameSessionCustomItemRuntime {
                 || plugin == null
                 || !session.isRunning()
                 || !session.isParticipant(player.getUniqueId())
-                || !session.isInArenaWorld(player.getWorld())) {
+                || !session.world().isInArenaWorld(player.getWorld())) {
             return false;
         }
-        if (session.isSuddenDeathActive()) {
+        if (session.phases().isSuddenDeathActive()) {
             player.sendMessage(Component.text("Miracle of the Stars is disabled after sudden death.", NamedTextColor.RED));
             player.playSound(player.getLocation(), Sound.ENTITY_VILLAGER_NO, 1.0f, 1.0f);
             return false;
@@ -817,7 +817,7 @@ final class GameSessionCustomItemRuntime {
                 || plugin == null
                 || !session.isRunning()
                 || !session.isParticipant(player.getUniqueId())
-                || !session.isInArenaWorld(player.getWorld())) {
+                || !session.world().isInArenaWorld(player.getWorld())) {
             return false;
         }
         UUID playerId = player.getUniqueId();
@@ -838,11 +838,11 @@ final class GameSessionCustomItemRuntime {
 
         List<BlockPoint> shellPoints = new ArrayList<>(shellBlocks.size());
         for (Block block : shellBlocks) {
-            session.rememberOriginalBlock(block);
+            session.world().rememberOriginalBlock(block);
             block.setType(Material.BEDROCK, false);
             BlockPoint point = toPoint(block);
             shellPoints.add(point);
-            session.recordPlacedBlock(point);
+            session.world().recordPlacedBlock(point);
         }
 
         int durationSeconds = custom.getLifetimeSeconds() > 0 ? custom.getLifetimeSeconds() : 10;
@@ -870,7 +870,7 @@ final class GameSessionCustomItemRuntime {
                 || custom == null
                 || !session.isRunning()
                 || !session.isParticipant(player.getUniqueId())
-                || !session.isInArenaWorld(player.getWorld())) {
+                || !session.world().isInArenaWorld(player.getWorld())) {
             return false;
         }
         int charge = getShockCellCharge(item);
@@ -908,7 +908,7 @@ final class GameSessionCustomItemRuntime {
         }
         if (!session.isRunning()
                 || !session.isParticipant(player.getUniqueId())
-                || !session.isInArenaWorld(player.getWorld())
+                || !session.world().isInArenaWorld(player.getWorld())
                 || player.getGameMode() == GameMode.SPECTATOR) {
             clearElytraStrike(player, false, false);
             return;
@@ -973,7 +973,7 @@ final class GameSessionCustomItemRuntime {
         if (grantLandingRegen
                 && session.isRunning()
                 && session.isParticipant(player.getUniqueId())
-                && session.isInArenaWorld(player.getWorld())
+                && session.world().isInArenaWorld(player.getWorld())
                 && player.getGameMode() != GameMode.SPECTATOR) {
             player.addPotionEffect(new PotionEffect(PotionEffectType.REGENERATION,
                     ELYTRA_STRIKE_REGEN_DURATION_TICKS,
@@ -1035,11 +1035,11 @@ final class GameSessionCustomItemRuntime {
         }
         BlockPoint firstPoint = new BlockPoint(firstAir.getX(), firstAir.getY(), firstAir.getZ());
         BlockPoint secondPoint = new BlockPoint(secondAir.getX(), secondAir.getY(), secondAir.getZ());
-        if (!session.isInsideMap(firstPoint) || !session.isInsideMap(secondPoint)) {
+        if (!session.world().isInsideMap(firstPoint) || !session.world().isInsideMap(secondPoint)) {
             player.sendMessage(Component.text("You cannot place an abyssal rift outside the map.", NamedTextColor.RED));
             return false;
         }
-        if (session.isPlacementBlocked(firstPoint) || session.isPlacementBlocked(secondPoint)) {
+        if (session.world().isPlacementBlocked(firstPoint) || session.world().isPlacementBlocked(secondPoint)) {
             player.sendMessage(Component.text("You cannot place an abyssal rift here.", NamedTextColor.RED));
             return false;
         }
@@ -1139,7 +1139,7 @@ final class GameSessionCustomItemRuntime {
         for (TowerChestPlacement placement : placements) {
             if (placement.cell() == 'x') {
                 placement.block().setType(team.wool(), false);
-                session.recordPlacedBlock(toPoint(placement.block()), woolDrop);
+                session.world().recordPlacedBlock(toPoint(placement.block()), woolDrop);
                 continue;
             }
             if (placement.cell() == 'L') {
@@ -1148,7 +1148,7 @@ final class GameSessionCustomItemRuntime {
                     directional.setFacing(forward);
                     placement.block().setBlockData(directional, false);
                 }
-                session.recordPlacedBlock(toPoint(placement.block()), ladderDrop);
+                session.world().recordPlacedBlock(toPoint(placement.block()), ladderDrop);
             }
         }
         world.playSound(origin.getLocation().add(0.5, 0.5, 0.5), Sound.BLOCK_WOOD_PLACE, 1.0f, 0.9f);
@@ -1169,7 +1169,7 @@ final class GameSessionCustomItemRuntime {
             return false;
         }
         if (attacker != null) {
-            if (!session.isParticipant(attacker.getUniqueId()) || !session.isInArenaWorld(attacker.getWorld())) {
+            if (!session.isParticipant(attacker.getUniqueId()) || !session.world().isInArenaWorld(attacker.getWorld())) {
                 return true;
             }
             TeamColor attackerTeam = session.getTeam(attacker.getUniqueId());
@@ -1377,12 +1377,12 @@ final class GameSessionCustomItemRuntime {
     }
 
     private boolean isInsideMapTeleportLocation(Location location) {
-        if (location == null || location.getWorld() == null || !session.isInArenaWorld(location.getWorld())) {
+        if (location == null || location.getWorld() == null || !session.world().isInArenaWorld(location.getWorld())) {
             return false;
         }
         BlockPoint feet = new BlockPoint(location.getBlockX(), location.getBlockY(), location.getBlockZ());
         BlockPoint head = new BlockPoint(location.getBlockX(), location.getBlockY() + 1, location.getBlockZ());
-        return session.isInsideMap(feet) && session.isInsideMap(head);
+        return session.world().isInsideMap(feet) && session.world().isInsideMap(head);
     }
 
     private boolean isSafeTeleportFloor(Block block) {
@@ -1439,7 +1439,7 @@ final class GameSessionCustomItemRuntime {
                 && !player.isDead()
                 && session.isRunning()
                 && session.isParticipant(player.getUniqueId())
-                && session.isInArenaWorld(player.getWorld())
+                && session.world().isInArenaWorld(player.getWorld())
                 && player.getGameMode() != GameMode.SPECTATOR
                 && session.getTeam(player.getUniqueId()) != null;
     }
@@ -1526,10 +1526,10 @@ final class GameSessionCustomItemRuntime {
     }
 
     private boolean isInsideRailgunSample(Location location) {
-        if (location == null || location.getWorld() == null || !session.isInArenaWorld(location.getWorld())) {
+        if (location == null || location.getWorld() == null || !session.world().isInArenaWorld(location.getWorld())) {
             return false;
         }
-        return session.isInsideMap(new BlockPoint(location.getBlockX(), location.getBlockY(), location.getBlockZ()));
+        return session.world().isInsideMap(new BlockPoint(location.getBlockX(), location.getBlockY(), location.getBlockZ()));
     }
 
     private void spawnRailgunChargeParticles(RailgunPath path) {
@@ -1601,7 +1601,7 @@ final class GameSessionCustomItemRuntime {
             if (target == null
                     || !target.isOnline()
                     || target.getWorld() != world
-                    || !session.isInArenaWorld(target.getWorld())) {
+                    || !session.world().isInArenaWorld(target.getWorld())) {
                 continue;
             }
             target.playSound(closestPointOnRailgun(path, target.getEyeLocation()), sound, volume, pitch);
@@ -1645,7 +1645,7 @@ final class GameSessionCustomItemRuntime {
             if (!isInsideRailgunBeam(target, state.path())) {
                 continue;
             }
-            session.recordCombat(shooterId, targetId);
+            session.combat().recordCombat(shooterId, targetId);
             target.setNoDamageTicks(0);
             target.damage(Math.max(1.0, state.damage()), shooter);
             if (!target.isDead() && target.getHealth() > 0.0) {
@@ -1660,9 +1660,9 @@ final class GameSessionCustomItemRuntime {
                 || !target.isOnline()
                 || target.isDead()
                 || !session.isParticipant(target.getUniqueId())
-                || !session.isInArenaWorld(target.getWorld())
+                || !session.world().isInArenaWorld(target.getWorld())
                 || target.getGameMode() == GameMode.SPECTATOR
-                || session.hasRespawnProtection(target.getUniqueId())) {
+                || session.respawns().hasRespawnProtection(target.getUniqueId())) {
             return false;
         }
         TeamColor targetTeam = session.getTeam(target.getUniqueId());
@@ -1759,10 +1759,10 @@ final class GameSessionCustomItemRuntime {
         owner.getWorld().playSound(origin, Sound.BLOCK_BEACON_DEACTIVATE, 0.9f, 1.35f);
         if (hitTarget != null) {
             double damage = (10.0 + charge * 0.2) * 0.5;
-            session.recordCombat(owner.getUniqueId(), hitTarget.getUniqueId());
+            session.combat().recordCombat(owner.getUniqueId(), hitTarget.getUniqueId());
             hitTarget.setNoDamageTicks(0);
             hitTarget.damage(Math.max(1.0, damage), owner);
-            session.recordDamage(hitTarget.getUniqueId());
+            session.combat().recordDamage(hitTarget.getUniqueId());
             if (hitLocation != null) {
                 hitLocation.getWorld().spawnParticle(Particle.FLAME, hitLocation, 20, 0.25, 0.25, 0.25, 0.02);
             }
@@ -1793,10 +1793,10 @@ final class GameSessionCustomItemRuntime {
                     || targetLocation.distanceSquared(center) > radius * radius) {
                 continue;
             }
-            session.recordCombat(ownerId, playerId);
+            session.combat().recordCombat(ownerId, playerId);
             target.setNoDamageTicks(0);
             target.damage(Math.max(1.0, damage), owner);
-            session.recordDamage(playerId);
+            session.combat().recordDamage(playerId);
         }
         int integerRadius = (int) Math.ceil(radius);
         for (int x = -integerRadius; x <= integerRadius; x++) {
@@ -1825,10 +1825,10 @@ final class GameSessionCustomItemRuntime {
                         }
                     }
                     BlockPoint point = new BlockPoint(block.getX(), block.getY(), block.getZ());
-                    if (!session.isPlacedBlock(point)) {
+                    if (!session.world().isPlacedBlock(point)) {
                         continue;
                     }
-                    session.removePlacedBlock(point);
+                    session.world().removePlacedBlock(point);
                     block.setType(Material.AIR, false);
                 }
             }
@@ -1911,7 +1911,7 @@ final class GameSessionCustomItemRuntime {
                 continue;
             }
             Player teammate = Bukkit.getPlayer(entry.getKey());
-            if (teammate == null || !teammate.isOnline() || !session.isInArenaWorld(teammate.getWorld())) {
+            if (teammate == null || !teammate.isOnline() || !session.world().isInArenaWorld(teammate.getWorld())) {
                 continue;
             }
             teammate.showTitle(title);
@@ -1923,7 +1923,7 @@ final class GameSessionCustomItemRuntime {
             return;
         }
         Player target = Bukkit.getPlayer(targetPlayerId);
-        if (target == null || !target.isOnline() || !session.isInArenaWorld(target.getWorld())) {
+        if (target == null || !target.isOnline() || !session.world().isInArenaWorld(target.getWorld())) {
             return;
         }
         target.showTitle(Title.title(
@@ -1936,7 +1936,7 @@ final class GameSessionCustomItemRuntime {
         if (team == null || session.getState() != GameState.RUNNING) {
             return;
         }
-        if (session.isSuddenDeathActive()) {
+        if (session.phases().isSuddenDeathActive()) {
             Component cancelled = Component.text("Miracle of the Stars faded when sudden death began.",
                     NamedTextColor.RED);
             for (UUID playerId : assignments.keySet()) {
@@ -1989,7 +1989,7 @@ final class GameSessionCustomItemRuntime {
         Player player = Bukkit.getPlayer(playerId);
         return player != null
                 && player.isOnline()
-                && session.isInArenaWorld(player.getWorld())
+                && session.world().isInArenaWorld(player.getWorld())
                 && player.getGameMode() != GameMode.SPECTATOR;
     }
 
@@ -2037,7 +2037,7 @@ final class GameSessionCustomItemRuntime {
             if (block == null) {
                 continue;
             }
-            if (!session.isInsideMap(toPoint(block))) {
+            if (!session.world().isInsideMap(toPoint(block))) {
                 outsideMap = true;
                 continue;
             }
@@ -2081,7 +2081,7 @@ final class GameSessionCustomItemRuntime {
                     block.setType(Material.AIR, false);
                 }
             }
-            session.removePlacedBlock(point);
+            session.world().removePlacedBlock(point);
         }
         Player player = Bukkit.getPlayer(playerId);
         if (player != null) {
@@ -2124,7 +2124,7 @@ final class GameSessionCustomItemRuntime {
         boolean outsideMap = false;
         for (TowerChestPlacement placement : placements) {
             Block block = placement.block();
-            if (!session.isInsideMap(toPoint(block))) {
+            if (!session.world().isInsideMap(toPoint(block))) {
                 outsideMap = true;
                 continue;
             }
@@ -2144,7 +2144,7 @@ final class GameSessionCustomItemRuntime {
         if (origin == null) {
             return;
         }
-        session.rememberOriginalBlock(origin);
+        session.world().rememberOriginalBlock(origin);
         origin.setType(Material.CHEST, false);
         if (origin.getBlockData() instanceof Directional directional) {
             directional.setFacing(forward);
@@ -2229,7 +2229,7 @@ final class GameSessionCustomItemRuntime {
             Player candidate = Bukkit.getPlayer(playerId);
             if (candidate == null
                     || !candidate.isOnline()
-                    || !session.isInArenaWorld(candidate.getWorld())
+                    || !session.world().isInArenaWorld(candidate.getWorld())
                     || candidate.getGameMode() == GameMode.SPECTATOR) {
                 continue;
             }
@@ -2241,7 +2241,7 @@ final class GameSessionCustomItemRuntime {
                 continue;
             }
             if (state.variant() == AbyssalRiftVariant.CORRUPTION) {
-                if (candidateTeam == state.team() || session.hasRespawnProtection(candidate.getUniqueId())) {
+                if (candidateTeam == state.team() || session.respawns().hasRespawnProtection(candidate.getUniqueId())) {
                     continue;
                 }
                 applyAbyssalRiftCorruptionDamage(state, candidate);
@@ -2298,14 +2298,14 @@ final class GameSessionCustomItemRuntime {
         if (owner != null
                 && owner.isOnline()
                 && session.isParticipant(owner.getUniqueId())
-                && session.isInArenaWorld(owner.getWorld())
+                && session.world().isInArenaWorld(owner.getWorld())
                 && session.getTeam(owner.getUniqueId()) == state.team()) {
-            session.recordCombat(owner.getUniqueId(), targetId);
+            session.combat().recordCombat(owner.getUniqueId(), targetId);
             candidate.damage(damage, owner);
         } else {
             candidate.damage(damage);
         }
-        session.recordDamage(targetId);
+        session.combat().recordDamage(targetId);
     }
 
     private void applyAbyssalRiftRegenerationHeal(AbyssalRiftState state, Player candidate) {

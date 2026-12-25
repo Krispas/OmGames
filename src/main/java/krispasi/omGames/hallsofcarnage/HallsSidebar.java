@@ -21,7 +21,7 @@ final class HallsSidebar {
     private final Map<UUID, Scoreboard> activeScoreboards = new HashMap<>();
     private final Map<UUID, List<String>> previousLines = new HashMap<>();
 
-    void update(Player player, HallsSession.SidebarState state) {
+    void update(Player player, HallsHud.SidebarState state) {
         if (player == null || state == null) {
             return;
         }
@@ -82,7 +82,7 @@ final class HallsSidebar {
         return objective;
     }
 
-    private List<String> buildLines(HallsSession.SidebarState state) {
+    private List<String> buildLines(HallsHud.SidebarState state) {
         List<String> lines = new ArrayList<>();
         lines.add(ChatColor.GOLD + "Floor " + ChatColor.WHITE + state.floor()
                 + ChatColor.DARK_GRAY + "  " + ChatColor.GRAY + state.elapsed());

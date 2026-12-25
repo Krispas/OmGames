@@ -26,6 +26,7 @@ import krispasi.omGames.hallsofcarnage.HallsOfCarnageManager;
 import krispasi.omGames.random.RandomCommand;
 import krispasi.omGames.random.RandomGifManager;
 import krispasi.omGames.random.RandomListener;
+import krispasi.omGames.shared.menu.MenuListener;
 import krispasi.omGames.storage.OmGamesDatabase;
 import krispasi.omGames.storage.OmGamesDatabaseBackupService;
 import org.bukkit.NamespacedKey;
@@ -55,6 +56,7 @@ public class OmGames extends JavaPlugin {
     private FortunaManager fortunaManager;
     private RandomGifManager randomGifManager;
     private HallsOfCarnageManager hallsOfCarnageManager;
+    private MenuListener menuListener;
     private OmGamesDatabase database;
     private OmGamesDatabaseBackupService databaseBackupService;
 
@@ -75,6 +77,9 @@ public class OmGames extends JavaPlugin {
         }
 
         ensureBedwarsConfig("bedwars.yml");
+
+        menuListener = new MenuListener(this);
+        registerListener(menuListener);
 
         // Each module is started on its own, so one broken minigame does not take the others down.
         startModule("BedWars", () -> {
@@ -149,6 +154,7 @@ public class OmGames extends JavaPlugin {
     @Override
     public void onDisable() {
         // A failing module must not stop the ones after it from saving.
+        stopModule("Menus", menuListener, MenuListener::closeAll);
         stopModule("EggHunt", eggHuntManager, EggHuntManager::shutdown);
         stopModule("Chess", chessManager, ChessManager::shutdown);
         stopModule("Fortuna", fortunaManager, FortunaManager::shutdown);

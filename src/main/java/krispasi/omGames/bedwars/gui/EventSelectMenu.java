@@ -8,21 +8,20 @@ import java.util.UUID;
 import krispasi.omGames.bedwars.event.BedwarsMatchEventConfig;
 import krispasi.omGames.bedwars.event.BedwarsMatchEventType;
 import krispasi.omGames.bedwars.game.GameSession;
+import krispasi.omGames.shared.menu.Menu;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
-import org.bukkit.Bukkit;
 import org.bukkit.Material;
 import org.bukkit.entity.Player;
 import org.bukkit.event.inventory.InventoryClickEvent;
 import org.bukkit.inventory.Inventory;
-import org.bukkit.inventory.InventoryHolder;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
 
 /**
  * Inventory UI for selecting the prestart match-event mode before the game starts.
  */
-public class EventSelectMenu implements InventoryHolder {
+public class EventSelectMenu extends Menu {
     private static final int INVENTORY_SIZE = 54;
     private static final int[] EVENT_SLOTS = {
             10, 11, 12, 13, 14, 15, 16,
@@ -37,42 +36,24 @@ public class EventSelectMenu implements InventoryHolder {
 
     private final GameSession session;
     private final UUID viewerId;
-    private final Inventory inventory;
     private final Map<Integer, BedwarsMatchEventType> eventSlots = new HashMap<>();
     private int page;
 
     public EventSelectMenu(GameSession session, Player viewer) {
+        super(INVENTORY_SIZE, Component.text("Event Mode", NamedTextColor.GOLD));
         this.session = session;
         this.viewerId = viewer.getUniqueId();
-        this.inventory = Bukkit.createInventory(this, INVENTORY_SIZE,
-                Component.text("Event Mode", NamedTextColor.GOLD));
         build();
     }
 
-    public void open(Player player) {
-        player.openInventory(inventory);
-    }
-
     @Override
-    public Inventory getInventory() {
-        return inventory;
-    }
-
-    public void handleClick(InventoryClickEvent event) {
-        if (event.getRawSlot() >= inventory.getSize()) {
-            return;
-        }
-        event.setCancelled(true);
-        if (!(event.getWhoClicked() instanceof Player player)) {
-            return;
-        }
+    protected void onClick(Player player, int slot, InventoryClickEvent event) {
         if (!player.getUniqueId().equals(viewerId)) {
             return;
         }
         if (!player.isOp()) {
             return;
         }
-        int slot = event.getRawSlot();
         if (slot == BACK_SLOT) {
             new TeamAssignMenu(session.getBedwarsManager(), session).open(player);
             return;
@@ -97,12 +78,12 @@ public class EventSelectMenu implements InventoryHolder {
             if (config == null || !config.hasEligibleEvents()) {
                 return;
             }
-            session.setForcedRandomMatchEvent(true);
+            session.events().setForcedRandomMatchEvent(true);
             new TeamAssignMenu(session.getBedwarsManager(), session).open(player);
             return;
         }
         if (slot == AUTO_SLOT) {
-            session.clearForcedMatchEventSelection();
+            session.events().clearForcedMatchEventSelection();
             new TeamAssignMenu(session.getBedwarsManager(), session).open(player);
             return;
         }
@@ -110,7 +91,7 @@ public class EventSelectMenu implements InventoryHolder {
         if (type == null) {
             return;
         }
-        session.setForcedMatchEvent(type);
+        session.events().setForcedMatchEvent(type);
         new TeamAssignMenu(session.getBedwarsManager(), session).open(player);
     }
 
@@ -119,8 +100,8 @@ public class EventSelectMenu implements InventoryHolder {
         eventSlots.clear();
 
         BedwarsMatchEventConfig config = session.getBedwarsManager().getMatchEventConfig();
-        BedwarsMatchEventType forced = session.getForcedMatchEvent();
-        boolean forcedRandom = session.isForcedRandomMatchEvent();
+        BedwarsMatchEventType forced = session.events().getForcedMatchEvent();
+        boolean forcedRandom = session.events().isForcedRandomMatchEvent();
         BedwarsMatchEventType[] events = BedwarsMatchEventType.values();
         int totalPages = Math.max(1, (int) Math.ceil(events.length / (double) EVENT_SLOTS.length));
         if (page >= totalPages) {

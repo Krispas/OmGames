@@ -275,18 +275,18 @@ abstract class BedwarsListenerCustomSupport {
         Fireball fireball = player.launchProjectile(Fireball.class);
         fireball.setIsIncendiary(custom.isIncendiary());
         double velocity = custom.getVelocity();
-        double yield = custom.getYield();
+        double blastPower = custom.getYield();
         if (RIDING_FIREBALL_ITEM_ID.equalsIgnoreCase(custom.getId())
                 && session != null
-                && session.getActiveMatchEvent() == BedwarsMatchEventType.APRIL_FOOLS) {
+                && session.events().getActiveMatchEvent() == BedwarsMatchEventType.APRIL_FOOLS) {
             velocity *= 2.0;
-            yield *= 2.0;
+            blastPower *= 2.0;
         }
-        fireball.setYield((float) yield);
+        fireball.setYield((float) blastPower);
         fireball.setVelocity(player.getLocation().getDirection().normalize().multiply(velocity));
         fireball.getPersistentDataContainer().set(customProjectileKey, PersistentDataType.STRING, custom.getId());
         if (RIDING_FIREBALL_ITEM_ID.equalsIgnoreCase(custom.getId())
-                || (session != null && session.getActiveMatchEvent() == BedwarsMatchEventType.APRIL_FOOLS)) {
+                || (session != null && session.events().getActiveMatchEvent() == BedwarsMatchEventType.APRIL_FOOLS)) {
             mountAprilFoolsFireball(player, fireball);
         }
     }
@@ -464,7 +464,7 @@ abstract class BedwarsListenerCustomSupport {
 
     protected boolean activateRespawnBeacon(Player player, GameSession session, CustomItemDefinition custom) {
         int delaySeconds = resolveRespawnBeaconDelay(custom);
-        boolean activated = session.triggerRespawnBeacon(player, delaySeconds);
+        boolean activated = session.respawns().triggerRespawnBeacon(player, delaySeconds);
         if (activated) {
             TeamColor team = session.getTeam(player.getUniqueId());
             Location origin = resolveBeaconEffectOrigin(session, team, player.getLocation());
@@ -479,13 +479,13 @@ abstract class BedwarsListenerCustomSupport {
         }
         TeamColor team = session.getTeam(player.getUniqueId());
         if (team == null
-                || session.getBedState(team) != BedState.DESTROYED
+                || session.beds().getBedState(team) != BedState.DESTROYED
                 || session.getTeamMemberCount(team) != 1
                 || !hasCustomItem(player, RESPAWN_BEACON_ITEM_ID)) {
             return false;
         }
-        int delaySeconds = session.getDefaultRespawnDelaySeconds();
-        if (!session.triggerSoloRespawnBeacon(player, delaySeconds)) {
+        int delaySeconds = session.respawns().getDefaultRespawnDelaySeconds();
+        if (!session.respawns().triggerSoloRespawnBeacon(player, delaySeconds)) {
             return false;
         }
         consumeCustomItem(player, RESPAWN_BEACON_ITEM_ID);
@@ -504,7 +504,7 @@ abstract class BedwarsListenerCustomSupport {
             return fallback;
         }
         if (team != null) {
-            BedLocation bed = session.getActiveBedLocation(team);
+            BedLocation bed = session.beds().getActiveBedLocation(team);
             if (bed == null) {
                 bed = session.getArena().getBeds().get(team);
             }
@@ -853,7 +853,7 @@ abstract class BedwarsListenerCustomSupport {
         if (target instanceof Player victim) {
             if (!session.isParticipant(victim.getUniqueId())
                     || victim.getGameMode() == org.bukkit.GameMode.SPECTATOR
-                    || session.hasRespawnProtection(victim.getUniqueId())) {
+                    || session.respawns().hasRespawnProtection(victim.getUniqueId())) {
                 return false;
             }
             TeamColor victimTeam = session.getTeam(victim.getUniqueId());
@@ -925,11 +925,11 @@ abstract class BedwarsListenerCustomSupport {
         }
         Block anchor = clicked.getRelative(clickedFace);
         BlockPoint anchorPoint = new BlockPoint(anchor.getX(), anchor.getY(), anchor.getZ());
-        if (!session.isInsideMap(anchorPoint)) {
+        if (!session.world().isInsideMap(anchorPoint)) {
             player.sendMessage(Component.text("You cannot place a bridge builder outside the map.", NamedTextColor.RED));
             return false;
         }
-        if (session.isPlacementBlocked(anchorPoint) || !anchor.getType().isAir()) {
+        if (session.world().isPlacementBlocked(anchorPoint) || !anchor.getType().isAir()) {
             player.sendMessage(Component.text("You cannot place a bridge builder here.", NamedTextColor.RED));
             return false;
         }
@@ -950,7 +950,7 @@ abstract class BedwarsListenerCustomSupport {
             directional.setFacing(forward);
             anchor.setBlockData(directional, false);
         }
-        session.recordPlacedBlock(anchorPoint, pistonDrop);
+        session.world().recordPlacedBlock(anchorPoint, pistonDrop);
         new BukkitRunnable() {
             private int step = 0;
             private double budget = 0.0;
@@ -985,11 +985,11 @@ abstract class BedwarsListenerCustomSupport {
                                 continue;
                             }
                             BlockPoint point = new BlockPoint(target.getX(), target.getY(), target.getZ());
-                            if (!session.isInsideMap(point) || session.isPlacementBlocked(point)) {
+                            if (!session.world().isInsideMap(point) || session.world().isPlacementBlocked(point)) {
                                 continue;
                             }
                             target.setType(blockType, false);
-                            session.recordPlacedBlock(point, record);
+                            session.world().recordPlacedBlock(point, record);
                         }
                     }
                     step++;
@@ -1053,7 +1053,7 @@ abstract class BedwarsListenerCustomSupport {
             return false;
         }
         BlockPoint start = new BlockPoint(clicked.getX(), clicked.getY(), clicked.getZ());
-        if (!session.isPlacedBlock(start)) {
+        if (!session.world().isPlacedBlock(start)) {
             player.sendMessage(Component.text("You can only zap player-placed blocks.", NamedTextColor.RED));
             return false;
         }
@@ -1072,10 +1072,10 @@ abstract class BedwarsListenerCustomSupport {
         for (int i = 0; i < maxBlocks; i++) {
             Block block = clicked.getWorld().getBlockAt(x, y, z);
             BlockPoint point = new BlockPoint(x, y, z);
-            if (!session.isPlacedBlock(point)) {
+            if (!session.world().isPlacedBlock(point)) {
                 break;
             }
-            ItemStack drop = session.removePlacedBlockItem(point);
+            ItemStack drop = session.world().removePlacedBlockItem(point);
             dropPlacedBlock(block, drop);
             x += stepX;
             z += stepZ;
@@ -1096,7 +1096,7 @@ abstract class BedwarsListenerCustomSupport {
             return false;
         }
         BlockPoint centerPoint = new BlockPoint(target.getX(), target.getY(), target.getZ());
-        if (!session.isInsideMap(centerPoint)) {
+        if (!session.world().isInsideMap(centerPoint)) {
             player.sendMessage(Component.text("Target must be inside the map.", NamedTextColor.RED));
             return false;
         }
@@ -1137,7 +1137,7 @@ abstract class BedwarsListenerCustomSupport {
                         containerContents.put(point, snapshot);
                     }
                     if (shouldHighlightNukeBlock(block)) {
-                        session.rememberOriginalBlock(block);
+                        session.world().rememberOriginalBlock(block);
                         block.setType(Material.RED_CONCRETE, false);
                     }
                 }
@@ -1315,9 +1315,9 @@ abstract class BedwarsListenerCustomSupport {
         Set<BlockPoint> removed = new HashSet<>();
         for (Map.Entry<BlockPoint, String> entry : originals.entrySet()) {
             BlockPoint point = entry.getKey();
-            if (session.isPlacedBlock(point)) {
+            if (session.world().isPlacedBlock(point)) {
                 Block block = world.getBlockAt(point.x(), point.y(), point.z());
-                ItemStack drop = session.removePlacedBlockItem(point);
+                ItemStack drop = session.world().removePlacedBlockItem(point);
                 dropPlacedBlock(block, drop);
                 removed.add(point);
             }
@@ -1346,7 +1346,7 @@ abstract class BedwarsListenerCustomSupport {
             if (entity instanceof Player target) {
                 if (activator != null) {
                     target.damage(1000.0, activator);
-                    session.recordCombat(activator.getUniqueId(), target.getUniqueId());
+                    session.combat().recordCombat(activator.getUniqueId(), target.getUniqueId());
                 } else {
                     target.setHealth(0.0);
                 }
@@ -1475,7 +1475,7 @@ abstract class BedwarsListenerCustomSupport {
         if (team == null) {
             return;
         }
-        if (session.getActiveMatchEvent() == BedwarsMatchEventType.APRIL_FOOLS) {
+        if (session.events().getActiveMatchEvent() == BedwarsMatchEventType.APRIL_FOOLS) {
             launchAprilFoolsBridgeEggPillar(player, session, team);
             return;
         }
@@ -1492,7 +1492,7 @@ abstract class BedwarsListenerCustomSupport {
                     cancel();
                     return;
                 }
-                if (!session.isRunning() || !session.isInArenaWorld(egg.getWorld())) {
+                if (!session.isRunning() || !session.world().isInArenaWorld(egg.getWorld())) {
                     egg.remove();
                     cancel();
                     return;
@@ -1537,7 +1537,7 @@ abstract class BedwarsListenerCustomSupport {
                         || !active.isRunning()
                         || !active.isParticipant(playerId)
                         || active.getTeam(playerId) != team
-                        || !active.isInArenaWorld(online.getWorld())) {
+                        || !active.world().isInArenaWorld(online.getWorld())) {
                     cancel();
                     return;
                 }
@@ -1550,10 +1550,10 @@ abstract class BedwarsListenerCustomSupport {
                 BlockPoint pillarPoint = new BlockPoint(columnX, targetY, columnZ);
                 BlockPoint feetPoint = new BlockPoint(columnX, targetY + 1, columnZ);
                 BlockPoint headPoint = new BlockPoint(columnX, targetY + 2, columnZ);
-                if (!active.isInsideMap(pillarPoint)
-                        || !active.isInsideMap(feetPoint)
-                        || !active.isInsideMap(headPoint)
-                        || active.isPlacementBlocked(pillarPoint)) {
+                if (!active.world().isInsideMap(pillarPoint)
+                        || !active.world().isInsideMap(feetPoint)
+                        || !active.world().isInsideMap(headPoint)
+                        || active.world().isPlacementBlocked(pillarPoint)) {
                     cancel();
                     return;
                 }
@@ -1567,7 +1567,7 @@ abstract class BedwarsListenerCustomSupport {
                     return;
                 }
                 pillarBlock.setType(wool, false);
-                active.recordPlacedBlock(pillarPoint, new ItemStack(wool));
+                active.world().recordPlacedBlock(pillarPoint, new ItemStack(wool));
                 Location next = new Location(online.getWorld(),
                         columnX + 0.5,
                         targetY + 1.0,
@@ -1636,7 +1636,7 @@ abstract class BedwarsListenerCustomSupport {
                     return;
                 }
                 GameSession active = bedwarsManager.getActiveSession();
-                if (active == null || active != session || !active.isRunning() || !active.isInArenaWorld(snowball.getWorld())) {
+                if (active == null || active != session || !active.isRunning() || !active.world().isInArenaWorld(snowball.getWorld())) {
                     snowball.remove();
                     cancel();
                     return;
@@ -1654,7 +1654,7 @@ abstract class BedwarsListenerCustomSupport {
         if (session == null || location == null || location.getWorld() == null) {
             return true;
         }
-        return !session.isInsideMap(new BlockPoint(location.getBlockX(), location.getBlockY(), location.getBlockZ()));
+        return !session.world().isInsideMap(new BlockPoint(location.getBlockX(), location.getBlockY(), location.getBlockZ()));
     }
 
     protected void handleGigantifyGrenadeHit(GameSession session, Snowball snowball, ProjectileHitEvent event) {
@@ -1667,13 +1667,13 @@ abstract class BedwarsListenerCustomSupport {
             }
             if (!session.isParticipant(target.getUniqueId())
                     || target.getGameMode() == org.bukkit.GameMode.SPECTATOR
-                    || !session.isInArenaWorld(target.getWorld())) {
+                    || !session.world().isInArenaWorld(target.getWorld())) {
                 return;
             }
             Player thrower = snowball.getShooter() instanceof Player player ? player : null;
             if (thrower == null
                     || !session.isParticipant(thrower.getUniqueId())
-                    || !session.isInArenaWorld(thrower.getWorld())
+                    || !session.world().isInArenaWorld(thrower.getWorld())
                     || thrower.getUniqueId().equals(target.getUniqueId())) {
                 return;
             }
@@ -1720,7 +1720,7 @@ abstract class BedwarsListenerCustomSupport {
                         || active != session
                         || !active.isActive()
                         || !active.isParticipant(targetId)
-                        || !active.isInArenaWorld(online.getWorld())) {
+                        || !active.world().isInArenaWorld(online.getWorld())) {
                     clearGigantifyEffect(targetId, active != null && active == session ? active : null, true);
                     return;
                 }
@@ -1728,7 +1728,7 @@ abstract class BedwarsListenerCustomSupport {
                     clearGigantifyEffect(online, session, true);
                     return;
                 }
-                double baseScale = session.getEffectivePlayerScale(online);
+                double baseScale = session.attributes().getEffectivePlayerScale(online);
                 applyGigantifyScale(online, baseScale * resolveGigantifyScaleMultiplier(elapsedTicks));
                 spawnGigantifyParticles(online, elapsedTicks);
                 elapsedTicks++;
@@ -1801,7 +1801,7 @@ abstract class BedwarsListenerCustomSupport {
             return;
         }
         if (session != null && session.isParticipant(player.getUniqueId())) {
-            session.restorePlayerScale(player);
+            session.attributes().restorePlayerScale(player);
             return;
         }
         applyGigantifyScale(player, 1.0);
@@ -1876,11 +1876,11 @@ abstract class BedwarsListenerCustomSupport {
             return false;
         }
         BlockPoint point = new BlockPoint(above.getX(), above.getY(), above.getZ());
-        if (!session.isInsideMap(point)) {
+        if (!session.world().isInsideMap(point)) {
             player.sendMessage(Component.text("You cannot place crystals outside the map.", NamedTextColor.RED));
             return false;
         }
-        if (session.isPlacementBlocked(point)) {
+        if (session.world().isPlacementBlocked(point)) {
             player.sendMessage(Component.text("You cannot place crystals here.", NamedTextColor.RED));
             return false;
         }
@@ -1915,11 +1915,11 @@ abstract class BedwarsListenerCustomSupport {
             return false;
         }
         BlockPoint point = new BlockPoint(above.getX(), above.getY(), above.getZ());
-        if (!session.isInsideMap(point)) {
+        if (!session.world().isInsideMap(point)) {
             player.sendMessage(Component.text("You cannot place a happy ghast outside the map.", NamedTextColor.RED));
             return false;
         }
-        if (session.isPlacementBlocked(point)) {
+        if (session.world().isPlacementBlocked(point)) {
             player.sendMessage(Component.text("You cannot place a happy ghast here.", NamedTextColor.RED));
             return false;
         }
@@ -1970,11 +1970,11 @@ abstract class BedwarsListenerCustomSupport {
             return false;
         }
         BlockPoint point = new BlockPoint(above.getX(), above.getY(), above.getZ());
-        if (!session.isInsideMap(point)) {
+        if (!session.world().isInsideMap(point)) {
             player.sendMessage(Component.text("You cannot place a portable shopkeeper outside the map.", NamedTextColor.RED));
             return false;
         }
-        if (session.isPlacementBlocked(point)) {
+        if (session.world().isPlacementBlocked(point)) {
             player.sendMessage(Component.text("You cannot place a portable shopkeeper here.", NamedTextColor.RED));
             return false;
         }

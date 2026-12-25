@@ -6,18 +6,18 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import krispasi.omGames.bedwars.game.GameSession;
+import krispasi.omGames.bedwars.game.MatchRotatingItems;
 import krispasi.omGames.bedwars.shop.ShopConfig;
 import krispasi.omGames.bedwars.shop.ShopItemBehavior;
 import krispasi.omGames.bedwars.shop.ShopItemDefinition;
+import krispasi.omGames.shared.menu.Menu;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
-import org.bukkit.Bukkit;
 import org.bukkit.Material;
 import org.bukkit.enchantments.Enchantment;
 import org.bukkit.entity.Player;
 import org.bukkit.event.inventory.InventoryClickEvent;
 import org.bukkit.inventory.Inventory;
-import org.bukkit.inventory.InventoryHolder;
 import org.bukkit.inventory.ItemFlag;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
@@ -26,47 +26,29 @@ import org.bukkit.inventory.meta.ItemMeta;
  * Inventory UI for choosing which rotation entries are active for a match.
  * <p>Lets admins toggle any rotating items and upgrades in manual mode.</p>
  */
-public class RotatingItemMenu implements InventoryHolder {
+public class RotatingItemMenu extends Menu {
     private static final int INVENTORY_SIZE = 54;
     private static final int BACK_SLOT = 53;
 
     private final GameSession session;
     private final UUID viewerId;
-    private final Inventory inventory;
     private final Map<Integer, String> itemSlots = new HashMap<>();
 
     public RotatingItemMenu(GameSession session, Player viewer) {
+        super(INVENTORY_SIZE, Component.text("Rotation", NamedTextColor.GOLD));
         this.session = session;
         this.viewerId = viewer.getUniqueId();
-        this.inventory = Bukkit.createInventory(this, INVENTORY_SIZE,
-                Component.text("Rotation", NamedTextColor.GOLD));
         build();
     }
 
-    public void open(Player player) {
-        player.openInventory(inventory);
-    }
-
     @Override
-    public Inventory getInventory() {
-        return inventory;
-    }
-
-    public void handleClick(InventoryClickEvent event) {
-        if (event.getRawSlot() >= inventory.getSize()) {
-            return;
-        }
-        event.setCancelled(true);
-        if (!(event.getWhoClicked() instanceof Player player)) {
-            return;
-        }
+    protected void onClick(Player player, int slot, InventoryClickEvent event) {
         if (!player.getUniqueId().equals(viewerId)) {
             return;
         }
         if (!player.isOp()) {
             return;
         }
-        int slot = event.getRawSlot();
         if (slot == BACK_SLOT) {
             new TeamAssignMenu(session.getBedwarsManager(), session).open(player);
             return;
@@ -75,14 +57,14 @@ public class RotatingItemMenu implements InventoryHolder {
         if (itemId == null) {
             return;
         }
-        session.setRotatingMode(GameSession.RotatingSelectionMode.MANUAL);
+        session.rotatingItems().setRotatingMode(MatchRotatingItems.RotatingSelectionMode.MANUAL);
         ShopConfig config = session.getBedwarsManager().getShopConfig();
         ShopItemDefinition definition = config != null ? config.getItem(itemId) : null;
         boolean changed;
         if (definition != null && definition.getBehavior() == ShopItemBehavior.UPGRADE) {
-            changed = session.toggleManualRotatingUpgrade(itemId);
+            changed = session.rotatingItems().toggleManualRotatingUpgrade(itemId);
         } else {
-            changed = session.toggleManualRotatingItem(itemId);
+            changed = session.rotatingItems().toggleManualRotatingItem(itemId);
         }
         if (!changed) {
             player.sendMessage(Component.text("That rotation entry is no longer valid.", NamedTextColor.RED));
@@ -96,8 +78,8 @@ public class RotatingItemMenu implements InventoryHolder {
 
         ShopConfig config = session.getBedwarsManager().getShopConfig();
         List<String> candidates = new ArrayList<>();
-        candidates.addAll(session.getRotatingItemCandidateIds());
-        candidates.addAll(session.getRotatingUpgradeCandidateIds());
+        candidates.addAll(session.rotatingItems().getRotatingItemCandidateIds());
+        candidates.addAll(session.rotatingItems().getRotatingUpgradeCandidateIds());
         int slot = 0;
         for (String id : candidates) {
             if (slot >= BACK_SLOT) {
@@ -109,8 +91,8 @@ public class RotatingItemMenu implements InventoryHolder {
             }
             ItemStack item = definition.createDisplayItem(null);
             boolean selected = definition.getBehavior() == ShopItemBehavior.UPGRADE
-                    ? session.getManualRotatingUpgradeIds().contains(id)
-                    : session.getManualRotatingItemIds().contains(id);
+                    ? session.rotatingItems().getManualRotatingUpgradeIds().contains(id)
+                    : session.rotatingItems().getManualRotatingItemIds().contains(id);
             item = decorateSelection(item, definition, selected);
             inventory.setItem(slot, item);
             itemSlots.put(slot, id);

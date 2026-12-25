@@ -1,18 +1,16 @@
 package krispasi.omGames.bank;
 
 import java.util.List;
+import krispasi.omGames.shared.menu.Menu;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
-import org.bukkit.Bukkit;
 import org.bukkit.Material;
 import org.bukkit.entity.Player;
 import org.bukkit.event.inventory.InventoryClickEvent;
-import org.bukkit.event.inventory.InventoryCloseEvent;
 import org.bukkit.event.inventory.InventoryDragEvent;
-import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.ItemStack;
 
-public final class BankAtmDepositMenu implements BankInventoryMenu {
+public final class BankAtmDepositMenu extends Menu {
     private static final int SIZE = 54;
     private static final int BACK_SLOT = 45;
     private static final int CONFIRM_SLOT = 49;
@@ -26,52 +24,26 @@ public final class BankAtmDepositMenu implements BankInventoryMenu {
 
     private final BankManager manager;
     private final String cardId;
-    private final Inventory inventory;
 
     public BankAtmDepositMenu(BankManager manager, String cardId) {
+        super(SIZE, Component.text("ATM Deposit", NamedTextColor.GOLD));
         this.manager = manager;
         this.cardId = cardId;
-        this.inventory = Bukkit.createInventory(this, SIZE, Component.text("ATM Deposit", NamedTextColor.GOLD));
         refreshControls();
     }
 
+    @Override
     public void open(Player player) {
         refreshControls();
-        player.openInventory(inventory);
+        super.open(player);
     }
 
     @Override
-    public Inventory getInventory() {
-        return inventory;
-    }
-
-    @Override
-    public boolean handlesPlayerInventoryClick() {
-        return true;
-    }
-
-    @Override
-    public void handleClick(InventoryClickEvent event) {
-        if (!(event.getWhoClicked() instanceof Player player)) {
-            event.setCancelled(true);
-            return;
-        }
-        int slot = event.getRawSlot();
-        if (slot >= inventory.getSize()) {
-            if (event.isShiftClick()) {
-                event.setCancelled(true);
-                shiftMoveIntoDeposit(event);
-                refreshControls();
-                return;
-            }
-            event.setCancelled(false);
-            return;
-        }
+    protected void onClick(Player player, int slot, InventoryClickEvent event) {
         if (DEPOSIT_SLOTS.contains(slot)) {
             event.setCancelled(false);
             return;
         }
-        event.setCancelled(true);
         if (slot == BACK_SLOT) {
             returnDepositedItems(player);
             manager.openAtm(player, cardId);
@@ -91,21 +63,25 @@ public final class BankAtmDepositMenu implements BankInventoryMenu {
     }
 
     @Override
-    public void handleDrag(InventoryDragEvent event) {
-        for (int slot : event.getRawSlots()) {
-            if (slot < inventory.getSize() && !DEPOSIT_SLOTS.contains(slot)) {
-                event.setCancelled(true);
-                return;
-            }
+    protected void onPlayerInventoryClick(Player player, InventoryClickEvent event) {
+        if (event.isShiftClick()) {
+            shiftMoveIntoDeposit(event);
+            refreshControls();
+        } else {
+            event.setCancelled(false);
         }
-        event.setCancelled(false);
     }
 
     @Override
-    public void handleClose(InventoryCloseEvent event) {
-        if (event.getPlayer() instanceof Player player) {
-            returnDepositedItems(player);
-        }
+    protected void onDrag(InventoryDragEvent event) {
+        boolean touchesControls = event.getRawSlots().stream()
+                .anyMatch(slot -> slot < inventory.getSize() && !DEPOSIT_SLOTS.contains(slot));
+        event.setCancelled(touchesControls);
+    }
+
+    @Override
+    protected void onClose(Player player) {
+        returnDepositedItems(player);
     }
 
     private void refreshControls() {
@@ -114,7 +90,7 @@ public final class BankAtmDepositMenu implements BankInventoryMenu {
                 inventory.setItem(slot, null);
             }
         }
-        inventory.setItem(CONFIRM_SLOT, BankMenuItems.item(
+        inventory.setItem(CONFIRM_SLOT, item(
                 Material.EMERALD_BLOCK,
                 Component.text("Deposit Inserted Credits", NamedTextColor.GREEN),
                 List.of(
@@ -122,12 +98,12 @@ public final class BankAtmDepositMenu implements BankInventoryMenu {
                         Component.text("Unrecognized items are returned.", NamedTextColor.DARK_GRAY)
                 )
         ));
-        inventory.setItem(BACK_SLOT, BankMenuItems.item(
+        inventory.setItem(BACK_SLOT, item(
                 Material.ARROW,
                 Component.text("Back", NamedTextColor.YELLOW),
                 List.of(Component.text("Return to ATM.", NamedTextColor.GRAY))
         ));
-        inventory.setItem(INFO_SLOT, BankMenuItems.item(
+        inventory.setItem(INFO_SLOT, item(
                 Material.HOPPER,
                 Component.text("Deposit Slots", NamedTextColor.GOLD),
                 List.of(

@@ -1,15 +1,14 @@
 package krispasi.omGames.bank;
 
 import java.util.List;
+import krispasi.omGames.shared.menu.Menu;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
-import org.bukkit.Bukkit;
 import org.bukkit.Material;
 import org.bukkit.entity.Player;
 import org.bukkit.event.inventory.InventoryClickEvent;
-import org.bukkit.inventory.Inventory;
 
-public final class BankTerminalItemEditMenu implements BankInventoryMenu {
+public final class BankTerminalItemEditMenu extends Menu {
     private static final int SIZE = 27;
     private static final int NAME_SLOT = 10;
     private static final int PRICE_SLOT = 11;
@@ -20,37 +19,21 @@ public final class BankTerminalItemEditMenu implements BankInventoryMenu {
 
     private final BankManager manager;
     private final String itemId;
-    private final Inventory inventory;
 
     public BankTerminalItemEditMenu(BankManager manager, String itemId) {
+        super(SIZE, Component.text("Terminal Item", NamedTextColor.GOLD));
         this.manager = manager;
         this.itemId = itemId;
-        this.inventory = Bukkit.createInventory(this, SIZE, Component.text("Terminal Item", NamedTextColor.GOLD));
         refresh();
     }
 
-    public void open(Player player) {
-        refresh();
-        player.openInventory(inventory);
-    }
-
     @Override
-    public Inventory getInventory() {
-        return inventory;
-    }
-
-    @Override
-    public void handleClick(InventoryClickEvent event) {
-        event.setCancelled(true);
-        if (!(event.getWhoClicked() instanceof Player player)) {
-            return;
-        }
+    protected void onClick(Player player, int slot, InventoryClickEvent event) {
         BankTerminalItem item = manager.getTerminalItem(itemId);
         if (item == null) {
             player.closeInventory();
             return;
         }
-        int slot = event.getRawSlot();
         if (slot == BACK_SLOT) {
             manager.openTerminalEditorMenu(player, item.terminalId());
             return;
@@ -85,10 +68,10 @@ public final class BankTerminalItemEditMenu implements BankInventoryMenu {
         inventory.clear();
         BankTerminalItem item = manager.getTerminalItem(itemId);
         if (item == null) {
-            inventory.setItem(13, BankMenuItems.item(Material.BARRIER, Component.text("Item not found", NamedTextColor.RED), List.of()));
+            inventory.setItem(13, item(Material.BARRIER, Component.text("Item not found", NamedTextColor.RED), List.of()));
             return;
         }
-        inventory.setItem(NAME_SLOT, BankMenuItems.item(
+        inventory.setItem(NAME_SLOT, item(
                 Material.NAME_TAG,
                 Component.text("Name", NamedTextColor.AQUA),
                 List.of(
@@ -96,7 +79,7 @@ public final class BankTerminalItemEditMenu implements BankInventoryMenu {
                         Component.text("Click to rename.", NamedTextColor.DARK_GRAY)
                 )
         ));
-        inventory.setItem(PRICE_SLOT, BankMenuItems.item(
+        inventory.setItem(PRICE_SLOT, item(
                 Material.GOLD_INGOT,
                 Component.text("Price", NamedTextColor.GOLD),
                 List.of(
@@ -104,12 +87,12 @@ public final class BankTerminalItemEditMenu implements BankInventoryMenu {
                         Component.text("Click to change price.", NamedTextColor.DARK_GRAY)
                 )
         ));
-        inventory.setItem(ICON_SLOT, BankMenuItems.item(
+        inventory.setItem(ICON_SLOT, item(
                 item.iconMaterial(),
                 Component.text("Icon", NamedTextColor.YELLOW),
                 List.of(Component.text("Click to choose any Minecraft item icon.", NamedTextColor.GRAY))
         ));
-        inventory.setItem(CLICK_BLOCK_SLOT, BankMenuItems.item(
+        inventory.setItem(CLICK_BLOCK_SLOT, item(
                 Material.TARGET,
                 Component.text("Set Click Block", NamedTextColor.GREEN),
                 List.of(
@@ -117,12 +100,12 @@ public final class BankTerminalItemEditMenu implements BankInventoryMenu {
                         Component.text("Then right-click a block with the editor.", NamedTextColor.DARK_GRAY)
                 )
         ));
-        inventory.setItem(DELETE_SLOT, BankMenuItems.item(
+        inventory.setItem(DELETE_SLOT, item(
                 Material.REDSTONE_BLOCK,
                 Component.text("Delete", NamedTextColor.RED),
                 List.of(Component.text("Removes this item from carts and terminal setup.", NamedTextColor.GRAY))
         ));
-        inventory.setItem(BACK_SLOT, BankMenuItems.item(
+        inventory.setItem(BACK_SLOT, item(
                 Material.ARROW,
                 Component.text("Back", NamedTextColor.YELLOW),
                 List.of(Component.text("Return to terminal item list.", NamedTextColor.GRAY))

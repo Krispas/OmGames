@@ -31,7 +31,7 @@ class TacticalNukeTest extends MockServerTest {
         OmGames plugin = startOmGames();
         BedwarsManager manager = readField(plugin, "bedwarsManager");
         GameSession session = new GameSession(manager, manager.getArena("Slumber"));
-        session.setMatchEventRollEnabled(false);
+        session.events().setMatchEventRollEnabled(false);
         session.setMaxTeamSize(8);
         List<PlayerMock> winners = new ArrayList<>();
         for (int i = 0; i < 8; i++) {
@@ -46,7 +46,7 @@ class TacticalNukeTest extends MockServerTest {
         assertTrue(session.isRunning());
         BlockPoint bed = session.getArena().getBeds().get(TeamColor.BLUE).head();
         winners.getFirst().teleport(new Location(world, bed.x(), bed.y(), bed.z()));
-        session.handleBedDestroyed(TeamColor.BLUE, winners.getFirst());
+        session.beds().handleBedDestroyed(TeamColor.BLUE, winners.getFirst());
 
         // Everyone except Blue is out of reach.
         Location center = blue.getLocation();

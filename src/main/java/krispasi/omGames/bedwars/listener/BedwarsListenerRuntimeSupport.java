@@ -409,7 +409,7 @@ abstract class BedwarsListenerRuntimeSupport extends BedwarsListenerCustomSuppor
             if (player == null || !player.isOnline()) {
                 continue;
             }
-            if (!session.isInArenaWorld(player.getWorld()) || player.getGameMode() == org.bukkit.GameMode.SPECTATOR) {
+            if (!session.world().isInArenaWorld(player.getWorld()) || player.getGameMode() == org.bukkit.GameMode.SPECTATOR) {
                 continue;
             }
             double distance = player.getLocation().distanceSquared(origin);
@@ -653,7 +653,7 @@ abstract class BedwarsListenerRuntimeSupport extends BedwarsListenerCustomSuppor
         if (!session.isParticipant(player.getUniqueId())) {
             return;
         }
-        if (!session.isInArenaWorld(player.getWorld())) {
+        if (!session.world().isInArenaWorld(player.getWorld())) {
             showArmorForPlayer(player, session);
             return;
         }
@@ -668,7 +668,7 @@ abstract class BedwarsListenerRuntimeSupport extends BedwarsListenerCustomSuppor
         if (!session.isParticipant(viewer.getUniqueId())) {
             return;
         }
-        if (!session.isInArenaWorld(viewer.getWorld())) {
+        if (!session.world().isInArenaWorld(viewer.getWorld())) {
             return;
         }
         for (UUID targetId : session.getAssignments().keySet()) {
@@ -676,7 +676,7 @@ abstract class BedwarsListenerRuntimeSupport extends BedwarsListenerCustomSuppor
             if (target == null || target.equals(viewer)) {
                 continue;
             }
-            if (!session.isInArenaWorld(target.getWorld())) {
+            if (!session.world().isInArenaWorld(target.getWorld())) {
                 continue;
             }
             if (target.hasPotionEffect(PotionEffectType.INVISIBILITY)) {
@@ -745,7 +745,7 @@ abstract class BedwarsListenerRuntimeSupport extends BedwarsListenerCustomSuppor
             if (viewer == null || viewer.equals(target)) {
                 continue;
             }
-            if (!session.isInArenaWorld(viewer.getWorld())) {
+            if (!session.world().isInArenaWorld(viewer.getWorld())) {
                 continue;
             }
             viewer.sendEquipmentChange(target, equipment);
@@ -787,14 +787,14 @@ abstract class BedwarsListenerRuntimeSupport extends BedwarsListenerCustomSuppor
                 continue;
             }
             BlockPoint point = new BlockPoint(target.getX(), target.getY(), target.getZ());
-            if (!session.isInsideMap(point)) {
+            if (!session.world().isInsideMap(point)) {
                 continue;
             }
-            if (session.isPlacementBlocked(point)) {
+            if (session.world().isPlacementBlocked(point)) {
                 continue;
             }
             target.setType(team.wool(), false);
-            session.recordPlacedBlock(point, new ItemStack(team.wool()));
+            session.world().recordPlacedBlock(point, new ItemStack(team.wool()));
             placed++;
         }
         return placed;
@@ -808,7 +808,7 @@ abstract class BedwarsListenerRuntimeSupport extends BedwarsListenerCustomSuppor
         while (iterator.hasNext()) {
             Block block = iterator.next();
             BlockPoint point = new BlockPoint(block.getX(), block.getY(), block.getZ());
-            if (!session.isPlacedBlock(point)) {
+            if (!session.world().isPlacedBlock(point)) {
                 iterator.remove();
                 continue;
             }
@@ -816,7 +816,7 @@ abstract class BedwarsListenerRuntimeSupport extends BedwarsListenerCustomSuppor
                 iterator.remove();
                 continue;
             }
-            ItemStack drop = session.removePlacedBlockItem(point);
+            ItemStack drop = session.world().removePlacedBlockItem(point);
             dropPlacedBlock(block, drop);
             iterator.remove();
         }
@@ -937,7 +937,7 @@ abstract class BedwarsListenerRuntimeSupport extends BedwarsListenerCustomSuppor
         if (incomingAmount <= 0) {
             return false;
         }
-        int allowedAmount = session.getRemainingCarryAmount(player.getUniqueId(), definition);
+        int allowedAmount = session.inventories().getRemainingCarryAmount(player.getUniqueId(), definition);
         if (allowedAmount < 0) {
             return false;
         }
@@ -966,7 +966,7 @@ abstract class BedwarsListenerRuntimeSupport extends BedwarsListenerCustomSuppor
         if (definition == null) {
             return false;
         }
-        int allowedAmount = session.getRemainingCarryAmount(player.getUniqueId(), definition);
+        int allowedAmount = session.inventories().getRemainingCarryAmount(player.getUniqueId(), definition);
         if (allowedAmount < 0) {
             return false;
         }
@@ -1086,7 +1086,7 @@ abstract class BedwarsListenerRuntimeSupport extends BedwarsListenerCustomSuppor
                 if (!session.isActive() || !session.isParticipant(player.getUniqueId())) {
                     return;
                 }
-                if (!session.isInArenaWorld(player.getWorld())) {
+                if (!session.world().isInArenaWorld(player.getWorld())) {
                     return;
                 }
                 enforceEquipmentUnbreakable(player);
@@ -1107,10 +1107,10 @@ abstract class BedwarsListenerRuntimeSupport extends BedwarsListenerCustomSuppor
                 if (!session.isActive() || !session.isParticipant(player.getUniqueId())) {
                     return;
                 }
-                if (!session.isInArenaWorld(player.getWorld())) {
+                if (!session.world().isInArenaWorld(player.getWorld())) {
                     return;
                 }
-                session.syncToolTiers(player);
+                session.equipment().syncToolTiers(player);
             }
         }.runTask(bedwarsManager.getPlugin());
     }
@@ -1161,7 +1161,7 @@ abstract class BedwarsListenerRuntimeSupport extends BedwarsListenerCustomSuppor
         if (session == null) {
             return true;
         }
-        if (!session.isInArenaWorld(player.getWorld())) {
+        if (!session.world().isInArenaWorld(player.getWorld())) {
             return true;
         }
         return !session.isRunning() || !session.isParticipant(player.getUniqueId());
@@ -1192,7 +1192,7 @@ abstract class BedwarsListenerRuntimeSupport extends BedwarsListenerCustomSuppor
         if (!bedwarsManager.isTemporaryCreator(player.getUniqueId())) {
             return false;
         }
-        return session == null || !session.isInArenaWorld(player.getWorld());
+        return session == null || !session.world().isInArenaWorld(player.getWorld());
     }
 
     /**
@@ -1295,7 +1295,7 @@ abstract class BedwarsListenerRuntimeSupport extends BedwarsListenerCustomSuppor
                     System.currentTimeMillis() + VOID_TOTEM_FALL_PROTECTION_MILLIS);
         }
         applyTotemResurrectionEffects(player);
-        session.recordDamage(player.getUniqueId());
+        session.combat().recordDamage(player.getUniqueId());
         return true;
     }
 
@@ -1481,13 +1481,13 @@ abstract class BedwarsListenerRuntimeSupport extends BedwarsListenerCustomSuppor
         if (session != null
                 && player.getLastDamageCause() != null
                 && player.getLastDamageCause().getCause() == EntityDamageEvent.DamageCause.VOID) {
-            UUID damagerId = session.getRecentDamager(player.getUniqueId());
+            UUID damagerId = session.combat().getRecentDamager(player.getUniqueId());
             if (damagerId != null) {
                 Player damager = Bukkit.getPlayer(damagerId);
                 if (damager != null
                         && damager.isOnline()
                         && session.isParticipant(damagerId)
-                        && session.isInArenaWorld(damager.getWorld())) {
+                        && session.world().isInArenaWorld(damager.getWorld())) {
                     recipient = damager;
                 }
             }

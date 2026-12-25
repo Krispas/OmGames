@@ -11,15 +11,14 @@ import krispasi.omGames.bedwars.shop.ShopCost;
 import krispasi.omGames.bedwars.shop.ShopItemDefinition;
 import krispasi.omGames.bedwars.upgrade.TeamUpgradeType;
 import krispasi.omGames.bedwars.upgrade.TrapType;
+import krispasi.omGames.shared.menu.Menu;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
-import org.bukkit.Bukkit;
 import org.bukkit.Material;
 import org.bukkit.enchantments.Enchantment;
 import org.bukkit.entity.Player;
 import org.bukkit.event.inventory.InventoryClickEvent;
 import org.bukkit.inventory.Inventory;
-import org.bukkit.inventory.InventoryHolder;
 import org.bukkit.inventory.ItemFlag;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
@@ -31,7 +30,7 @@ import org.bukkit.inventory.meta.ItemMeta;
  * {@link krispasi.omGames.bedwars.upgrade.TrapType}.</p>
  * <p>Displays queued traps and costs based on team state.</p>
  */
-public class UpgradeShopMenu implements InventoryHolder {
+public class UpgradeShopMenu extends Menu {
     private static final int INVENTORY_SIZE = 54;
     private static final int PROTECTION_SLOT = 10;
     private static final int SHARPNESS_SLOT = 11;
@@ -50,50 +49,33 @@ public class UpgradeShopMenu implements InventoryHolder {
     private final GameSession session;
     private final TeamColor team;
     private final UUID viewerId;
-    private final Inventory inventory;
     private final Map<Integer, TeamUpgradeType> upgradeSlots = new HashMap<>();
     private final Map<Integer, TrapType> trapSlots = new HashMap<>();
 
     public UpgradeShopMenu(GameSession session, Player viewer) {
+        super(INVENTORY_SIZE, Component.text("Upgrades Shop", NamedTextColor.GOLD));
         this.session = session;
         this.team = session.getTeam(viewer.getUniqueId());
         this.viewerId = viewer.getUniqueId();
-        this.inventory = Bukkit.createInventory(this, INVENTORY_SIZE,
-                Component.text("Upgrades Shop", NamedTextColor.GOLD));
         build();
     }
 
-    public void open(Player player) {
-        player.openInventory(inventory);
-    }
-
-    public void handleClick(InventoryClickEvent event) {
-        if (event.getRawSlot() >= inventory.getSize()) {
-            return;
-        }
-        event.setCancelled(true);
-        if (!(event.getWhoClicked() instanceof Player player)) {
-            return;
-        }
+    @Override
+    protected void onClick(Player player, int slot, InventoryClickEvent event) {
         if (!player.getUniqueId().equals(viewerId)) {
             return;
         }
-        TeamUpgradeType upgrade = upgradeSlots.get(event.getRawSlot());
+        TeamUpgradeType upgrade = upgradeSlots.get(slot);
         if (upgrade != null) {
-            if (session.handleUpgradePurchase(player, upgrade)) {
+            if (session.purchases().handleUpgradePurchase(player, upgrade)) {
                 build();
             }
             return;
         }
-        TrapType trap = trapSlots.get(event.getRawSlot());
-        if (trap != null && session.handleTrapPurchase(player, trap)) {
+        TrapType trap = trapSlots.get(slot);
+        if (trap != null && session.purchases().handleTrapPurchase(player, trap)) {
             build();
         }
-    }
-
-    @Override
-    public Inventory getInventory() {
-        return inventory;
     }
 
     private void build() {
@@ -122,7 +104,7 @@ public class UpgradeShopMenu implements InventoryHolder {
     }
 
     private void setUpgrade(int slot, TeamUpgradeType type) {
-        if (!session.isRotatingUpgradeAvailable(type)) {
+        if (!session.rotatingItems().isRotatingUpgradeAvailable(type)) {
             inventory.setItem(slot, new ItemStack(Material.AIR));
             return;
         }
@@ -131,7 +113,7 @@ public class UpgradeShopMenu implements InventoryHolder {
     }
 
     private void setTrap(int slot, TrapType trap) {
-        if (!session.isRotatingTrapAvailable(trap)) {
+        if (!session.rotatingItems().isRotatingTrapAvailable(trap)) {
             inventory.setItem(slot, new ItemStack(Material.AIR));
             return;
         }
@@ -140,8 +122,8 @@ public class UpgradeShopMenu implements InventoryHolder {
     }
 
     private ItemStack buildUpgradeItem(TeamUpgradeType type) {
-        ShopItemDefinition rotatingDefinition = session.getRotatingUpgradeDefinition(type);
-        if (!session.isRotatingUpgradeAvailable(type)) {
+        ShopItemDefinition rotatingDefinition = session.rotatingItems().getRotatingUpgradeDefinition(type);
+        if (!session.rotatingItems().isRotatingUpgradeAvailable(type)) {
             ItemStack item = new ItemStack(type.icon());
             ItemMeta meta = item.getItemMeta();
             meta.displayName(Component.text(type.displayName(), NamedTextColor.RED));
@@ -159,7 +141,7 @@ public class UpgradeShopMenu implements InventoryHolder {
             item.setItemMeta(meta);
             return item;
         }
-        int tier = session.getUpgradeTier(team, type);
+        int tier = session.purchases().getUpgradeTier(team, type);
         int maxTier = type.maxTier();
         boolean maxed = tier >= maxTier;
         int nextTier = Math.min(tier + 1, maxTier);
@@ -183,7 +165,7 @@ public class UpgradeShopMenu implements InventoryHolder {
             meta.addEnchant(Enchantment.UNBREAKING, 1, true);
             meta.addItemFlags(ItemFlag.HIDE_ENCHANTS);
         } else {
-            ShopCost cost = session.getEffectiveUpgradeCost(type, tier);
+            ShopCost cost = session.purchases().getEffectiveUpgradeCost(type, tier);
             lore.add(formatCostLine(cost));
             lore.add(Component.text("Click to purchase", NamedTextColor.GRAY));
         }
@@ -197,10 +179,10 @@ public class UpgradeShopMenu implements InventoryHolder {
     }
 
     private ItemStack buildTrapItem(TrapType trap) {
-        ShopItemDefinition rotatingDefinition = session.getRotatingTrapDefinition(trap);
-        ShopCost cost = session.getEffectiveTrapCost(team, trap);
-        boolean full = session.getActiveTraps(team).size() >= 3;
-        boolean purchased = session.hasPurchasedTrap(team, trap) && trap.oneTimePurchase();
+        ShopItemDefinition rotatingDefinition = session.rotatingItems().getRotatingTrapDefinition(trap);
+        ShopCost cost = session.purchases().getEffectiveTrapCost(team, trap);
+        boolean full = session.traps().getActiveTraps(team).size() >= 3;
+        boolean purchased = session.traps().hasPurchasedTrap(team, trap) && trap.oneTimePurchase();
         ItemStack item = new ItemStack(trap.icon());
         ItemMeta meta = item.getItemMeta();
         meta.displayName(Component.text(trap.displayName(), NamedTextColor.YELLOW));
@@ -224,8 +206,8 @@ public class UpgradeShopMenu implements InventoryHolder {
         if (rotatingDefinition != null && rotatingDefinition.isDisabledAfterSuddenDeath()) {
             lore.add(Component.text("Disabled after sudden death", NamedTextColor.RED));
         }
-        lore.add(Component.text("Traps: " + session.getActiveTraps(team).size() + "/3", NamedTextColor.GRAY));
-        String queue = formatTrapQueue(session.getActiveTraps(team));
+        lore.add(Component.text("Traps: " + session.traps().getActiveTraps(team).size() + "/3", NamedTextColor.GRAY));
+        String queue = formatTrapQueue(session.traps().getActiveTraps(team));
         if (!queue.isEmpty()) {
             lore.add(Component.text("Queued: " + queue, NamedTextColor.GRAY));
         }

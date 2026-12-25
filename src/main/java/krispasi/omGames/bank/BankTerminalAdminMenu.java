@@ -1,15 +1,14 @@
 package krispasi.omGames.bank;
 
 import java.util.List;
+import krispasi.omGames.shared.menu.Menu;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
-import org.bukkit.Bukkit;
 import org.bukkit.Material;
 import org.bukkit.entity.Player;
 import org.bukkit.event.inventory.InventoryClickEvent;
-import org.bukkit.inventory.Inventory;
 
-public final class BankTerminalAdminMenu implements BankInventoryMenu {
+public final class BankTerminalAdminMenu extends Menu {
     private static final int SIZE = 27;
     private static final int BACK_SLOT = 18;
     private static final int OWNER_VIEW_SLOT = 11;
@@ -19,33 +18,17 @@ public final class BankTerminalAdminMenu implements BankInventoryMenu {
 
     private final BankManager manager;
     private final String terminalId;
-    private final Inventory inventory;
 
     public BankTerminalAdminMenu(BankManager manager, String terminalId) {
+        super(SIZE, Component.text("Terminal Admin", NamedTextColor.GOLD));
         this.manager = manager;
         this.terminalId = terminalId;
-        this.inventory = Bukkit.createInventory(this, SIZE, Component.text("Terminal Admin", NamedTextColor.GOLD));
         refresh();
     }
 
-    public void open(Player player) {
-        refresh();
-        player.openInventory(inventory);
-    }
-
     @Override
-    public Inventory getInventory() {
-        return inventory;
-    }
-
-    @Override
-    public void handleClick(InventoryClickEvent event) {
-        event.setCancelled(true);
-        if (!(event.getWhoClicked() instanceof Player player)) {
-            return;
-        }
+    protected void onClick(Player player, int slot, InventoryClickEvent event) {
         BankTerminal terminal = manager.getTerminal(terminalId);
-        int slot = event.getRawSlot();
         if (terminal == null) {
             return;
         }
@@ -71,15 +54,15 @@ public final class BankTerminalAdminMenu implements BankInventoryMenu {
         inventory.clear();
         BankTerminal terminal = manager.getTerminal(terminalId);
         if (terminal == null) {
-            inventory.setItem(SUMMARY_SLOT, BankMenuItems.item(Material.BARRIER, Component.text("Terminal not found", NamedTextColor.RED), List.of()));
+            inventory.setItem(SUMMARY_SLOT, item(Material.BARRIER, Component.text("Terminal not found", NamedTextColor.RED), List.of()));
             return;
         }
-        inventory.setItem(OWNER_VIEW_SLOT, BankMenuItems.item(
+        inventory.setItem(OWNER_VIEW_SLOT, item(
                 Material.ANVIL,
                 Component.text("Owner Menu", NamedTextColor.YELLOW),
                 List.of(Component.text("Open the normal owner controls.", NamedTextColor.GRAY))
         ));
-        inventory.setItem(SUMMARY_SLOT, BankMenuItems.item(
+        inventory.setItem(SUMMARY_SLOT, item(
                 Material.COMPARATOR,
                 Component.text(terminal.name(), NamedTextColor.GOLD),
                 List.of(
@@ -87,12 +70,12 @@ public final class BankTerminalAdminMenu implements BankInventoryMenu {
                         Component.text("Items: " + manager.listTerminalItems(terminalId).size(), NamedTextColor.GRAY)
                 )
         ));
-        inventory.setItem(GIVE_ITEM_SLOT, BankMenuItems.item(
+        inventory.setItem(GIVE_ITEM_SLOT, item(
                 Material.COMPARATOR,
                 Component.text("Give Item", NamedTextColor.GREEN),
                 List.of(Component.text("Gives you this terminal's cash register item.", NamedTextColor.GRAY))
         ));
-        inventory.setItem(DELETE_SLOT, BankMenuItems.item(
+        inventory.setItem(DELETE_SLOT, item(
                 Material.REDSTONE_BLOCK,
                 Component.text("Delete Terminal", NamedTextColor.RED),
                 List.of(
@@ -100,7 +83,7 @@ public final class BankTerminalAdminMenu implements BankInventoryMenu {
                         Component.text("A confirmation menu opens first.", NamedTextColor.DARK_GRAY)
                 )
         ));
-        inventory.setItem(BACK_SLOT, BankMenuItems.item(
+        inventory.setItem(BACK_SLOT, item(
                 Material.ARROW,
                 Component.text("Back", NamedTextColor.YELLOW),
                 List.of(Component.text("Return to terminals.", NamedTextColor.GRAY))

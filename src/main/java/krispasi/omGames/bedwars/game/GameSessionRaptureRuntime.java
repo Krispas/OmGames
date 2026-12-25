@@ -100,8 +100,8 @@ final class GameSessionRaptureRuntime {
             player.addPotionEffect(new PotionEffect(PotionEffectType.WEAKNESS, Integer.MAX_VALUE, 0, true, false, true));
         }
         if (Math.abs(healthScaleMultiplier - 1.0) > 0.00001) {
-            session.setAttributeToDefaultMultiplier(player, healthScaleMultiplier, "MAX_HEALTH");
-            session.clampPlayerHealthToMax(player);
+            session.attributes().setAttributeToDefaultMultiplier(player, healthScaleMultiplier, "MAX_HEALTH");
+            session.attributes().clampPlayerHealthToMax(player);
         }
     }
 
@@ -117,7 +117,7 @@ final class GameSessionRaptureRuntime {
     private List<Integer> buildTriggerTimelineSeconds() {
         int bedDestructionDelay = 0;
         if (session.getArena() != null && session.getArena().getEventSettings() != null) {
-            bedDestructionDelay = session.resolveMatchPhaseDelaySeconds(session.getArena().getEventSettings().getBedDestructionDelay());
+            bedDestructionDelay = session.phases().resolveMatchPhaseDelaySeconds(session.getArena().getEventSettings().getBedDestructionDelay());
         }
         int latest = Math.max(120, bedDestructionDelay - 5);
         int[] anchors = new int[] {
@@ -169,7 +169,7 @@ final class GameSessionRaptureRuntime {
     }
 
     private boolean isRaptureRunning() {
-        return session.isRunning() && session.getActiveMatchEvent() == BedwarsMatchEventType.THE_RAPTURE;
+        return session.isRunning() && session.events().getActiveMatchEvent() == BedwarsMatchEventType.THE_RAPTURE;
     }
 
     private void executeFamine() {
@@ -178,11 +178,11 @@ final class GameSessionRaptureRuntime {
         }
         World world = session.arena.getWorld();
         List<BlockPoint> changed = new ArrayList<>();
-        for (BlockPoint point : new ArrayList<>(session.placedBlocks)) {
+        for (BlockPoint point : new ArrayList<>(session.world().placedBlocks)) {
             if (ThreadLocalRandom.current().nextDouble() > 0.5) {
                 continue;
             }
-            if (!session.isInsideMap(point)) {
+            if (!session.world().isInsideMap(point)) {
                 continue;
             }
             Block block = world.getBlockAt(point.x(), point.y(), point.z());
@@ -205,7 +205,7 @@ final class GameSessionRaptureRuntime {
                         Block block = currentWorld.getBlockAt(point.x(), point.y(), point.z());
                         if (block.getType() == Material.SPAWNER) {
                             block.setType(Material.AIR, false);
-                            session.removePlacedBlock(point);
+                            session.world().removePlacedBlock(point);
                         }
                     }
                 }), 10L * 20L);
@@ -280,7 +280,7 @@ final class GameSessionRaptureRuntime {
                         containerContents.put(point, snapshot);
                     }
                     if (shouldHighlightNukeBlock(block)) {
-                        session.rememberOriginalBlock(block);
+                        session.world().rememberOriginalBlock(block);
                         block.setType(Material.RED_CONCRETE, false);
                     }
                 }
@@ -412,9 +412,9 @@ final class GameSessionRaptureRuntime {
         java.util.Set<BlockPoint> removed = new java.util.HashSet<>();
         for (Map.Entry<BlockPoint, String> entry : originals.entrySet()) {
             BlockPoint point = entry.getKey();
-            if (session.isPlacedBlock(point)) {
+            if (session.world().isPlacedBlock(point)) {
                 Block block = world.getBlockAt(point.x(), point.y(), point.z());
-                ItemStack drop = session.removePlacedBlockItem(point);
+                ItemStack drop = session.world().removePlacedBlockItem(point);
                 if (drop != null && drop.getType() != Material.AIR) {
                     world.dropItemNaturally(block.getLocation().add(0.5, 0.5, 0.5), drop);
                 }
@@ -631,15 +631,15 @@ final class GameSessionRaptureRuntime {
             dropAtBaseGenerator(team, item);
             return;
         }
-        session.giveItem(player, item);
+        session.inventories().giveItem(player, item);
     }
 
     private boolean shouldDropAtBase(Player player, UUID playerId) {
         return player == null
                 || !player.isOnline()
-                || !session.isInArenaWorld(player.getWorld())
+                || !session.world().isInArenaWorld(player.getWorld())
                 || player.getGameMode() == GameMode.SPECTATOR
-                || session.pendingRespawns.contains(playerId);
+                || session.respawns().pendingRespawns.contains(playerId);
     }
 
     private void dropAtBaseGenerator(TeamColor team, ItemStack item) {
@@ -675,7 +675,7 @@ final class GameSessionRaptureRuntime {
             Player player = Bukkit.getPlayer(playerId);
             if (player == null
                     || !player.isOnline()
-                    || !session.isInArenaWorld(player.getWorld())
+                    || !session.world().isInArenaWorld(player.getWorld())
                     || player.getGameMode() == GameMode.SPECTATOR) {
                 continue;
             }

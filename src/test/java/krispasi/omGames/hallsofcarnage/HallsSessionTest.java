@@ -107,9 +107,9 @@ class HallsSessionTest extends MockServerTest {
     @Test
     void elevatorBringsEveryoneToTheNextFloor() throws InterruptedException {
         HallsSession session = start("untold_depths");
-        session.addStoredScrap("wood_scrap", 1000);
-        Block button = world.getBlockAt(session.elevatorMachineInnerX(), session.origin().y() + 1, session.origin().z());
-        assertTrue(session.handleElevatorButton(host, button));
+        session.storage().addStoredScrap("wood_scrap", 1000);
+        Block button = world.getBlockAt(session.elevator().elevatorMachineInnerX(), session.origin().y() + 1, session.origin().z());
+        assertTrue(session.elevator().handleElevatorButton(host, button));
         for (int i = 0; i < 4000 && (session.currentFloor() < 2 || session.isTransitioning()); i++) {
             tick(1);
             // The floor is planned on another thread.
@@ -123,21 +123,20 @@ class HallsSessionTest extends MockServerTest {
     @Test
     void runContinuesFromItsSave() {
         HallsSession session = start("untold_depths");
-        session.addStoredScrap("iron_scrap", 7);
+        session.storage().addStoredScrap("iron_scrap", 7);
         assertTrue(manager.giveItem(host, anyWeapon(), 1).success());
         assertTrue(session.forceBuildFloor(5));
         List<String> hotbar = hotbar(host);
         assertFalse(hotbar.isEmpty());
-        Set<String> research = field(session, "unlockedResearch");
-        Set<String> unlocked = Set.copyOf(research);
+        Set<String> unlocked = Set.copyOf(session.storage().unlockedResearch);
         assertTrue(manager.leaveSession(host).success());
         tick(20);
         assertTrue(hotbar(host).isEmpty());
 
         HallsSession loaded = load();
         assertEquals(5, loaded.currentFloor());
-        assertEquals(7, this.<Integer>field(loaded, "ironScrap"));
-        assertEquals(unlocked, field(loaded, "unlockedResearch"));
+        assertEquals(7, loaded.storage().ironScrap);
+        assertEquals(unlocked, loaded.storage().unlockedResearch);
         assertEquals(hotbar, hotbar(host));
     }
 
@@ -148,7 +147,7 @@ class HallsSessionTest extends MockServerTest {
         List<String> hotbar = hotbar(friend);
         friend.disconnect();
         tick(5);
-        session.save("test");
+        session.saver().save("test");
         assertTrue(manager.stopSession(String.valueOf(session.id())).success());
         friend.reconnect();
         tick(5);
@@ -160,7 +159,7 @@ class HallsSessionTest extends MockServerTest {
     @Test
     void easySavesOfOlderVersionsStayEasy() throws IOException {
         HallsSession session = start("untold_depths");
-        session.save("test");
+        session.saver().save("test");
         assertTrue(manager.stopSession(String.valueOf(session.id())).success());
         HallsSaveData save = manager.savesFor(host).getFirst();
         YamlConfiguration yaml = YamlFiles.loadForEdit(save.file());
@@ -173,7 +172,7 @@ class HallsSessionTest extends MockServerTest {
     @Test
     void damagedSaveIsNotLoaded() throws IOException {
         HallsSession session = start("untold_depths");
-        session.save("test");
+        session.saver().save("test");
         HallsSaveData save = manager.savesFor(host).getFirst();
         Files.writeString(save.file().toPath(), "scenario: untold_depths\nhost: nobody\nparticipants: []\n");
         assertNull(HallsSaveData.load(save.file()));
@@ -186,7 +185,7 @@ class HallsSessionTest extends MockServerTest {
         assertTrue(session.forceBuildFloor(2));
         tick(5);
         kill(host);
-        Set<UUID> ghosts = field(session, "ghostPlayers");
+        Set<UUID> ghosts = session.lives().ghostPlayers;
         assertEquals(Set.of(host.getUniqueId()), Set.copyOf(ghosts));
         tick(300);
         assertEquals(2, session.currentFloor());
@@ -239,7 +238,7 @@ class HallsSessionTest extends MockServerTest {
     }
 
     private void revive(HallsSession session, PlayerMock player) {
-        this.<Set<UUID>>field(session, "ghostPlayers").clear();
+        session.lives().ghostPlayers.clear();
         if (player.isDead()) {
             player.respawn();
         }

@@ -2,7 +2,6 @@ package krispasi.omGames.bedwars.gui;
 
 import java.util.ArrayList;
 import java.util.Collections;
-import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -10,7 +9,9 @@ import krispasi.omGames.bedwars.BedwarsManager;
 import krispasi.omGames.bedwars.event.BedwarsMatchEventConfig;
 import krispasi.omGames.bedwars.event.BedwarsMatchEventType;
 import krispasi.omGames.bedwars.game.GameSession;
+import krispasi.omGames.bedwars.game.MatchRotatingItems;
 import krispasi.omGames.bedwars.model.TeamColor;
+import krispasi.omGames.shared.menu.Menu;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.Bukkit;
@@ -20,7 +21,6 @@ import org.bukkit.event.inventory.ClickType;
 import org.bukkit.event.inventory.InventoryAction;
 import org.bukkit.event.inventory.InventoryClickEvent;
 import org.bukkit.inventory.Inventory;
-import org.bukkit.inventory.InventoryHolder;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.inventory.meta.SkullMeta;
@@ -30,7 +30,7 @@ import org.bukkit.inventory.meta.SkullMeta;
  * <p>Lets admins cycle {@link krispasi.omGames.bedwars.model.TeamColor} for each player,
  * configure team size and selection mode, and launch the session.</p>
  */
-public class TeamAssignMenu implements InventoryHolder {
+public class TeamAssignMenu extends Menu {
     private static final int INVENTORY_SIZE = 54;
     private static final int SETTINGS_ROW_START = 36;
     private static final int TEAM_ROW_START = 45;
@@ -44,35 +44,17 @@ public class TeamAssignMenu implements InventoryHolder {
 
     private final BedwarsManager bedwarsManager;
     private final GameSession session;
-    private final Inventory inventory;
     private final Map<Integer, UUID> playerSlots = new java.util.HashMap<>();
 
     public TeamAssignMenu(BedwarsManager bedwarsManager, GameSession session) {
+        super(INVENTORY_SIZE, Component.text("BedWars - Teams", NamedTextColor.GOLD));
         this.bedwarsManager = bedwarsManager;
         this.session = session;
-        this.inventory = Bukkit.createInventory(this, INVENTORY_SIZE, Component.text("BedWars - Teams", NamedTextColor.GOLD));
         refresh();
-    }
-
-    public void open(Player player) {
-        refresh();
-        player.openInventory(inventory);
     }
 
     @Override
-    public Inventory getInventory() {
-        return inventory;
-    }
-
-    public void handleClick(InventoryClickEvent event) {
-        if (event.getRawSlot() >= inventory.getSize()) {
-            return;
-        }
-        event.setCancelled(true);
-        if (!(event.getWhoClicked() instanceof Player player)) {
-            return;
-        }
-        int slot = event.getRawSlot();
+    protected void onClick(Player player, int slot, InventoryClickEvent event) {
         if (slot == START_SLOT) {
             handleStartClick(player);
             return;
@@ -97,12 +79,12 @@ public class TeamAssignMenu implements InventoryHolder {
         }
         if (slot == ROTATING_SLOT) {
             if (event.isLeftClick()) {
-                session.cycleRotatingMode();
+                session.rotatingItems().cycleRotatingMode();
                 refresh();
                 return;
             }
             if (event.isRightClick()) {
-                session.setRotatingMode(GameSession.RotatingSelectionMode.MANUAL);
+                session.rotatingItems().setRotatingMode(MatchRotatingItems.RotatingSelectionMode.MANUAL);
                 new RotatingItemMenu(session, player).open(player);
                 return;
             }
@@ -114,7 +96,7 @@ public class TeamAssignMenu implements InventoryHolder {
                 return;
             }
             if (event.isLeftClick()) {
-                session.toggleMatchEventRollEnabled();
+                session.events().toggleMatchEventRollEnabled();
                 refresh();
                 return;
             }
@@ -125,12 +107,12 @@ public class TeamAssignMenu implements InventoryHolder {
             return;
         }
         if (slot == PAUSE_SLOT && session.isLobby()) {
-            session.toggleLobbyCountdownPause();
+            session.lobby().toggleLobbyCountdownPause();
             refresh();
             return;
         }
         if (slot == SKIP_SLOT && session.isLobby()) {
-            session.skipLobbyCountdown();
+            session.lobby().skipLobbyCountdown();
             refresh();
             return;
         }
@@ -212,7 +194,7 @@ public class TeamAssignMenu implements InventoryHolder {
         if (player == null || player.getWorld() == null) {
             return false;
         }
-        if (session.isInArenaWorld(player.getWorld())) {
+        if (session.world().isInArenaWorld(player.getWorld())) {
             return true;
         }
         String lobbyWorld = bedwarsManager.getLobbyWorldName();
@@ -266,7 +248,7 @@ public class TeamAssignMenu implements InventoryHolder {
     private ItemStack buildTeamPickItem() {
         ItemStack item = new ItemStack(Material.NAME_TAG);
         ItemMeta meta = item.getItemMeta();
-        boolean enabled = session.isTeamPickEnabled();
+        boolean enabled = session.lobby().isTeamPickEnabled();
         meta.displayName(Component.text("Team Pick", enabled ? NamedTextColor.GREEN : NamedTextColor.RED));
         List<Component> lore = new ArrayList<>();
         lore.add(Component.text(enabled ? "Enabled" : "Disabled", NamedTextColor.GRAY));
@@ -280,10 +262,10 @@ public class TeamAssignMenu implements InventoryHolder {
     private ItemStack buildPauseItem() {
         ItemStack item = new ItemStack(Material.CLOCK);
         ItemMeta meta = item.getItemMeta();
-        boolean paused = session.isLobbyCountdownPaused();
+        boolean paused = session.lobby().isLobbyCountdownPaused();
         meta.displayName(Component.text(paused ? "Resume Timer" : "Pause Timer", NamedTextColor.YELLOW));
         List<Component> lore = new ArrayList<>();
-        lore.add(Component.text("Time left: " + session.getLobbyCountdownRemaining() + "s", NamedTextColor.GRAY));
+        lore.add(Component.text("Time left: " + session.lobby().getLobbyCountdownRemaining() + "s", NamedTextColor.GRAY));
         meta.lore(lore);
         item.setItemMeta(meta);
         return item;
@@ -305,7 +287,7 @@ public class TeamAssignMenu implements InventoryHolder {
         if (lobbyActive) {
             meta.displayName(Component.text("Lobby Countdown", NamedTextColor.YELLOW));
             meta.lore(List.of(
-                    Component.text("Time left: " + session.getLobbyCountdownRemaining() + "s", NamedTextColor.GRAY),
+                    Component.text("Time left: " + session.lobby().getLobbyCountdownRemaining() + "s", NamedTextColor.GRAY),
                     Component.text("Use pause/skip in settings.", NamedTextColor.DARK_GRAY)
             ));
         } else {
@@ -324,11 +306,11 @@ public class TeamAssignMenu implements InventoryHolder {
         ItemMeta meta = item.getItemMeta();
         meta.displayName(Component.text("Rotating Items", NamedTextColor.YELLOW));
         List<Component> lore = new ArrayList<>();
-        GameSession.RotatingSelectionMode mode = session.getRotatingMode();
+        MatchRotatingItems.RotatingSelectionMode mode = session.rotatingItems().getRotatingMode();
         lore.add(Component.text("Mode: " + formatRotatingMode(mode), NamedTextColor.GRAY));
-        if (mode == GameSession.RotatingSelectionMode.MANUAL) {
-            List<String> selectedItems = session.getManualRotatingItemIds();
-            List<String> selectedUpgrades = session.getManualRotatingUpgradeIds();
+        if (mode == MatchRotatingItems.RotatingSelectionMode.MANUAL) {
+            List<String> selectedItems = session.rotatingItems().getManualRotatingItemIds();
+            List<String> selectedUpgrades = session.rotatingItems().getManualRotatingUpgradeIds();
             lore.add(Component.text("Items: " + selectedItems.size() + " selected",
                     selectedItems.isEmpty() ? NamedTextColor.RED : NamedTextColor.GRAY));
             for (String id : selectedItems) {
@@ -356,9 +338,9 @@ public class TeamAssignMenu implements InventoryHolder {
     private ItemStack buildEventsItem() {
         BedwarsMatchEventConfig config = bedwarsManager.getMatchEventConfig();
         boolean globallyEnabled = config != null && config.isEnabled();
-        boolean enabled = globallyEnabled && session.isMatchEventRollEnabled();
-        BedwarsMatchEventType forced = session.getForcedMatchEvent();
-        boolean forcedRandom = session.isForcedRandomMatchEvent();
+        boolean enabled = globallyEnabled && session.events().isMatchEventRollEnabled();
+        BedwarsMatchEventType forced = session.events().getForcedMatchEvent();
+        boolean forcedRandom = session.events().isForcedRandomMatchEvent();
         ItemStack item = new ItemStack(enabled ? Material.AMETHYST_SHARD : Material.BARRIER);
         ItemMeta meta = item.getItemMeta();
         meta.displayName(Component.text("Game Events", enabled ? NamedTextColor.GREEN : NamedTextColor.RED));
@@ -386,7 +368,7 @@ public class TeamAssignMenu implements InventoryHolder {
                 lore.add(Component.text("Right click to choose an event mode", NamedTextColor.DARK_GRAY));
             }
         }
-        BedwarsMatchEventType active = session.getActiveMatchEvent();
+        BedwarsMatchEventType active = session.events().getActiveMatchEvent();
         if (active != null) {
             lore.add(Component.text("Rolled: " + active.displayName(), NamedTextColor.YELLOW));
         }
@@ -399,7 +381,7 @@ public class TeamAssignMenu implements InventoryHolder {
         return item;
     }
 
-    private String formatRotatingMode(GameSession.RotatingSelectionMode mode) {
+    private String formatRotatingMode(MatchRotatingItems.RotatingSelectionMode mode) {
         return switch (mode) {
             case MANUAL -> "Manual";
             default -> "Auto";
@@ -508,7 +490,7 @@ public class TeamAssignMenu implements InventoryHolder {
     }
 
     private void toggleTeamPick() {
-        session.setTeamPickEnabled(!session.isTeamPickEnabled());
+        session.lobby().setTeamPickEnabled(!session.lobby().isTeamPickEnabled());
     }
 
     private boolean isUnassignClick(InventoryClickEvent event) {

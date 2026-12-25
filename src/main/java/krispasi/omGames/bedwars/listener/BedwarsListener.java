@@ -5,7 +5,6 @@ import io.papermc.paper.event.player.PrePlayerAttackEntityEvent;
 import krispasi.omGames.bedwars.BedwarsManager;
 import krispasi.omGames.bedwars.event.BedwarsMatchEventType;
 import krispasi.omGames.bedwars.game.GameSession;
-import krispasi.omGames.bedwars.item.CustomItemConfig;
 import krispasi.omGames.bedwars.item.CustomItemData;
 import krispasi.omGames.bedwars.item.CustomItemDefinition;
 import krispasi.omGames.bedwars.item.CustomItemType;
@@ -15,58 +14,29 @@ import krispasi.omGames.bedwars.item.ShopItemData;
 import krispasi.omGames.bedwars.item.TeamSelectItemData;
 import krispasi.omGames.bedwars.model.BlockPoint;
 import krispasi.omGames.bedwars.model.BedLocation;
-import krispasi.omGames.bedwars.model.BedState;
 import krispasi.omGames.bedwars.model.ShopType;
 import krispasi.omGames.bedwars.model.TeamColor;
 import krispasi.omGames.bedwars.recovery.MatchParticipantMarker;
-import krispasi.omGames.bedwars.shop.ShopConfig;
 import krispasi.omGames.bedwars.shop.ShopItemDefinition;
-import krispasi.omGames.bedwars.gui.MapSelectMenu;
-import krispasi.omGames.bedwars.gui.EventSelectMenu;
 import krispasi.omGames.bedwars.gui.LockpickTargetMenu;
-import krispasi.omGames.bedwars.gui.LobbyMenuVillagerMenu;
-import krispasi.omGames.bedwars.gui.RotatingItemMenu;
-import krispasi.omGames.bedwars.gui.ShopMenu;
-import krispasi.omGames.bedwars.gui.SkinSelectMenu;
-import krispasi.omGames.bedwars.gui.SkinTypeMenu;
 import krispasi.omGames.bedwars.gui.TeamAssignMenu;
-import krispasi.omGames.bedwars.gui.TeamPickMenu;
-import krispasi.omGames.bedwars.gui.TimeCapsuleViewMenu;
-import krispasi.omGames.bedwars.gui.UpgradeShopMenu;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
-import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
-import net.kyori.adventure.title.Title;
 import org.bukkit.*;
-import org.bukkit.attribute.Attribute;
-import org.bukkit.attribute.AttributeInstance;
 import org.bukkit.block.Block;
 import org.bukkit.block.Barrel;
-import org.bukkit.block.BlockFace;
 import org.bukkit.block.Container;
-import org.bukkit.block.data.BlockData;
-import org.bukkit.block.data.Directional;
 import org.bukkit.block.data.Openable;
-import org.bukkit.block.data.type.Bed;
-import org.bukkit.Particle.DustOptions;
-import org.bukkit.entity.Egg;
 import org.bukkit.entity.Arrow;
-import org.bukkit.entity.Creeper;
 import org.bukkit.entity.Fireball;
 import org.bukkit.entity.Firework;
-import org.bukkit.entity.IronGolem;
 import org.bukkit.entity.LivingEntity;
-import org.bukkit.entity.ArmorStand;
 import org.bukkit.entity.EnderCrystal;
-import org.bukkit.entity.Mob;
 import org.bukkit.entity.Player;
-import org.bukkit.entity.SmallFireball;
-import org.bukkit.entity.Silverfish;
 import org.bukkit.entity.Snowball;
 import org.bukkit.entity.TNTPrimed;
 import org.bukkit.entity.Trident;
 import org.bukkit.entity.Villager;
-import org.bukkit.enchantments.Enchantment;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
@@ -117,34 +87,16 @@ import org.bukkit.event.player.PlayerTeleportEvent;
 import org.bukkit.event.player.PlayerToggleFlightEvent;
 import org.bukkit.event.player.PlayerVelocityEvent;
 import org.bukkit.inventory.Inventory;
-import org.bukkit.inventory.CraftingInventory;
 import org.bukkit.inventory.ItemStack;
-import org.bukkit.inventory.ItemFlag;
 import org.bukkit.inventory.EquipmentSlot;
-import org.bukkit.inventory.EntityEquipment;
-import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.event.block.Action;
-import org.bukkit.entity.Projectile;
-import org.bukkit.entity.EntityType;
-import org.bukkit.persistence.PersistentDataContainer;
 import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.scheduler.BukkitRunnable;
 import org.bukkit.scheduler.BukkitTask;
 import org.bukkit.util.Vector;
-import org.bukkit.potion.PotionEffect;
-import java.util.concurrent.ThreadLocalRandom;
-import java.util.EnumSet;
-import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
-import java.util.HashMap;
-import java.util.Set;
-import java.util.HashSet;
 import java.util.UUID;
-import java.util.logging.Level;
 import org.bukkit.potion.PotionEffectType;
-import java.util.EnumMap;
-import java.util.Locale;
 
 /**
  * Main Bukkit listener for BedWars gameplay.
@@ -163,99 +115,6 @@ public class BedwarsListener extends BedwarsListenerRuntimeSupport implements Li
     public void onInventoryClick(InventoryClickEvent event) {
         safeHandle("onInventoryClick", () -> {
             Inventory topInventory = event.getView().getTopInventory();
-            if (topInventory.getHolder() instanceof MapSelectMenu menu) {
-                if (event.getRawSlot() >= topInventory.getSize()) {
-                    event.setCancelled(true);
-                    return;
-                }
-                menu.handleClick(event);
-                return;
-            }
-            if (topInventory.getHolder() instanceof TeamAssignMenu menu) {
-                if (event.getRawSlot() >= topInventory.getSize()) {
-                    event.setCancelled(true);
-                    return;
-                }
-                menu.handleClick(event);
-                return;
-            }
-            if (topInventory.getHolder() instanceof EventSelectMenu menu) {
-                if (event.getRawSlot() >= topInventory.getSize()) {
-                    event.setCancelled(true);
-                    return;
-                }
-                menu.handleClick(event);
-                return;
-            }
-            if (topInventory.getHolder() instanceof RotatingItemMenu menu) {
-                if (event.getRawSlot() >= topInventory.getSize()) {
-                    event.setCancelled(true);
-                    return;
-                }
-                menu.handleClick(event);
-                return;
-            }
-            if (topInventory.getHolder() instanceof TeamPickMenu menu) {
-                if (event.getRawSlot() >= topInventory.getSize()) {
-                    event.setCancelled(true);
-                    return;
-                }
-                menu.handleClick(event);
-                return;
-            }
-            if (topInventory.getHolder() instanceof ShopMenu menu) {
-                if (event.getRawSlot() >= topInventory.getSize()) {
-                    event.setCancelled(true);
-                    return;
-                }
-                menu.handleClick(event);
-                return;
-            }
-            if (topInventory.getHolder() instanceof UpgradeShopMenu menu) {
-                if (event.getRawSlot() >= topInventory.getSize()) {
-                    event.setCancelled(true);
-                    return;
-                }
-                menu.handleClick(event);
-                return;
-            }
-            if (topInventory.getHolder() instanceof LockpickTargetMenu menu) {
-                if (event.getRawSlot() >= topInventory.getSize()) {
-                    event.setCancelled(true);
-                    return;
-                }
-                menu.handleClick(event);
-                return;
-            }
-            if (topInventory.getHolder() instanceof TimeCapsuleViewMenu menu) {
-                menu.handleClick(event);
-                return;
-            }
-            if (topInventory.getHolder() instanceof SkinTypeMenu menu) {
-                if (event.getRawSlot() >= topInventory.getSize()) {
-                    event.setCancelled(true);
-                    return;
-                }
-                menu.handleClick(event);
-                return;
-            }
-            if (topInventory.getHolder() instanceof SkinSelectMenu menu) {
-                if (event.getRawSlot() >= topInventory.getSize()) {
-                    event.setCancelled(true);
-                    return;
-                }
-                menu.handleClick(event);
-                return;
-            }
-            if (topInventory.getHolder() instanceof LobbyMenuVillagerMenu menu) {
-                if (event.getRawSlot() >= topInventory.getSize()) {
-                    event.setCancelled(true);
-                    return;
-                }
-                menu.handleClick(event);
-                return;
-            }
-
             GameSession session = bedwarsManager.getActiveSession();
             if (session == null || !session.isActive()) {
                 return;
@@ -263,7 +122,7 @@ public class BedwarsListener extends BedwarsListenerRuntimeSupport implements Li
             if (!(event.getWhoClicked() instanceof Player player)) {
                 return;
             }
-            if (!session.isInArenaWorld(player.getWorld()) || !session.isParticipant(player.getUniqueId())) {
+            if (!session.world().isInArenaWorld(player.getWorld()) || !session.isParticipant(player.getUniqueId())) {
                 return;
             }
             if (isStorageInventory(topInventory)) {
@@ -289,20 +148,6 @@ public class BedwarsListener extends BedwarsListenerRuntimeSupport implements Li
     public void onInventoryDrag(InventoryDragEvent event) {
         safeHandle("onInventoryDrag", () -> {
             Inventory topInventory = event.getView().getTopInventory();
-            if (topInventory.getHolder() instanceof MapSelectMenu
-                    || topInventory.getHolder() instanceof TeamAssignMenu
-                    || topInventory.getHolder() instanceof EventSelectMenu
-                    || topInventory.getHolder() instanceof RotatingItemMenu
-                    || topInventory.getHolder() instanceof ShopMenu
-                    || topInventory.getHolder() instanceof UpgradeShopMenu
-                    || topInventory.getHolder() instanceof LockpickTargetMenu
-                    || topInventory.getHolder() instanceof TimeCapsuleViewMenu
-                    || topInventory.getHolder() instanceof SkinTypeMenu
-                    || topInventory.getHolder() instanceof SkinSelectMenu
-                    || topInventory.getHolder() instanceof LobbyMenuVillagerMenu) {
-                event.setCancelled(true);
-                return;
-            }
             GameSession session = bedwarsManager.getActiveSession();
             if (session == null || !session.isActive()) {
                 return;
@@ -310,7 +155,7 @@ public class BedwarsListener extends BedwarsListenerRuntimeSupport implements Li
             if (!(event.getWhoClicked() instanceof Player player)) {
                 return;
             }
-            if (!session.isInArenaWorld(player.getWorld()) || !session.isParticipant(player.getUniqueId())) {
+            if (!session.world().isInArenaWorld(player.getWorld()) || !session.isParticipant(player.getUniqueId())) {
                 return;
             }
             if (isStorageInventory(topInventory) && isBlockedStorageItem(event.getOldCursor())) {
@@ -345,7 +190,7 @@ public class BedwarsListener extends BedwarsListenerRuntimeSupport implements Li
             if (!session.handleTimeCapsuleInventoryClose(player, event.getInventory())) {
                 return;
             }
-            if (session.isParticipant(player.getUniqueId()) && session.isInArenaWorld(player.getWorld())) {
+            if (session.isParticipant(player.getUniqueId()) && session.world().isInArenaWorld(player.getWorld())) {
                 scheduleEquipmentUnbreakable(player, session);
                 scheduleToolTierSync(player, session);
             }
@@ -409,7 +254,7 @@ public class BedwarsListener extends BedwarsListenerRuntimeSupport implements Li
             }
             event.setCancelled(true);
             GameSession session = bedwarsManager.getActiveSession();
-            if (session == null || !session.isInArenaWorld(player.getWorld())) {
+            if (session == null || !session.world().isInArenaWorld(player.getWorld())) {
                 player.sendMessage(Component.text("Ender chests are disabled in BedWars.", NamedTextColor.RED));
                 return;
             }
@@ -425,18 +270,18 @@ public class BedwarsListener extends BedwarsListenerRuntimeSupport implements Li
             }
             event.setCancelled(true);
             if (!holdingLockpick) {
-                session.openAccessibleEnderChest(player, clickedBlock, true);
+                session.enderChests().openAccessibleEnderChest(player, clickedBlock, true);
                 return;
             }
-            TeamColor ownerTeam = session.resolveBaseOwner(clickedBlock);
+            TeamColor ownerTeam = session.bases().resolveBaseOwner(clickedBlock);
             TeamColor playerTeam = session.getTeam(player.getUniqueId());
             if (ownerTeam == null || ownerTeam == playerTeam) {
-                session.openAccessibleEnderChest(player, clickedBlock, true);
+                session.enderChests().openAccessibleEnderChest(player, clickedBlock, true);
                 return;
             }
-            UUID ownerId = session.resolveAccessibleEnderChestOwner(player, clickedBlock, true);
+            UUID ownerId = session.enderChests().resolveAccessibleEnderChestOwner(player, clickedBlock, true);
             if (ownerId != null && !ownerId.equals(player.getUniqueId())) {
-                session.openAccessibleEnderChest(player, clickedBlock, true);
+                session.enderChests().openAccessibleEnderChest(player, clickedBlock, true);
                 return;
             }
             new LockpickTargetMenu(session, player, clickedBlock, ownerTeam).open(player);
@@ -462,11 +307,11 @@ public class BedwarsListener extends BedwarsListenerRuntimeSupport implements Li
                 return;
             }
             Player player = event.getPlayer();
-            if (!session.isInArenaWorld(player.getWorld()) || !session.isParticipant(player.getUniqueId())) {
+            if (!session.world().isInArenaWorld(player.getWorld()) || !session.isParticipant(player.getUniqueId())) {
                 return;
             }
-            TeamColor ownerTeam = session.resolveBaseOwner(clickedBlock);
-            if (ownerTeam == null || session.canAccessBaseChest(player, clickedBlock)) {
+            TeamColor ownerTeam = session.bases().resolveBaseOwner(clickedBlock);
+            if (ownerTeam == null || session.enderChests().canAccessBaseChest(player, clickedBlock)) {
                 return;
             }
             ItemStack item = resolveInteractItem(event, player);
@@ -529,7 +374,7 @@ public class BedwarsListener extends BedwarsListenerRuntimeSupport implements Li
                 return;
             }
             GameSession session = bedwarsManager.getActiveSession();
-            if (session != null && session.isLobby() && session.isInArenaWorld(player.getWorld())) {
+            if (session != null && session.isLobby() && session.world().isInArenaWorld(player.getWorld())) {
                 if (event.getHand() == EquipmentSlot.OFF_HAND) {
                     return;
                 }
@@ -537,12 +382,12 @@ public class BedwarsListener extends BedwarsListenerRuntimeSupport implements Li
                     String actionId = LobbyControlItemData.getAction(item);
                     if (actionId != null) {
                         event.setCancelled(true);
-                        if (!session.isLobbyInitiator(player.getUniqueId())) {
+                        if (!session.lobby().isLobbyInitiator(player.getUniqueId())) {
                             return;
                         }
                         switch (actionId) {
-                            case "skip" -> session.skipLobbyCountdown();
-                            case "pause" -> session.toggleLobbyCountdownPause();
+                            case "skip" -> session.lobby().skipLobbyCountdown();
+                            case "pause" -> session.lobby().toggleLobbyCountdownPause();
                             case "manage" -> new TeamAssignMenu(bedwarsManager, session).open(player);
                             default -> {
                             }
@@ -551,7 +396,7 @@ public class BedwarsListener extends BedwarsListenerRuntimeSupport implements Li
                     }
                     if (TeamSelectItemData.isTeamSelectItem(item)) {
                         event.setCancelled(true);
-                        session.openTeamPickMenu(player);
+                        session.lobby().openTeamPickMenu(player);
                         return;
                     }
                 }
@@ -559,7 +404,7 @@ public class BedwarsListener extends BedwarsListenerRuntimeSupport implements Li
             if (session == null || !session.isRunning()) {
                 return;
             }
-            if (!session.isInArenaWorld(player.getWorld()) || !session.isParticipant(player.getUniqueId())) {
+            if (!session.world().isInArenaWorld(player.getWorld()) || !session.isParticipant(player.getUniqueId())) {
                 return;
             }
             CustomItemDefinition custom = resolveCustomItem(item);
@@ -698,7 +543,7 @@ public class BedwarsListener extends BedwarsListenerRuntimeSupport implements Li
             if (session == null || !session.isRunning()) {
                 return;
             }
-            if (!session.isInArenaWorld(player.getWorld()) || !session.isParticipant(player.getUniqueId())) {
+            if (!session.world().isInArenaWorld(player.getWorld()) || !session.isParticipant(player.getUniqueId())) {
                 return;
             }
             ItemStack consumable = event.getConsumable();
@@ -729,7 +574,7 @@ public class BedwarsListener extends BedwarsListenerRuntimeSupport implements Li
                 return;
             }
             Player player = event.getPlayer();
-            if (!session.isInArenaWorld(player.getWorld()) || !session.isParticipant(player.getUniqueId())) {
+            if (!session.world().isInArenaWorld(player.getWorld()) || !session.isParticipant(player.getUniqueId())) {
                 return;
             }
             ItemStack item = player.getInventory().getItemInMainHand();
@@ -753,7 +598,7 @@ public class BedwarsListener extends BedwarsListenerRuntimeSupport implements Li
                 return;
             }
             Player player = event.getPlayer();
-            if (!session.isInArenaWorld(player.getWorld()) || !session.isParticipant(player.getUniqueId())) {
+            if (!session.world().isInArenaWorld(player.getWorld()) || !session.isParticipant(player.getUniqueId())) {
                 return;
             }
             if (!event.willAttack()) {
@@ -783,7 +628,7 @@ public class BedwarsListener extends BedwarsListenerRuntimeSupport implements Li
                 return;
             }
             Player player = event.getPlayer();
-            if (!session.isInArenaWorld(player.getWorld()) || !session.isParticipant(player.getUniqueId())) {
+            if (!session.world().isInArenaWorld(player.getWorld()) || !session.isParticipant(player.getUniqueId())) {
                 return;
             }
             ItemStack item = event.getItem();
@@ -807,7 +652,7 @@ public class BedwarsListener extends BedwarsListenerRuntimeSupport implements Li
                 return;
             }
             Player player = event.getPlayer();
-            if (!session.isInArenaWorld(player.getWorld()) || !session.isParticipant(player.getUniqueId())) {
+            if (!session.world().isInArenaWorld(player.getWorld()) || !session.isParticipant(player.getUniqueId())) {
                 return;
             }
             if (!consumeBlockedLungingSpearVelocity(player)) {
@@ -826,7 +671,7 @@ public class BedwarsListener extends BedwarsListenerRuntimeSupport implements Li
                 return;
             }
             Player player = event.getPlayer();
-            if (!session.isInArenaWorld(player.getWorld()) || !session.isParticipant(player.getUniqueId())) {
+            if (!session.world().isInArenaWorld(player.getWorld()) || !session.isParticipant(player.getUniqueId())) {
                 return;
             }
             if (!session.handleElytraStrikeFlightToggle(player)) {
@@ -849,9 +694,9 @@ public class BedwarsListener extends BedwarsListenerRuntimeSupport implements Li
             if (session == null || !session.isRunning()) {
                 return;
             }
-            if (!session.isInArenaWorld(trident.getWorld())
+            if (!session.world().isInArenaWorld(trident.getWorld())
                     || !session.isParticipant(owner.getUniqueId())
-                    || !session.isInArenaWorld(owner.getWorld())) {
+                    || !session.world().isInArenaWorld(owner.getWorld())) {
                 return;
             }
             ItemStack tridentItem = resolveThrownTridentItem(trident);
@@ -870,7 +715,7 @@ public class BedwarsListener extends BedwarsListenerRuntimeSupport implements Li
                 return;
             }
             Player player = event.getPlayer();
-            if (!session.isInArenaWorld(player.getWorld()) || !session.isParticipant(player.getUniqueId())) {
+            if (!session.world().isInArenaWorld(player.getWorld()) || !session.isParticipant(player.getUniqueId())) {
                 return;
             }
             ItemStack consumed = event.getItem();
@@ -887,7 +732,7 @@ public class BedwarsListener extends BedwarsListenerRuntimeSupport implements Li
             if (immunitySeconds <= 0) {
                 return;
             }
-            session.grantTrapImmunity(player.getUniqueId(), immunitySeconds);
+            session.traps().grantTrapImmunity(player.getUniqueId(), immunitySeconds);
             player.sendMessage(Component.text("Magic Milk activated! Trap immunity for " + immunitySeconds + "s.", NamedTextColor.AQUA));
         });
     }
@@ -911,16 +756,16 @@ public class BedwarsListener extends BedwarsListenerRuntimeSupport implements Li
             if (session == null || !session.isActive()) {
                 return;
             }
-            if (!session.isInArenaWorld(player.getWorld()) || !session.isParticipant(player.getUniqueId())) {
+            if (!session.world().isInArenaWorld(player.getWorld()) || !session.isParticipant(player.getUniqueId())) {
                 return;
             }
             event.setCancelled(true);
             Inventory target = null;
             if (type == Material.ENDER_CHEST) {
-                target = session.getAccessibleEnderChest(player, block, true);
+                target = session.enderChests().getAccessibleEnderChest(player, block, true);
             } else if (block.getState() instanceof Container container) {
-                TeamColor ownerTeam = session.resolveBaseOwner(block);
-                if (ownerTeam != null && !session.canAccessBaseChest(player, block)) {
+                TeamColor ownerTeam = session.bases().resolveBaseOwner(block);
+                if (ownerTeam != null && !session.enderChests().canAccessBaseChest(player, block)) {
                     sendLockedBaseChestMessage(player, ownerTeam);
                     return;
                 }
@@ -966,14 +811,14 @@ public class BedwarsListener extends BedwarsListenerRuntimeSupport implements Li
             if (session == null || !session.isActive()) {
                 return;
             }
-            if (!session.isInArenaWorld(player.getWorld()) || !session.isParticipant(player.getUniqueId())) {
+            if (!session.world().isInArenaWorld(player.getWorld()) || !session.isParticipant(player.getUniqueId())) {
                 return;
             }
             event.setCancelled(true);
             ShopType type = villager.getScoreboardTags().contains(GameSession.UPGRADES_SHOP_TAG)
                     ? ShopType.UPGRADES
                     : ShopType.ITEM;
-            session.openShop(player, type);
+            session.shopkeepers().openShop(player, type);
         });
     }
 
@@ -1003,7 +848,7 @@ public class BedwarsListener extends BedwarsListenerRuntimeSupport implements Li
     public void onEntityExplode(EntityExplodeEvent event) {
         safeHandle("onEntityExplode", () -> {
             GameSession session = bedwarsManager.getActiveSession();
-            if (session == null || !session.isRunning() || !session.isInArenaWorld(event.getEntity().getWorld())) {
+            if (session == null || !session.isRunning() || !session.world().isInArenaWorld(event.getEntity().getWorld())) {
                 if (bedwarsManager.isBedwarsWorld(event.getEntity().getWorld().getName())) {
                     event.blockList().clear();
                 }
@@ -1040,7 +885,7 @@ public class BedwarsListener extends BedwarsListenerRuntimeSupport implements Li
             if (session == null || !session.isRunning()) {
                 return;
             }
-            if (firework == null || !session.isInArenaWorld(firework.getWorld())) {
+            if (firework == null || !session.world().isInArenaWorld(firework.getWorld())) {
                 return;
             }
             Double explosionPower = FireworkData.getExplosionPower(firework.getFireworkMeta());
@@ -1073,7 +918,7 @@ public class BedwarsListener extends BedwarsListenerRuntimeSupport implements Li
                 if (!session.isParticipant(target.getUniqueId()) || target.getGameMode() == org.bukkit.GameMode.SPECTATOR) {
                     continue;
                 }
-                if (session.hasRespawnProtection(target.getUniqueId())) {
+                if (session.respawns().hasRespawnProtection(target.getUniqueId())) {
                     continue;
                 }
                 if (ownerTeam != null && ownerTeam == session.getTeam(target.getUniqueId())) {
@@ -1086,7 +931,7 @@ public class BedwarsListener extends BedwarsListenerRuntimeSupport implements Li
                 if (damage > 0.0) {
                     if (damager != null) {
                         target.damage(damage, damager);
-                        session.recordCombat(damager.getUniqueId(), target.getUniqueId());
+                        session.combat().recordCombat(damager.getUniqueId(), target.getUniqueId());
                     } else {
                         target.damage(damage);
                     }
@@ -1099,7 +944,7 @@ public class BedwarsListener extends BedwarsListenerRuntimeSupport implements Li
                         target.setVelocity(target.getVelocity().add(direction.setY(0.3)));
                     }
                 }
-                session.recordDamage(target.getUniqueId());
+                session.combat().recordDamage(target.getUniqueId());
             }
         });
     }
@@ -1138,7 +983,7 @@ public class BedwarsListener extends BedwarsListenerRuntimeSupport implements Li
             if (session == null || !session.isActive()) {
                 return;
             }
-            if (!session.isInArenaWorld(player.getWorld()) || !session.isParticipant(player.getUniqueId())) {
+            if (!session.world().isInArenaWorld(player.getWorld()) || !session.isParticipant(player.getUniqueId())) {
                 return;
             }
             event.setCancelled(true);
@@ -1149,7 +994,7 @@ public class BedwarsListener extends BedwarsListenerRuntimeSupport implements Li
     public void onBlockExplode(BlockExplodeEvent event) {
         safeHandle("onBlockExplode", () -> {
             GameSession session = bedwarsManager.getActiveSession();
-            if (session == null || !session.isRunning() || !session.isInArenaWorld(event.getBlock().getWorld())) {
+            if (session == null || !session.isRunning() || !session.world().isInArenaWorld(event.getBlock().getWorld())) {
                 if (bedwarsManager.isBedwarsWorld(event.getBlock().getWorld().getName())) {
                     event.blockList().clear();
                 }
@@ -1191,7 +1036,7 @@ public class BedwarsListener extends BedwarsListenerRuntimeSupport implements Li
             if (!session.isParticipant(player.getUniqueId()) || !session.isFrozen(player.getUniqueId())) {
                 return;
             }
-            if (!session.isInArenaWorld(player.getWorld())) {
+            if (!session.world().isInArenaWorld(player.getWorld())) {
                 return;
             }
             if (to == null) {
@@ -1211,13 +1056,13 @@ public class BedwarsListener extends BedwarsListenerRuntimeSupport implements Li
         safeHandle("onBlockPlace", () -> {
             Player player = event.getPlayer();
             GameSession session = bedwarsManager.getActiveSession();
-            if (session == null || !session.isInArenaWorld(player.getWorld())) {
+            if (session == null || !session.world().isInArenaWorld(player.getWorld())) {
                 if (isBuildingBlocked(player)) {
                     event.setCancelled(true);
                 }
                 return;
             }
-            if (session.isEditor(player.getUniqueId())) {
+            if (session.spectators().isEditor(player.getUniqueId())) {
                 return;
             }
             if (!session.isParticipant(player.getUniqueId())) {
@@ -1235,12 +1080,12 @@ public class BedwarsListener extends BedwarsListenerRuntimeSupport implements Li
             }
             Block block = event.getBlockPlaced();
             BlockPoint point = new BlockPoint(block.getX(), block.getY(), block.getZ());
-            if (!session.isInsideMap(point)) {
+            if (!session.world().isInsideMap(point)) {
                 event.setCancelled(true);
                 player.sendMessage(Component.text("You cannot place blocks outside the map.", NamedTextColor.RED));
                 return;
             }
-            if (session.isPlacementBlocked(point)) {
+            if (session.world().isPlacementBlocked(point)) {
                 event.setCancelled(true);
                 player.sendMessage(Component.text("You cannot place blocks here.", NamedTextColor.RED));
                 return;
@@ -1257,10 +1102,10 @@ public class BedwarsListener extends BedwarsListenerRuntimeSupport implements Li
                 consumeSingleItem(player, event.getHand());
                 return;
             }
-            session.rememberOriginalBlock(event.getBlockReplacedState());
+            session.world().rememberOriginalBlock(event.getBlockReplacedState());
             if (isPlaceableBedItem(event.getItemInHand())) {
                 BedLocation location = resolvePlacedBedLocation(block);
-                if (location == null || !session.placeTeamBed(player, location)) {
+                if (location == null || !session.beds().placeTeamBed(player, location)) {
                     event.setCancelled(true);
                 }
                 return;
@@ -1271,7 +1116,7 @@ public class BedwarsListener extends BedwarsListenerRuntimeSupport implements Li
                 }
                 return;
             }
-            session.recordPlacedBlock(point, event.getItemInHand());
+            session.world().recordPlacedBlock(point, event.getItemInHand());
         });
     }
 
@@ -1280,13 +1125,13 @@ public class BedwarsListener extends BedwarsListenerRuntimeSupport implements Li
         safeHandle("onPlayerBucketEmpty", () -> {
             Player player = event.getPlayer();
             GameSession session = bedwarsManager.getActiveSession();
-            if (session == null || !session.isInArenaWorld(player.getWorld())) {
+            if (session == null || !session.world().isInArenaWorld(player.getWorld())) {
                 if (isBuildingBlocked(player)) {
                     event.setCancelled(true);
                 }
                 return;
             }
-            if (session.isEditor(player.getUniqueId())) {
+            if (session.spectators().isEditor(player.getUniqueId())) {
                 return;
             }
             if (!session.isParticipant(player.getUniqueId())) {
@@ -1301,12 +1146,12 @@ public class BedwarsListener extends BedwarsListenerRuntimeSupport implements Li
             }
             Block block = event.getBlock();
             BlockPoint point = new BlockPoint(block.getX(), block.getY(), block.getZ());
-            if (!session.isInsideMap(point) || session.isPlacementBlocked(point)) {
+            if (!session.world().isInsideMap(point) || session.world().isPlacementBlocked(point)) {
                 event.setCancelled(true);
                 player.sendMessage(Component.text("You cannot place blocks here.", NamedTextColor.RED));
                 return;
             }
-            session.rememberOriginalBlock(block.getState());
+            session.world().rememberOriginalBlock(block.getState());
         });
     }
 
@@ -1315,20 +1160,20 @@ public class BedwarsListener extends BedwarsListenerRuntimeSupport implements Li
         safeHandle("onPlayerBucketFill", () -> {
             Player player = event.getPlayer();
             GameSession session = bedwarsManager.getActiveSession();
-            if (session == null || !session.isInArenaWorld(player.getWorld())) {
+            if (session == null || !session.world().isInArenaWorld(player.getWorld())) {
                 if (isBuildingBlocked(player)) {
                     event.setCancelled(true);
                 }
                 return;
             }
-            if (session.isEditor(player.getUniqueId()) || !session.isActive()) {
+            if (session.spectators().isEditor(player.getUniqueId()) || !session.isActive()) {
                 return;
             }
             Block block = event.getBlock();
             // Water that belongs to the map stays; only fluid from this match can be picked up.
             if (!session.isRunning()
                     || !session.isParticipant(player.getUniqueId())
-                    || !session.isChangedBlock(new BlockPoint(block.getX(), block.getY(), block.getZ()))) {
+                    || !session.world().isChangedBlock(new BlockPoint(block.getX(), block.getY(), block.getZ()))) {
                 event.setCancelled(true);
             }
         });
@@ -1338,15 +1183,15 @@ public class BedwarsListener extends BedwarsListenerRuntimeSupport implements Li
     public void onFluidFlow(BlockFromToEvent event) {
         safeHandle("onFluidFlow", () -> {
             GameSession session = bedwarsManager.getActiveSession();
-            if (session == null || !session.isRunning() || !session.isInArenaWorld(event.getBlock().getWorld())) {
+            if (session == null || !session.isRunning() || !session.world().isInArenaWorld(event.getBlock().getWorld())) {
                 return;
             }
             Block target = event.getToBlock();
-            if (!session.isInsideMap(new BlockPoint(target.getX(), target.getY(), target.getZ()))) {
+            if (!session.world().isInsideMap(new BlockPoint(target.getX(), target.getY(), target.getZ()))) {
                 event.setCancelled(true);
                 return;
             }
-            session.rememberOriginalBlock(target.getState());
+            session.world().rememberOriginalBlock(target.getState());
         });
     }
 
@@ -1354,10 +1199,10 @@ public class BedwarsListener extends BedwarsListenerRuntimeSupport implements Li
     public void onBlockForm(BlockFormEvent event) {
         safeHandle("onBlockForm", () -> {
             GameSession session = bedwarsManager.getActiveSession();
-            if (session == null || !session.isRunning() || !session.isInArenaWorld(event.getBlock().getWorld())) {
+            if (session == null || !session.isRunning() || !session.world().isInArenaWorld(event.getBlock().getWorld())) {
                 return;
             }
-            session.rememberOriginalBlock(event.getBlock().getState());
+            session.world().rememberOriginalBlock(event.getBlock().getState());
         });
     }
 
@@ -1366,13 +1211,13 @@ public class BedwarsListener extends BedwarsListenerRuntimeSupport implements Li
         safeHandle("onBlockMultiPlace", () -> {
             Player player = event.getPlayer();
             GameSession session = bedwarsManager.getActiveSession();
-            if (session == null || !session.isInArenaWorld(player.getWorld())) {
+            if (session == null || !session.world().isInArenaWorld(player.getWorld())) {
                 if (isBuildingBlocked(player)) {
                     event.setCancelled(true);
                 }
                 return;
             }
-            if (session.isEditor(player.getUniqueId())) {
+            if (session.spectators().isEditor(player.getUniqueId())) {
                 return;
             }
             if (!session.isParticipant(player.getUniqueId())) {
@@ -1388,29 +1233,29 @@ public class BedwarsListener extends BedwarsListenerRuntimeSupport implements Li
             for (org.bukkit.block.BlockState state : event.getReplacedBlockStates()) {
                 Block block = state.getBlock();
                 BlockPoint point = new BlockPoint(block.getX(), block.getY(), block.getZ());
-                if (!session.isInsideMap(point)) {
+                if (!session.world().isInsideMap(point)) {
                     event.setCancelled(true);
                     player.sendMessage(Component.text("You cannot place blocks outside the map.", NamedTextColor.RED));
                     return;
                 }
-                if (session.isPlacementBlocked(point)) {
+                if (session.world().isPlacementBlocked(point)) {
                     event.setCancelled(true);
                     player.sendMessage(Component.text("You cannot place blocks here.", NamedTextColor.RED));
                     return;
                 }
             }
-            event.getReplacedBlockStates().forEach(session::rememberOriginalBlock);
+            event.getReplacedBlockStates().forEach(session.world()::rememberOriginalBlock);
             ItemStack placedItem = event.getItemInHand();
             if (isPlaceableBedItem(placedItem)) {
                 BedLocation location = resolvePlacedBedLocation(event.getBlockPlaced());
-                if (location == null || !session.placeTeamBed(player, location)) {
+                if (location == null || !session.beds().placeTeamBed(player, location)) {
                     event.setCancelled(true);
                 }
                 return;
             }
             for (org.bukkit.block.BlockState state : event.getReplacedBlockStates()) {
                 Block block = state.getBlock();
-                session.recordPlacedBlock(new BlockPoint(block.getX(), block.getY(), block.getZ()), placedItem);
+                session.world().recordPlacedBlock(new BlockPoint(block.getX(), block.getY(), block.getZ()), placedItem);
             }
         });
     }
@@ -1420,13 +1265,13 @@ public class BedwarsListener extends BedwarsListenerRuntimeSupport implements Li
         safeHandle("onBlockBreak", () -> {
             Player player = event.getPlayer();
             GameSession session = bedwarsManager.getActiveSession();
-            if (session == null || !session.isInArenaWorld(player.getWorld())) {
+            if (session == null || !session.world().isInArenaWorld(player.getWorld())) {
                 if (isBuildingBlocked(player)) {
                     event.setCancelled(true);
                 }
                 return;
             }
-            if (session.isEditor(player.getUniqueId())) {
+            if (session.spectators().isEditor(player.getUniqueId())) {
                 return;
             }
             if (!session.isParticipant(player.getUniqueId())) {
@@ -1441,7 +1286,7 @@ public class BedwarsListener extends BedwarsListenerRuntimeSupport implements Li
             }
             Block block = event.getBlock();
             BlockPoint point = new BlockPoint(block.getX(), block.getY(), block.getZ());
-            TeamColor bedOwner = session.getBedOwner(point);
+            TeamColor bedOwner = session.beds().getBedOwner(point);
             if (bedOwner != null) {
                 TeamColor breakerTeam = session.getTeam(player.getUniqueId());
                 if (bedOwner == breakerTeam) {
@@ -1450,33 +1295,33 @@ public class BedwarsListener extends BedwarsListenerRuntimeSupport implements Li
                     return;
                 }
                 event.setDropItems(false);
-                session.handleBedDestroyed(bedOwner, player);
+                session.beds().handleBedDestroyed(bedOwner, player);
                 return;
             }
-            if (!session.isInsideMap(point)) {
+            if (!session.world().isInsideMap(point)) {
                 event.setCancelled(true);
                 player.sendMessage(Component.text("You cannot break blocks outside the map.", NamedTextColor.RED));
                 return;
             }
-            if (!session.isPlacedBlock(point)) {
+            if (!session.world().isPlacedBlock(point)) {
                 event.setCancelled(true);
                 player.sendMessage(Component.text("You can only break blocks placed in this game.", NamedTextColor.RED));
                 return;
             }
             if (block.getState() instanceof Barrel barrel) {
-                List<ItemStack> storedLoot = session.claimMoonBigAsteroidCrateLoot(point);
+                List<ItemStack> storedLoot = session.events().claimMoonBigAsteroidCrateLoot(point);
                 for (ItemStack item : storedLoot) {
                     if (item == null || item.getType() == Material.AIR || item.getAmount() <= 0) {
                         continue;
                     }
                     block.getWorld().dropItemNaturally(block.getLocation(), item.clone());
                 }
-                session.removePlacedBlock(point);
+                session.world().removePlacedBlock(point);
                 block.setType(Material.AIR, false);
                 event.setCancelled(true);
                 return;
             }
-            ItemStack drop = session.removePlacedBlockItem(point);
+            ItemStack drop = session.world().removePlacedBlockItem(point);
             dropPlacedBlock(block, drop);
             event.setCancelled(true);
         });
@@ -1491,7 +1336,7 @@ public class BedwarsListener extends BedwarsListenerRuntimeSupport implements Li
                 event.setCancelled(true);
                 return;
             }
-            if (session == null || !session.isInArenaWorld(event.getEntity().getWorld())) {
+            if (session == null || !session.world().isInArenaWorld(event.getEntity().getWorld())) {
                 if (event.getEntity() instanceof Player victim
                         && bedwarsManager.isBedwarsWorld(victim.getWorld().getName())) {
                     event.setCancelled(true);
@@ -1543,7 +1388,7 @@ public class BedwarsListener extends BedwarsListenerRuntimeSupport implements Li
                 TeamColor ownerTeam = getSummonTeam(crystal);
                 TeamColor victimTeam = session.getTeam(victim.getUniqueId());
                 CustomItemDefinition custom = getCustomEntity(crystal);
-                double crystalDamage = session.getCrystalContactDamage(custom != null ? custom.getDamage() : 0.0);
+                double crystalDamage = session.events().getCrystalContactDamage(custom != null ? custom.getDamage() : 0.0);
                 if (ownerTeam != null && victimTeam != null && ownerTeam == victimTeam && crystalDamage <= 0.0) {
                     event.setCancelled(true);
                     return;
@@ -1577,9 +1422,9 @@ public class BedwarsListener extends BedwarsListenerRuntimeSupport implements Li
             Player attacker = resolveAttacker(event);
             if (attacker != null
                     && session.isParticipant(attacker.getUniqueId())
-                    && session.isInArenaWorld(attacker.getWorld())
-                    && session.hasRespawnProtection(attacker.getUniqueId())) {
-                session.removeRespawnProtection(attacker.getUniqueId());
+                    && session.world().isInArenaWorld(attacker.getWorld())
+                    && session.respawns().hasRespawnProtection(attacker.getUniqueId())) {
+                session.respawns().removeRespawnProtection(attacker.getUniqueId());
             }
             if (session.isSpinjitzuDamageImmune(victim, event.getCause())) {
                 event.setCancelled(true);
@@ -1605,7 +1450,7 @@ public class BedwarsListener extends BedwarsListenerRuntimeSupport implements Li
                 event.setCancelled(true);
                 return;
             }
-            if (session.hasRespawnProtection(victim.getUniqueId())) {
+            if (session.respawns().hasRespawnProtection(victim.getUniqueId())) {
                 event.setCancelled(true);
                 return;
             }
@@ -1671,12 +1516,12 @@ public class BedwarsListener extends BedwarsListenerRuntimeSupport implements Li
                 TeamColor attackerTeam = session.getTeam(attacker.getUniqueId());
                 TeamColor victimTeam = session.getTeam(victim.getUniqueId());
                 if (attackerTeam != null && victimTeam != null && attackerTeam != victimTeam) {
-                    session.recordCombat(attacker.getUniqueId(), victim.getUniqueId());
-                    session.handleMatchEventDamage(attacker, victim, event.getFinalDamage());
+                    session.combat().recordCombat(attacker.getUniqueId(), victim.getUniqueId());
+                    session.events().handleMatchEventDamage(attacker, victim, event.getFinalDamage());
                 }
             }
             if (!event.isCancelled() && session.isParticipant(victim.getUniqueId())) {
-                session.recordDamage(victim.getUniqueId());
+                session.combat().recordDamage(victim.getUniqueId());
             }
         });
     }
@@ -1692,7 +1537,7 @@ public class BedwarsListener extends BedwarsListenerRuntimeSupport implements Li
                 if (session == null || !session.isRunning()) {
                     return;
                 }
-                if (!session.isInArenaWorld(event.getEntity().getWorld())) {
+                if (!session.world().isInArenaWorld(event.getEntity().getWorld())) {
                     return;
                 }
                 if (session.isWardenFamilyEntity(event.getEntity())) {
@@ -1707,7 +1552,7 @@ public class BedwarsListener extends BedwarsListenerRuntimeSupport implements Li
                 }
                 return;
             }
-            if (session == null || !session.isInArenaWorld(player.getWorld())) {
+            if (session == null || !session.world().isInArenaWorld(player.getWorld())) {
                 if (bedwarsManager.isBedwarsWorld(player.getWorld().getName())
                         && event.getCause() != EntityDamageEvent.DamageCause.VOID) {
                     event.setCancelled(true);
@@ -1727,7 +1572,7 @@ public class BedwarsListener extends BedwarsListenerRuntimeSupport implements Li
                     return;
                 }
                 event.setDamage(1000.0);
-                session.recordDamage(player.getUniqueId());
+                session.combat().recordDamage(player.getUniqueId());
                 return;
             }
             if (!session.isRunning()) {
@@ -1740,12 +1585,12 @@ public class BedwarsListener extends BedwarsListenerRuntimeSupport implements Li
                     event.setCancelled(true);
                     return;
                 }
-                if (session.hasRespawnProtection(player.getUniqueId())) {
+                if (session.respawns().hasRespawnProtection(player.getUniqueId())) {
                     event.setCancelled(true);
                     return;
                 }
                 if (event.getCause() == EntityDamageEvent.DamageCause.FALL
-                        && session.getActiveMatchEvent() == BedwarsMatchEventType.MOON_BIG) {
+                        && session.events().getActiveMatchEvent() == BedwarsMatchEventType.MOON_BIG) {
                     event.setCancelled(true);
                     player.setFallDistance(0.0f);
                     return;
@@ -1761,13 +1606,13 @@ public class BedwarsListener extends BedwarsListenerRuntimeSupport implements Li
                         event.setCancelled(true);
                         return;
                     }
-                    session.recordDamage(player.getUniqueId());
+                    session.combat().recordDamage(player.getUniqueId());
                     return;
                 }
                 event.setCancelled(true);
                 return;
             }
-            if (session.hasRespawnProtection(player.getUniqueId())) {
+            if (session.respawns().hasRespawnProtection(player.getUniqueId())) {
                 event.setCancelled(true);
             }
         });
@@ -1781,7 +1626,7 @@ public class BedwarsListener extends BedwarsListenerRuntimeSupport implements Li
                 if (session == null || !session.isRunning()) {
                     return;
                 }
-                if (!session.isInArenaWorld(event.getEntity().getWorld())) {
+                if (!session.world().isInArenaWorld(event.getEntity().getWorld())) {
                     return;
                 }
                 return;
@@ -1789,7 +1634,7 @@ public class BedwarsListener extends BedwarsListenerRuntimeSupport implements Li
             if (session == null || !session.isRunning()) {
                 return;
             }
-            if (!session.isParticipant(player.getUniqueId()) || !session.isInArenaWorld(player.getWorld())) {
+            if (!session.isParticipant(player.getUniqueId()) || !session.world().isInArenaWorld(player.getWorld())) {
                 return;
             }
             if (event.getRegainReason() == EntityRegainHealthEvent.RegainReason.SATIATED) {
@@ -1820,7 +1665,7 @@ public class BedwarsListener extends BedwarsListenerRuntimeSupport implements Li
                 return;
             }
             if (!session.isParticipant(target.getUniqueId())
-                    || !session.isInArenaWorld(target.getWorld())
+                    || !session.world().isInArenaWorld(target.getWorld())
                     || target.getGameMode() == org.bukkit.GameMode.SPECTATOR) {
                 event.setCancelled(true);
                 return;
@@ -1842,7 +1687,7 @@ public class BedwarsListener extends BedwarsListenerRuntimeSupport implements Li
             if (session == null || !session.isRunning()) {
                 return;
             }
-            if (!session.isInArenaWorld(event.getEntity().getWorld())) {
+            if (!session.world().isInArenaWorld(event.getEntity().getWorld())) {
                 return;
             }
             if (event.getEntity() instanceof Snowball snowball) {
@@ -1927,14 +1772,14 @@ public class BedwarsListener extends BedwarsListenerRuntimeSupport implements Li
                 return;
             }
             Player player = event.getPlayer();
-            if (!session.isParticipant(player.getUniqueId()) || !session.isInArenaWorld(player.getWorld())) {
+            if (!session.isParticipant(player.getUniqueId()) || !session.world().isInArenaWorld(player.getWorld())) {
                 return;
             }
             if (session.isStarting()) {
                 event.setCancelled(true);
                 return;
             }
-            if (session.isInCombat(player.getUniqueId())) {
+            if (session.combat().isInCombat(player.getUniqueId())) {
                 event.setCancelled(true);
                 player.sendMessage(Component.text("You cannot drop items while in combat.", NamedTextColor.RED));
                 return;
@@ -1960,7 +1805,7 @@ public class BedwarsListener extends BedwarsListenerRuntimeSupport implements Li
                         if (!session.isActive() || !session.isParticipant(player.getUniqueId())) {
                             return;
                         }
-                        if (!session.isInArenaWorld(player.getWorld())) {
+                        if (!session.world().isInArenaWorld(player.getWorld())) {
                             return;
                         }
                         if (hasAnySword(player)) {
@@ -1972,7 +1817,7 @@ public class BedwarsListener extends BedwarsListenerRuntimeSupport implements Li
                         } else {
                             player.getInventory().addItem(wooden);
                         }
-                        session.applyUpgradesTo(player);
+                        session.upgrades().applyUpgradesTo(player);
                         player.updateInventory();
                     }
                 }.runTask(bedwarsManager.getPlugin());
@@ -1990,7 +1835,7 @@ public class BedwarsListener extends BedwarsListenerRuntimeSupport implements Li
             if (session == null || !session.isActive()) {
                 return;
             }
-            if (!session.isInArenaWorld(player.getWorld()) || !session.isParticipant(player.getUniqueId())) {
+            if (!session.world().isInArenaWorld(player.getWorld()) || !session.isParticipant(player.getUniqueId())) {
                 return;
             }
             ItemStack stack = event.getItem().getItemStack();
@@ -2006,7 +1851,7 @@ public class BedwarsListener extends BedwarsListenerRuntimeSupport implements Li
             if (shopItemId != null && bedwarsManager.getShopConfig() != null) {
                 ShopItemDefinition definition = bedwarsManager.getShopConfig().getItem(shopItemId);
                 if (definition != null && definition.getMaxCarryAmount() > 0
-                        && !session.canCarryAdditionalAmount(player, definition, stack.getAmount())) {
+                        && !session.purchases().canCarryAdditionalAmount(player, definition, stack.getAmount())) {
                     event.setCancelled(true);
                     player.sendActionBar(Component.text("You cannot carry more of that item.", NamedTextColor.RED));
                     return;
@@ -2027,13 +1872,13 @@ public class BedwarsListener extends BedwarsListenerRuntimeSupport implements Li
                     if (!session.isActive() || !session.isParticipant(player.getUniqueId())) {
                         return;
                     }
-                    if (!session.isInArenaWorld(player.getWorld())) {
+                    if (!session.world().isInArenaWorld(player.getWorld())) {
                         return;
                     }
                     if (hasBetterSword(player)) {
                         removeWoodenSword(player);
                     }
-                    session.applyUpgradesTo(player);
+                    session.upgrades().applyUpgradesTo(player);
                     player.updateInventory();
                 }
             }.runTask(bedwarsManager.getPlugin());
@@ -2048,7 +1893,7 @@ public class BedwarsListener extends BedwarsListenerRuntimeSupport implements Li
             if (session == null || !session.isActive()) {
                 return;
             }
-            if (!session.isInArenaWorld(player.getWorld()) || !session.isParticipant(player.getUniqueId())) {
+            if (!session.world().isInArenaWorld(player.getWorld()) || !session.isParticipant(player.getUniqueId())) {
                 return;
             }
             ItemStack item = event.getItem();
@@ -2070,7 +1915,7 @@ public class BedwarsListener extends BedwarsListenerRuntimeSupport implements Li
             Player player = event.getEntity();
             voidTotemFallProtection.remove(player.getUniqueId());
             clearGigantifyEffect(player, session, true);
-            if (!session.isInArenaWorld(player.getWorld())) {
+            if (!session.world().isInArenaWorld(player.getWorld())) {
                 return;
             }
             boolean participant = session.isParticipant(player.getUniqueId());
@@ -2082,7 +1927,7 @@ public class BedwarsListener extends BedwarsListenerRuntimeSupport implements Li
             if (killer != null && session.isParticipant(killer.getUniqueId())) {
                 killerId = killer.getUniqueId();
             } else {
-                UUID recent = session.getRecentDamager(player.getUniqueId());
+                UUID recent = session.combat().getRecentDamager(player.getUniqueId());
                 if (recent != null && session.isParticipant(recent)) {
                     killerId = recent;
                 }
@@ -2094,15 +1939,15 @@ public class BedwarsListener extends BedwarsListenerRuntimeSupport implements Li
                 tryAutoActivateSoloRespawnBeacon(player, session);
                 // An elimination can end the match and pay out party EXP, so the kill is credited first.
                 if (killerId != null && !killerId.equals(player.getUniqueId())) {
-                    session.addKill(killerId);
-                    session.handleInThisEconomyKill(killerId, player.getUniqueId(), player.getLocation());
-                    if (session.isFinalDeath(player.getUniqueId())) {
-                        session.rewardFinalKill(killerId);
+                    session.combat().addKill(killerId);
+                    session.events().handleInThisEconomyKill(killerId, player.getUniqueId(), player.getLocation());
+                    if (session.respawns().isFinalDeath(player.getUniqueId())) {
+                        session.partyExp().rewardFinalKill(killerId);
                     }
                 }
-                finalDeath = session.handlePlayerDeath(player);
+                finalDeath = session.respawns().handlePlayerDeath(player);
                 if (!finalDeath) {
-                    session.recordPendingDeathCredit(player.getUniqueId(), killerId);
+                    session.respawns().recordPendingDeathCredit(player.getUniqueId(), killerId);
                 }
                 if (statsEnabled) {
                     bedwarsManager.getStatsService().addDeath(player.getUniqueId());
@@ -2113,7 +1958,7 @@ public class BedwarsListener extends BedwarsListenerRuntimeSupport implements Li
             }
             if (killerId != null && !killerId.equals(player.getUniqueId())) {
                 if (!participant) {
-                    session.addKill(killerId);
+                    session.combat().addKill(killerId);
                 }
                 if (statsEnabled) {
                     bedwarsManager.getStatsService().addKill(killerId);
@@ -2140,10 +1985,10 @@ public class BedwarsListener extends BedwarsListenerRuntimeSupport implements Li
             }
             Player player = event.getPlayer();
             voidTotemFallProtection.remove(player.getUniqueId());
-            if (!session.isInArenaWorld(player.getWorld())) {
+            if (!session.world().isInArenaWorld(player.getWorld())) {
                 return;
             }
-            if (session.isPendingRespawn(player.getUniqueId()) || session.isEliminated(player.getUniqueId())) {
+            if (session.respawns().isPendingRespawn(player.getUniqueId()) || session.respawns().isEliminated(player.getUniqueId())) {
                 Location mapLobby = session.getArena().getMapLobbyLocation();
                 Location lobby = mapLobby;
                 if (lobby == null && session.getArena().getCenter() != null) {
@@ -2153,7 +1998,7 @@ public class BedwarsListener extends BedwarsListenerRuntimeSupport implements Li
                     event.setRespawnLocation(lobby);
                 }
             }
-            session.handleRespawn(player);
+            session.respawns().handleRespawn(player);
             refreshInvisibility(player, session);
             if (isOutsideRunningBedwarsGame(player, session)) {
                 bedwarsManager.getPlugin().getServer().getScheduler().runTask(bedwarsManager.getPlugin(),
@@ -2169,20 +2014,20 @@ public class BedwarsListener extends BedwarsListenerRuntimeSupport implements Li
             GameSession session = bedwarsManager.getActiveSession();
             Player player = event.getPlayer();
             if (session != null) {
-                session.handleWorldChange(player);
+                session.connections().handleWorldChange(player);
                 if (gigantifyTasks.containsKey(player.getUniqueId())
-                        && (!session.isParticipant(player.getUniqueId()) || !session.isInArenaWorld(player.getWorld()))) {
+                        && (!session.isParticipant(player.getUniqueId()) || !session.world().isInArenaWorld(player.getWorld()))) {
                     clearGigantifyEffect(player, session, true);
                 }
-                if (session.isLockedCommandSpectator(player.getUniqueId()) && !session.isInArenaWorld(player.getWorld())) {
-                    Location fallback = session.getLockedCommandSpectatorLocation();
+                if (session.spectators().isLockedCommandSpectator(player.getUniqueId()) && !session.world().isInArenaWorld(player.getWorld())) {
+                    Location fallback = session.spectators().getLockedCommandSpectatorLocation();
                     if (fallback != null) {
                         bedwarsManager.getPlugin().getServer().getScheduler().runTask(bedwarsManager.getPlugin(), () -> {
                             if (!player.isOnline()) {
                                 return;
                             }
                             GameSession active = bedwarsManager.getActiveSession();
-                            if (active == null || active != session || !active.isLockedCommandSpectator(player.getUniqueId())) {
+                            if (active == null || active != session || !active.spectators().isLockedCommandSpectator(player.getUniqueId())) {
                                 return;
                             }
                             player.teleport(fallback);
@@ -2207,7 +2052,7 @@ public class BedwarsListener extends BedwarsListenerRuntimeSupport implements Li
             GameSession session = bedwarsManager.getActiveSession();
             Player player = event.getPlayer();
             if (session != null) {
-                session.handlePlayerJoin(player);
+                session.connections().handlePlayerJoin(player);
                 refreshInvisibility(player, session);
                 syncInvisibilityForViewer(player, session);
             }
@@ -2271,7 +2116,7 @@ public class BedwarsListener extends BedwarsListenerRuntimeSupport implements Li
             if (session == null || !session.isRunning()) {
                 return;
             }
-            if (!session.isInArenaWorld(event.getBlock().getWorld())) {
+            if (!session.world().isInArenaWorld(event.getBlock().getWorld())) {
                 return;
             }
             if (!session.isKarmaLightning(event.getIgnitingEntity())) {
@@ -2336,11 +2181,11 @@ public class BedwarsListener extends BedwarsListenerRuntimeSupport implements Li
                 return;
             }
             Player player = event.getPlayer();
-            if (!session.isLockedCommandSpectator(player.getUniqueId())) {
+            if (!session.spectators().isLockedCommandSpectator(player.getUniqueId())) {
                 return;
             }
             Location destination = event.getTo();
-            if (destination == null || session.isInArenaWorld(destination.getWorld())) {
+            if (destination == null || session.world().isInArenaWorld(destination.getWorld())) {
                 return;
             }
             event.setCancelled(true);
@@ -2373,10 +2218,10 @@ public class BedwarsListener extends BedwarsListenerRuntimeSupport implements Li
             Player player = event.getPlayer();
             if (session.isRunning()
                     && session.isParticipant(player.getUniqueId())
-                    && session.isInArenaWorld(player.getWorld())) {
+                    && session.world().isInArenaWorld(player.getWorld())) {
                 player.getInventory().clear();
             }
-            session.handlePlayerQuit(event.getPlayer());
+            session.connections().handlePlayerQuit(event.getPlayer());
             showArmorForPlayer(event.getPlayer(), session);
         });
     }
@@ -2448,7 +2293,7 @@ public class BedwarsListener extends BedwarsListenerRuntimeSupport implements Li
             if (type != PotionEffectType.INVISIBILITY) {
                 return;
             }
-            if (!session.isInArenaWorld(player.getWorld())) {
+            if (!session.world().isInArenaWorld(player.getWorld())) {
                 showArmorForPlayer(player, session);
                 return;
             }
@@ -2470,7 +2315,7 @@ public class BedwarsListener extends BedwarsListenerRuntimeSupport implements Li
                 return;
             }
             for (org.bukkit.entity.HumanEntity viewer : event.getViewers()) {
-                if (viewer instanceof Player player && session.isInArenaWorld(player.getWorld())) {
+                if (viewer instanceof Player player && session.world().isInArenaWorld(player.getWorld())) {
                     event.getInventory().setResult(null);
                     return;
                 }
@@ -2488,7 +2333,7 @@ public class BedwarsListener extends BedwarsListenerRuntimeSupport implements Li
             if (!(event.getWhoClicked() instanceof Player player)) {
                 return;
             }
-            if (!session.isInArenaWorld(player.getWorld())) {
+            if (!session.world().isInArenaWorld(player.getWorld())) {
                 return;
             }
             event.setCancelled(true);

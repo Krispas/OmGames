@@ -538,11 +538,11 @@ public class BedwarsManager {
     }
 
     public void startSession(Player initiator, GameSession session) {
-        if (session.getAssignedCount() == 0 && !session.isTeamPickEnabled()) {
+        if (session.getAssignedCount() == 0 && !session.lobby().isTeamPickEnabled()) {
             initiator.sendMessage(Component.text("Assign at least one player to a team or enable Team Pick.", NamedTextColor.RED));
             return;
         }
-        if (!session.isTestMode() && session.getAssignedCount() < 2 && !session.isTeamPickEnabled()) {
+        if (!session.isTestMode() && session.getAssignedCount() < 2 && !session.lobby().isTeamPickEnabled()) {
             initiator.sendMessage(Component.text("Normal games require at least 2 assigned players.", NamedTextColor.RED));
             return;
         }
@@ -565,11 +565,11 @@ public class BedwarsManager {
     }
 
     public void startLobby(Player initiator, GameSession session, int lobbySeconds) {
-        if (session.getAssignedCount() == 0 && !session.isTeamPickEnabled()) {
+        if (session.getAssignedCount() == 0 && !session.lobby().isTeamPickEnabled()) {
             initiator.sendMessage(Component.text("Assign at least one player to a team or enable Team Pick.", NamedTextColor.RED));
             return;
         }
-        if (!session.isTestMode() && session.getAssignedCount() < 2 && !session.isTeamPickEnabled()) {
+        if (!session.isTestMode() && session.getAssignedCount() < 2 && !session.lobby().isTeamPickEnabled()) {
             initiator.sendMessage(Component.text("Normal games require at least 2 assigned players.", NamedTextColor.RED));
             return;
         }
@@ -605,7 +605,7 @@ public class BedwarsManager {
         if (session != activeSession) {
             return;
         }
-        session.finalizePartyExpRewards(winner);
+        session.partyExp().finalizePartyExpRewards(winner);
         Component message;
         if (winner != null) {
             message = Component.text("Team ", NamedTextColor.GOLD)

@@ -3,15 +3,14 @@ package krispasi.omGames.bank;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import krispasi.omGames.shared.menu.Menu;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
-import org.bukkit.Bukkit;
 import org.bukkit.Material;
 import org.bukkit.entity.Player;
 import org.bukkit.event.inventory.InventoryClickEvent;
-import org.bukkit.inventory.Inventory;
 
-public final class BankTerminalsMenu implements BankInventoryMenu {
+public final class BankTerminalsMenu extends Menu {
     private static final int SIZE = 54;
     private static final int BACK_SLOT = 45;
     private static final int CREATE_TERMINAL_SLOT = 10;
@@ -19,33 +18,17 @@ public final class BankTerminalsMenu implements BankInventoryMenu {
 
     private final BankManager manager;
     private final String accountId;
-    private final Inventory inventory;
     private final Map<Integer, String> terminalSlots = new HashMap<>();
 
     public BankTerminalsMenu(BankManager manager, String accountId) {
+        super(SIZE, Component.text("Bank Terminals", NamedTextColor.GOLD));
         this.manager = manager;
         this.accountId = accountId;
-        this.inventory = Bukkit.createInventory(this, SIZE, Component.text("Bank Terminals", NamedTextColor.GOLD));
         refresh();
     }
 
-    public void open(Player player) {
-        refresh();
-        player.openInventory(inventory);
-    }
-
     @Override
-    public Inventory getInventory() {
-        return inventory;
-    }
-
-    @Override
-    public void handleClick(InventoryClickEvent event) {
-        event.setCancelled(true);
-        if (!(event.getWhoClicked() instanceof Player player)) {
-            return;
-        }
-        int slot = event.getRawSlot();
+    protected void onClick(Player player, int slot, InventoryClickEvent event) {
         if (slot == BACK_SLOT) {
             manager.openAccountMenu(player, accountId);
             return;
@@ -64,7 +47,7 @@ public final class BankTerminalsMenu implements BankInventoryMenu {
     private void refresh() {
         inventory.clear();
         terminalSlots.clear();
-        inventory.setItem(CREATE_TERMINAL_SLOT, BankMenuItems.item(
+        inventory.setItem(CREATE_TERMINAL_SLOT, item(
                 Material.COPPER_BLOCK,
                 Component.text("+ Terminal", NamedTextColor.GREEN),
                 List.of(Component.text("Creates terminal ownership data.", NamedTextColor.GRAY))
@@ -74,7 +57,7 @@ public final class BankTerminalsMenu implements BankInventoryMenu {
             if (slot >= SIZE) {
                 break;
             }
-            inventory.setItem(slot, BankMenuItems.item(
+            inventory.setItem(slot, item(
                     Material.COMPARATOR,
                     Component.text(terminal.name(), NamedTextColor.AQUA),
                     List.of(
@@ -86,7 +69,7 @@ public final class BankTerminalsMenu implements BankInventoryMenu {
             terminalSlots.put(slot, terminal.terminalId());
             slot++;
         }
-        inventory.setItem(BACK_SLOT, BankMenuItems.item(
+        inventory.setItem(BACK_SLOT, item(
                 Material.ARROW,
                 Component.text("Back", NamedTextColor.YELLOW),
                 List.of(Component.text("Return to account.", NamedTextColor.GRAY))

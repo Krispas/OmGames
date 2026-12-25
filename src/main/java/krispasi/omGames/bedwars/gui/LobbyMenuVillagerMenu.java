@@ -9,18 +9,16 @@ import krispasi.omGames.bedwars.game.GameSession;
 import krispasi.omGames.bedwars.timecapsule.TimeCapsuleSerialization;
 import krispasi.omGames.bedwars.timecapsule.TimeCapsuleService;
 import krispasi.omGames.shared.Skin;
+import krispasi.omGames.shared.menu.Menu;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
-import org.bukkit.Bukkit;
 import org.bukkit.Material;
 import org.bukkit.entity.Player;
 import org.bukkit.event.inventory.InventoryClickEvent;
-import org.bukkit.inventory.Inventory;
-import org.bukkit.inventory.InventoryHolder;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
 
-public class LobbyMenuVillagerMenu implements InventoryHolder {
+public class LobbyMenuVillagerMenu extends Menu {
     private static final int SIZE = 27;
     private static final int PLAY_SLOT = 10;
     private static final int QUICK_BUY_SLOT = 12;
@@ -29,33 +27,15 @@ public class LobbyMenuVillagerMenu implements InventoryHolder {
     private static final int TIME_CAPSULE_SIZE = 27;
 
     private final BedwarsManager bedwarsManager;
-    private final Inventory inventory;
 
     public LobbyMenuVillagerMenu(BedwarsManager bedwarsManager) {
+        super(SIZE, Component.text("BedWars Lobby", NamedTextColor.DARK_PURPLE));
         this.bedwarsManager = bedwarsManager;
-        this.inventory = Bukkit.createInventory(this, SIZE, Component.text("BedWars Lobby", NamedTextColor.DARK_PURPLE));
         build();
     }
 
-    public void open(Player player) {
-        player.openInventory(inventory);
-    }
-
     @Override
-    public Inventory getInventory() {
-        return inventory;
-    }
-
-    public void handleClick(InventoryClickEvent event) {
-        if (event.getRawSlot() >= inventory.getSize()) {
-            event.setCancelled(true);
-            return;
-        }
-        event.setCancelled(true);
-        if (!(event.getWhoClicked() instanceof Player player)) {
-            return;
-        }
-        int slot = event.getRawSlot();
+    protected void onClick(Player player, int slot, InventoryClickEvent event) {
         if (slot == PLAY_SLOT) {
             bedwarsManager.openMapSelect(player);
             return;

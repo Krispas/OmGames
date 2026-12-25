@@ -140,8 +140,8 @@ public class GeneratorManager {
             if (world == null) {
                 return;
             }
-            Material dropMaterial = session.adjustGeneratedResourceMaterial(null, material);
-            int spawnAmount = session.adjustGeneratedResourceAmount(null, dropMaterial, amount);
+            Material dropMaterial = session.events().adjustGeneratedResourceMaterial(null, material);
+            int spawnAmount = session.events().adjustGeneratedResourceAmount(null, dropMaterial, amount);
             if (spawnAmount <= 0) {
                 return;
             }
@@ -162,8 +162,8 @@ public class GeneratorManager {
             if (world == null) {
                 return;
             }
-            Material dropMaterial = session.adjustGeneratedResourceMaterial(generator.type(), material);
-            int spawnAmount = session.adjustGeneratedResourceAmount(generator.type(), dropMaterial, amount);
+            Material dropMaterial = session.events().adjustGeneratedResourceMaterial(generator.type(), material);
+            int spawnAmount = session.events().adjustGeneratedResourceAmount(generator.type(), dropMaterial, amount);
             if (spawnAmount <= 0) {
                 return;
             }
@@ -190,8 +190,8 @@ public class GeneratorManager {
                 return;
             }
             updateNextDrop(generator.key());
-            Material dropMaterial = session.adjustGeneratedResourceMaterial(generator.type(), material);
-            int spawnAmount = session.adjustGeneratedResourceAmount(generator.type(), dropMaterial, amount);
+            Material dropMaterial = session.events().adjustGeneratedResourceMaterial(generator.type(), material);
+            int spawnAmount = session.events().adjustGeneratedResourceAmount(generator.type(), dropMaterial, amount);
             if (spawnAmount <= 0) {
                 return;
             }
@@ -219,7 +219,7 @@ public class GeneratorManager {
         List<Player> recipients = new ArrayList<>();
         for (Player player : world.getNearbyPlayers(dropLocation, radius, radius, radius)) {
             UUID playerId = player.getUniqueId();
-            if (!session.isParticipant(playerId) || session.isEliminated(playerId)) {
+            if (!session.isParticipant(playerId) || session.respawns().isEliminated(playerId)) {
                 continue;
             }
             if (session.getTeam(playerId) != generator.team()) {

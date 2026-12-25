@@ -10,22 +10,20 @@ import krispasi.omGames.bedwars.skin.BedwarsSkinOption;
 import krispasi.omGames.bedwars.skin.BedwarsSkinSelection;
 import krispasi.omGames.shared.SKIN_TYPE;
 import krispasi.omGames.shared.Skin;
+import krispasi.omGames.shared.menu.Menu;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
-import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
 import org.bukkit.Bukkit;
 import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
 import org.bukkit.entity.Player;
 import org.bukkit.event.inventory.InventoryClickEvent;
-import org.bukkit.inventory.Inventory;
-import org.bukkit.inventory.InventoryHolder;
 import org.bukkit.inventory.ItemFlag;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.inventory.meta.components.EquippableComponent;
 
-public class SkinSelectMenu implements InventoryHolder {
+public class SkinSelectMenu extends Menu {
     private static final int SIZE = 54;
     private static final int BACK_SLOT = 45;
     private static final int CLEAR_SLOT = 53;
@@ -35,7 +33,6 @@ public class SkinSelectMenu implements InventoryHolder {
     private final SKIN_TYPE type;
     private final List<BedwarsSkinOption> options;
     private final Map<String, Skin> skins;
-    private final Inventory inventory;
     private final Map<Integer, BedwarsSkinOption> optionSlots = new HashMap<>();
 
     public SkinSelectMenu(BedwarsManager bedwarsManager,
@@ -49,32 +46,15 @@ public class SkinSelectMenu implements InventoryHolder {
         this.options = options != null ? options : List.of();
         this.skins = skins != null ? skins : Map.of();
         String title = formatTypeName(type) + " Skins";
-        this.inventory = Bukkit.createInventory(this, SIZE, Component.text(title, NamedTextColor.DARK_PURPLE));
+        super(SIZE, Component.text(title, NamedTextColor.DARK_PURPLE));
         build();
     }
 
-    public void open(Player player) {
-        player.openInventory(inventory);
-    }
-
     @Override
-    public Inventory getInventory() {
-        return inventory;
-    }
-
-    public void handleClick(InventoryClickEvent event) {
-        if (event.getRawSlot() >= inventory.getSize()) {
-            event.setCancelled(true);
-            return;
-        }
-        event.setCancelled(true);
-        if (!(event.getWhoClicked() instanceof Player player)) {
-            return;
-        }
+    protected void onClick(Player player, int slot, InventoryClickEvent event) {
         if (!player.getUniqueId().equals(viewerId)) {
             return;
         }
-        int slot = event.getRawSlot();
         if (slot == BACK_SLOT) {
             new SkinTypeMenu(bedwarsManager, player, skins).open(player);
             return;
@@ -203,7 +183,7 @@ public class SkinSelectMenu implements InventoryHolder {
         };
     }
 
-    private String formatTypeName(SKIN_TYPE type) {
+    private static String formatTypeName(SKIN_TYPE type) {
         return switch (type) {
             case SWORD -> "Sword";
             case SPEAR -> "Spear";

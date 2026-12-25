@@ -1,15 +1,14 @@
 package krispasi.omGames.bank;
 
 import java.util.List;
+import krispasi.omGames.shared.menu.Menu;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
-import org.bukkit.Bukkit;
 import org.bukkit.Material;
 import org.bukkit.entity.Player;
 import org.bukkit.event.inventory.InventoryClickEvent;
-import org.bukkit.inventory.Inventory;
 
-public final class BankTerminalDeleteConfirmMenu implements BankInventoryMenu {
+public final class BankTerminalDeleteConfirmMenu extends Menu {
     private static final int SIZE = 27;
     private static final int CONFIRM_SLOT = 11;
     private static final int SUMMARY_SLOT = 13;
@@ -18,33 +17,17 @@ public final class BankTerminalDeleteConfirmMenu implements BankInventoryMenu {
     private final BankManager manager;
     private final String terminalId;
     private final String accountId;
-    private final Inventory inventory;
 
     public BankTerminalDeleteConfirmMenu(BankManager manager, String terminalId, String accountId) {
+        super(SIZE, Component.text("Delete Terminal", NamedTextColor.RED));
         this.manager = manager;
         this.terminalId = terminalId;
         this.accountId = accountId;
-        this.inventory = Bukkit.createInventory(this, SIZE, Component.text("Delete Terminal", NamedTextColor.RED));
         refresh();
     }
 
-    public void open(Player player) {
-        refresh();
-        player.openInventory(inventory);
-    }
-
     @Override
-    public Inventory getInventory() {
-        return inventory;
-    }
-
-    @Override
-    public void handleClick(InventoryClickEvent event) {
-        event.setCancelled(true);
-        if (!(event.getWhoClicked() instanceof Player player)) {
-            return;
-        }
-        int slot = event.getRawSlot();
+    protected void onClick(Player player, int slot, InventoryClickEvent event) {
         if (slot == CANCEL_SLOT) {
             manager.openTerminalAdminMenu(player, terminalId);
             return;
@@ -63,17 +46,17 @@ public final class BankTerminalDeleteConfirmMenu implements BankInventoryMenu {
     private void refresh() {
         inventory.clear();
         BankTerminal terminal = manager.getTerminal(terminalId);
-        inventory.setItem(CONFIRM_SLOT, BankMenuItems.item(
+        inventory.setItem(CONFIRM_SLOT, item(
                 Material.LIME_CONCRETE,
                 Component.text("Confirm Delete", NamedTextColor.GREEN),
                 List.of(Component.text("This removes terminal data, items, and carts.", NamedTextColor.GRAY))
         ));
-        inventory.setItem(SUMMARY_SLOT, BankMenuItems.item(
+        inventory.setItem(SUMMARY_SLOT, item(
                 Material.COMPARATOR,
                 Component.text(terminal == null ? "Missing Terminal" : terminal.name(), terminal == null ? NamedTextColor.RED : NamedTextColor.GOLD),
                 List.of(Component.text("Terminal id: " + shortId(terminalId), NamedTextColor.DARK_GRAY))
         ));
-        inventory.setItem(CANCEL_SLOT, BankMenuItems.item(
+        inventory.setItem(CANCEL_SLOT, item(
                 Material.RED_CONCRETE,
                 Component.text("Cancel", NamedTextColor.RED),
                 List.of(Component.text("Return without deleting.", NamedTextColor.GRAY))

@@ -16,15 +16,14 @@ import krispasi.omGames.bedwars.shop.ShopItemDefinition;
 import krispasi.omGames.bedwars.shop.ShopItemLimit;
 import krispasi.omGames.bedwars.shop.ShopItemLimitScope;
 import krispasi.omGames.bedwars.upgrade.TeamUpgradeType;
+import krispasi.omGames.shared.menu.Menu;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
-import org.bukkit.Bukkit;
 import org.bukkit.Material;
 import org.bukkit.enchantments.Enchantment;
 import org.bukkit.entity.Player;
 import org.bukkit.event.inventory.InventoryClickEvent;
 import org.bukkit.inventory.Inventory;
-import org.bukkit.inventory.InventoryHolder;
 import org.bukkit.inventory.ItemFlag;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
@@ -36,7 +35,7 @@ import org.bukkit.inventory.meta.ItemMeta;
  * <p>Supports Quick Buy customization via
  * {@link krispasi.omGames.bedwars.shop.QuickBuyService}.</p>
  */
-public class ShopMenu implements InventoryHolder {
+public class ShopMenu extends Menu {
     private static final int CATEGORY_ROW_SIZE = 9;
     private static final int ROW_WIDTH = 9;
     private final GameSession session;
@@ -45,7 +44,6 @@ public class ShopMenu implements InventoryHolder {
     private final TeamColor team;
     private final UUID viewerId;
     private final QuickBuyService quickBuyService;
-    private final Inventory inventory;
     private final int customizeSlot;
     private final Map<Integer, ShopItemDefinition> itemSlots = new HashMap<>();
     private final Map<Integer, ShopCategoryType> categorySlots = new HashMap<>();
@@ -60,31 +58,21 @@ public class ShopMenu implements InventoryHolder {
         ShopCategory category = config.getCategory(categoryType);
         int size = category != null ? category.getSize() : 54;
         String title = category != null ? category.getTitle() : categoryType.defaultTitle();
-        this.inventory = Bukkit.createInventory(this, size, Component.text(title, NamedTextColor.GOLD));
+        super(size, Component.text(title, NamedTextColor.GOLD));
         this.customizeSlot = Math.max(0, size - 1);
         build(category);
     }
 
-    public void open(Player player) {
-        player.openInventory(inventory);
-    }
-
-    public void handleClick(InventoryClickEvent event) {
-        if (event.getRawSlot() >= inventory.getSize()) {
-            return;
-        }
-        event.setCancelled(true);
-        if (!(event.getWhoClicked() instanceof Player player)) {
-            return;
-        }
+    @Override
+    protected void onClick(Player player, int slot, InventoryClickEvent event) {
         if (!player.getUniqueId().equals(viewerId)) {
             return;
         }
-        if (event.getRawSlot() == customizeSlot) {
+        if (slot == customizeSlot) {
             toggleCustomize(player);
             return;
         }
-        ShopCategoryType targetCategory = categorySlots.get(event.getRawSlot());
+        ShopCategoryType targetCategory = categorySlots.get(slot);
         if (targetCategory != null && targetCategory != categoryType) {
             new ShopMenu(session, config, targetCategory, player).open(player);
             return;
@@ -93,18 +81,13 @@ public class ShopMenu implements InventoryHolder {
             handleCustomizeClick(player, event);
             return;
         }
-        ShopItemDefinition item = itemSlots.get(event.getRawSlot());
+        ShopItemDefinition item = itemSlots.get(slot);
         if (item != null) {
-            boolean purchased = session.handleShopPurchase(player, item);
+            boolean purchased = session.purchases().handleShopPurchase(player, item);
             if (purchased) {
                 new ShopMenu(session, config, categoryType, player).open(player);
             }
         }
-    }
-
-    @Override
-    public Inventory getInventory() {
-        return inventory;
     }
 
     private void build(ShopCategory category) {
@@ -130,10 +113,10 @@ public class ShopMenu implements InventoryHolder {
         entries.entrySet().removeIf(entry -> isReservedBorderSlot(entry.getKey()));
         entries.entrySet().removeIf(entry -> {
             ShopItemDefinition item = config.getItem(entry.getValue());
-            return item != null && !session.isRotatingItemAvailable(item);
+            return item != null && !session.rotatingItems().isRotatingItemAvailable(item);
         });
         if (categoryType == ShopCategoryType.ROTATING) {
-            java.util.Set<String> rotating = session.getRotatingItemIds();
+            java.util.Set<String> rotating = session.rotatingItems().getRotatingItemIds();
             if (!rotating.isEmpty()) {
                 entries.entrySet().removeIf(entry -> !rotating.contains(entry.getValue()));
             }
@@ -147,7 +130,7 @@ public class ShopMenu implements InventoryHolder {
             if (slot < 0 || slot >= inventory.getSize()) {
                 continue;
             }
-            ShopCost displayCost = session.getEffectiveShopCost(item);
+            ShopCost displayCost = session.events().getEffectiveShopCost(item);
             ItemStack display = item.createDisplayItem(team, displayCost);
             if (item.getBehavior() == ShopItemBehavior.UPGRADE && item.getUpgradeType() != null) {
                 display = buildUpgradeDisplay(item);
@@ -189,11 +172,11 @@ public class ShopMenu implements InventoryHolder {
         for (Integer slot : toRemove.keySet()) {
             entries.remove(slot);
         }
-        String pickaxeId = getNextToolItemId(ShopItemBehavior.PICKAXE, session.getPickaxeTier(viewerId));
+        String pickaxeId = getNextToolItemId(ShopItemBehavior.PICKAXE, session.equipment().getPickaxeTier(viewerId));
         if (pickaxeId != null && pickaxeSlot >= 0) {
             entries.put(pickaxeSlot, pickaxeId);
         }
-        String axeId = getNextToolItemId(ShopItemBehavior.AXE, session.getAxeTier(viewerId));
+        String axeId = getNextToolItemId(ShopItemBehavior.AXE, session.equipment().getAxeTier(viewerId));
         if (axeId != null && axeSlot >= 0) {
             entries.put(axeSlot, axeId);
         }
@@ -249,7 +232,7 @@ public class ShopMenu implements InventoryHolder {
         if (meta == null) {
             return item;
         }
-        if (!session.hasShieldUnlocked(viewerId)) {
+        if (!session.equipment().hasShieldUnlocked(viewerId)) {
             return item;
         }
         java.util.List<Component> lore = meta.lore();
@@ -273,9 +256,9 @@ public class ShopMenu implements InventoryHolder {
             ShopItemBehavior behavior = item.getBehavior();
             String replacement = null;
             if (behavior == ShopItemBehavior.PICKAXE) {
-                replacement = getNextToolItemId(ShopItemBehavior.PICKAXE, session.getPickaxeTier(viewerId));
+                replacement = getNextToolItemId(ShopItemBehavior.PICKAXE, session.equipment().getPickaxeTier(viewerId));
             } else if (behavior == ShopItemBehavior.AXE) {
-                replacement = getNextToolItemId(ShopItemBehavior.AXE, session.getAxeTier(viewerId));
+                replacement = getNextToolItemId(ShopItemBehavior.AXE, session.equipment().getAxeTier(viewerId));
             }
             if (replacement != null) {
                 entry.setValue(replacement);
@@ -303,7 +286,7 @@ public class ShopMenu implements InventoryHolder {
         }
         String scope = limit.scope() == ShopItemLimitScope.TEAM ? "team" : "player";
         lore.add(Component.text("Limit: " + limit.amount() + " per " + scope, NamedTextColor.GRAY));
-        int remaining = session.getRemainingLimit(viewerId, definition);
+        int remaining = session.inventories().getRemainingLimit(viewerId, definition);
         if (remaining >= 0) {
             lore.add(Component.text("Remaining: " + remaining,
                     remaining > 0 ? NamedTextColor.GREEN : NamedTextColor.RED));
@@ -332,7 +315,7 @@ public class ShopMenu implements InventoryHolder {
             lore = new java.util.ArrayList<>(lore);
         }
         lore.add(Component.text("Carry limit: " + maxCarryAmount, NamedTextColor.GRAY));
-        int remaining = session.getRemainingCarryAmount(viewerId, definition);
+        int remaining = session.inventories().getRemainingCarryAmount(viewerId, definition);
         if (remaining >= 0) {
             lore.add(Component.text("Can carry more: " + remaining,
                     remaining > 0 ? NamedTextColor.GREEN : NamedTextColor.RED));
@@ -346,7 +329,7 @@ public class ShopMenu implements InventoryHolder {
         if (item == null || definition == null) {
             return item;
         }
-        String blockedReason = session.getShopItemBlockedByMatchEventReason(definition);
+        String blockedReason = session.events().getShopItemBlockedByMatchEventReason(definition);
         if (blockedReason == null || blockedReason.isBlank()) {
             return item;
         }
@@ -367,7 +350,7 @@ public class ShopMenu implements InventoryHolder {
     }
 
     private String getCurrentArmorName() {
-        int tier = session.getArmorTier(viewerId);
+        int tier = session.equipment().getArmorTier(viewerId);
         if (tier <= 0) {
             return "Leather Armor";
         }
@@ -409,7 +392,7 @@ public class ShopMenu implements InventoryHolder {
         if (type == null) {
             return item.createDisplayItem(team);
         }
-        int tier = session.getUpgradeTier(team, type);
+        int tier = session.purchases().getUpgradeTier(team, type);
         int maxTier = type.maxTier();
         boolean maxed = tier >= maxTier;
         int nextTier = Math.min(tier + 1, maxTier);
@@ -432,7 +415,7 @@ public class ShopMenu implements InventoryHolder {
             meta.addEnchant(Enchantment.UNBREAKING, 1, true);
             meta.addItemFlags(ItemFlag.HIDE_ENCHANTS);
         } else {
-            ShopCost effectiveCost = session.getEffectiveUpgradeCost(type, tier);
+            ShopCost effectiveCost = session.purchases().getEffectiveUpgradeCost(type, tier);
             lore.add(formatCostLine(effectiveCost));
             lore.add(Component.text("Click to purchase", NamedTextColor.GRAY));
         }

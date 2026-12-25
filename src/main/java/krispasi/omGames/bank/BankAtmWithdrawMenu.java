@@ -3,48 +3,31 @@ package krispasi.omGames.bank;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import krispasi.omGames.shared.menu.Menu;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
-import org.bukkit.Bukkit;
 import org.bukkit.Material;
 import org.bukkit.entity.Player;
 import org.bukkit.event.inventory.InventoryClickEvent;
-import org.bukkit.inventory.Inventory;
 
-public final class BankAtmWithdrawMenu implements BankInventoryMenu {
+public final class BankAtmWithdrawMenu extends Menu {
     private static final int SIZE = 27;
     private static final int BACK_SLOT = 18;
     private static final int OPTION_START_SLOT = 10;
 
     private final BankManager manager;
     private final String cardId;
-    private final Inventory inventory;
     private final Map<Integer, BankManager.CreditWithdrawalOption> creditSlots = new HashMap<>();
 
     public BankAtmWithdrawMenu(BankManager manager, String cardId) {
+        super(SIZE, Component.text("ATM Withdraw", NamedTextColor.GOLD));
         this.manager = manager;
         this.cardId = cardId;
-        this.inventory = Bukkit.createInventory(this, SIZE, Component.text("ATM Withdraw", NamedTextColor.GOLD));
         refresh();
     }
 
-    public void open(Player player) {
-        refresh();
-        player.openInventory(inventory);
-    }
-
     @Override
-    public Inventory getInventory() {
-        return inventory;
-    }
-
-    @Override
-    public void handleClick(InventoryClickEvent event) {
-        event.setCancelled(true);
-        if (!(event.getWhoClicked() instanceof Player player)) {
-            return;
-        }
-        int slot = event.getRawSlot();
+    protected void onClick(Player player, int slot, InventoryClickEvent event) {
         if (slot == BACK_SLOT) {
             manager.openAtm(player, cardId);
             return;
@@ -77,7 +60,7 @@ public final class BankAtmWithdrawMenu implements BankInventoryMenu {
             if (slot >= 16) {
                 break;
             }
-            inventory.setItem(slot, BankMenuItems.item(
+            inventory.setItem(slot, item(
                     Material.GOLD_INGOT,
                     Component.text(option.creditId(), NamedTextColor.GOLD),
                     List.of(
@@ -92,7 +75,7 @@ public final class BankAtmWithdrawMenu implements BankInventoryMenu {
         }
 
         if (options.isEmpty()) {
-            inventory.setItem(13, BankMenuItems.item(
+            inventory.setItem(13, item(
                     Material.BARRIER,
                     Component.text(balance <= 0L ? "No Balance" : "No Credits Available", NamedTextColor.RED),
                     List.of(Component.text(balance <= 0L
@@ -100,7 +83,7 @@ public final class BankAtmWithdrawMenu implements BankInventoryMenu {
                             : "OmVeins credit items are not available.", NamedTextColor.GRAY))
             ));
         }
-        inventory.setItem(16, BankMenuItems.item(
+        inventory.setItem(16, item(
                 Material.GOLD_BLOCK,
                 Component.text("Balance", NamedTextColor.GOLD),
                 List.of(
@@ -108,7 +91,7 @@ public final class BankAtmWithdrawMenu implements BankInventoryMenu {
                         Component.text("Credits: " + balance, NamedTextColor.GRAY)
                 )
         ));
-        inventory.setItem(BACK_SLOT, BankMenuItems.item(
+        inventory.setItem(BACK_SLOT, item(
                 Material.ARROW,
                 Component.text("Back", NamedTextColor.YELLOW),
                 List.of(Component.text("Return to ATM.", NamedTextColor.GRAY))

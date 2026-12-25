@@ -252,10 +252,10 @@ class GameSessionKarmaRuntime {
         if (!session.isRunning() || !session.isParticipant(playerId)) {
             return false;
         }
-        if (!session.isInArenaWorld(player.getWorld()) || player.getGameMode() == GameMode.SPECTATOR) {
+        if (!session.world().isInArenaWorld(player.getWorld()) || player.getGameMode() == GameMode.SPECTATOR) {
             return false;
         }
-        if (session.hasRespawnProtection(playerId)) {
+        if (session.respawns().hasRespawnProtection(playerId)) {
             return false;
         }
         return getTotalKarma(playerId) > 0;
@@ -355,7 +355,7 @@ class GameSessionKarmaRuntime {
             if (team == playerTeam) {
                 continue;
             }
-            inheritedKarma += Math.max(0, session.getUpgradeTier(team, TeamUpgradeType.BROKEN_MIRROR));
+            inheritedKarma += Math.max(0, session.purchases().getUpgradeTier(team, TeamUpgradeType.BROKEN_MIRROR));
         }
         if (inheritedKarma > 0) {
             addTemporaryKarma(playerId, inheritedKarma);

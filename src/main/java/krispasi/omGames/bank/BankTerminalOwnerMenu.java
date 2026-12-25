@@ -1,15 +1,14 @@
 package krispasi.omGames.bank;
 
 import java.util.List;
+import krispasi.omGames.shared.menu.Menu;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
-import org.bukkit.Bukkit;
 import org.bukkit.Material;
 import org.bukkit.entity.Player;
 import org.bukkit.event.inventory.InventoryClickEvent;
-import org.bukkit.inventory.Inventory;
 
-public final class BankTerminalOwnerMenu implements BankInventoryMenu {
+public final class BankTerminalOwnerMenu extends Menu {
     private static final int SIZE = 27;
     private static final int EDIT_SLOT = 11;
     private static final int BUYER_VIEW_SLOT = 13;
@@ -19,38 +18,22 @@ public final class BankTerminalOwnerMenu implements BankInventoryMenu {
     private final BankManager manager;
     private final String terminalId;
     private final String placementId;
-    private final Inventory inventory;
 
     public BankTerminalOwnerMenu(BankManager manager, String terminalId) {
         this(manager, terminalId, null);
     }
 
     public BankTerminalOwnerMenu(BankManager manager, String terminalId, String placementId) {
+        super(SIZE, Component.text("Terminal Owner", NamedTextColor.GOLD));
         this.manager = manager;
         this.terminalId = terminalId;
         this.placementId = placementId;
-        this.inventory = Bukkit.createInventory(this, SIZE, Component.text("Terminal Owner", NamedTextColor.GOLD));
         refresh();
     }
 
-    public void open(Player player) {
-        refresh();
-        player.openInventory(inventory);
-    }
-
     @Override
-    public Inventory getInventory() {
-        return inventory;
-    }
-
-    @Override
-    public void handleClick(InventoryClickEvent event) {
-        event.setCancelled(true);
-        if (!(event.getWhoClicked() instanceof Player player)) {
-            return;
-        }
+    protected void onClick(Player player, int slot, InventoryClickEvent event) {
         BankTerminal terminal = manager.getTerminal(terminalId);
-        int slot = event.getRawSlot();
         if (slot == BUYER_VIEW_SLOT) {
             manager.openTerminalBuyerMenu(player, terminalId);
             return;
@@ -79,10 +62,10 @@ public final class BankTerminalOwnerMenu implements BankInventoryMenu {
         inventory.clear();
         BankTerminal terminal = manager.getTerminal(terminalId);
         if (terminal == null) {
-            inventory.setItem(SUMMARY_SLOT, BankMenuItems.item(Material.BARRIER, Component.text("Terminal not found", NamedTextColor.RED), List.of()));
+            inventory.setItem(SUMMARY_SLOT, item(Material.BARRIER, Component.text("Terminal not found", NamedTextColor.RED), List.of()));
             return;
         }
-        inventory.setItem(EDIT_SLOT, BankMenuItems.item(
+        inventory.setItem(EDIT_SLOT, item(
                 Material.STICK,
                 Component.text("Edit Terminal", NamedTextColor.YELLOW),
                 List.of(
@@ -90,12 +73,12 @@ public final class BankTerminalOwnerMenu implements BankInventoryMenu {
                         Component.text("Owners, editors, and admins can edit.", NamedTextColor.DARK_GRAY)
                 )
         ));
-        inventory.setItem(BUYER_VIEW_SLOT, BankMenuItems.item(
+        inventory.setItem(BUYER_VIEW_SLOT, item(
                 Material.CHEST,
                 Component.text("Buyer View", NamedTextColor.AQUA),
                 List.of(Component.text("Open the customer cart/check menu.", NamedTextColor.GRAY))
         ));
-        inventory.setItem(SUMMARY_SLOT, BankMenuItems.item(
+        inventory.setItem(SUMMARY_SLOT, item(
                 Material.COMPARATOR,
                 Component.text(terminal.name(), NamedTextColor.GOLD),
                 List.of(
@@ -103,7 +86,7 @@ public final class BankTerminalOwnerMenu implements BankInventoryMenu {
                         Component.text("Items: " + manager.listTerminalItems(terminalId).size(), NamedTextColor.GRAY)
                 )
         ));
-        inventory.setItem(DECONSTRUCT_SLOT, BankMenuItems.item(
+        inventory.setItem(DECONSTRUCT_SLOT, item(
                 Material.IRON_PICKAXE,
                 Component.text("Deconstruct", NamedTextColor.YELLOW),
                 List.of(

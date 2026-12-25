@@ -50,27 +50,30 @@ Primary goal: keep BedWars stable while allowing fast config-first iteration.
   - Ensures BedWars config files exist in the plugin data folder.
   - Loads managers/services and registers the command and listener.
 
+- `src/main/java/krispasi/omGames/shared/menu/Menu.java`
+  - Base of the inventory menus. `MenuListener` is the only listener for them, a new menu needs none.
+  - Halls and chess menus still have their own handling.
+
 - `src/main/java/krispasi/omGames/bedwars/BedwarsManager.java`
   - BedWars service coordinator.
   - Loads arenas, shop config, custom items, stats, quick-buy, karma, and leaderboards.
   - Owns the single active `GameSession`.
 
 - `src/main/java/krispasi/omGames/bedwars/game/GameSession.java`
-  - Match state machine and main BedWars rules owner.
-  - Handles gameplay, rotating items, match events, upgrades, beds, respawns, and scoreboards.
+  - Match state machine: teams, start, end, cleanup. It creates the parts of the match below.
 
-- `src/main/java/krispasi/omGames/bedwars/game/GameSessionEffectSupport.java`
-- `src/main/java/krispasi/omGames/bedwars/game/GameSessionRuntimeSupport.java`
-- `src/main/java/krispasi/omGames/bedwars/game/GameSessionMatchFlowSupport.java`
+- `src/main/java/krispasi/omGames/bedwars/game/Match*.java`
+  - The rules of a match, one class per concern: `MatchBeds`, `MatchRespawns`, `MatchCombat`, `MatchUpgrades`, `MatchTraps`, `MatchPurchases`, `MatchEvents`, `MatchRotatingItems`, `MatchSidebar` and so on.
+  - Each one owns its own state and clears it in `reset()`. Reach them through the session: `session.beds()`, `session.respawns()`.
+  - Put new rules into the class they belong to, or into a new one, not into `GameSession`.
+
 - `src/main/java/krispasi/omGames/bedwars/game/GameSessionCustomItemRuntime.java`
 - `src/main/java/krispasi/omGames/bedwars/game/GameSessionFalloutRuntime.java`
 - `src/main/java/krispasi/omGames/bedwars/game/GameSessionSpinjitzuRuntime.java`
 - `src/main/java/krispasi/omGames/bedwars/game/GameSessionKarmaRuntime.java`
 - `src/main/java/krispasi/omGames/bedwars/game/GameSessionProximityMineRuntime.java`
 - `src/main/java/krispasi/omGames/bedwars/game/GameSessionTimeCapsuleRuntime.java`
-  - Internal `GameSession` support/runtime split.
-  - Used to keep match logic separated by concern without changing `GameSession` ownership.
-  - Do not collapse these back into a single large class.
+  - The larger items and events, owned by `GameSession` like the `Match*` classes.
 
 - `src/main/java/krispasi/omGames/bedwars/listener/BedwarsListener.java`
   - BedWars event plumbing.
@@ -178,7 +181,7 @@ BedWars crash recovery (`bedwars/recovery/`):
   - lobby/parkour leaderboards
   - temporary BedWars creator allowlist for setup access until restart
 
-- `GameSession` owns match-scoped runtime:
+- `GameSession` owns match-scoped runtime, mostly through its `Match*` classes:
   - assignments
   - eliminated players and teams
   - beds and bed blocks
@@ -731,7 +734,7 @@ Behavior notes:
   - cleanup must restore the player's previous movement speed and step height on death, quit, world/session exit, and natural expiry
 - `TOWER_CHEST`
   - chest deployable that builds a fixed wool tower aligned to player facing
-  - uses team wool plus placed ladders, follows the fixed 7-layer popup-tower layout in `GameSession.TOWER_CHEST_LAYERS`, only fills air blocks inside the map, ignores anti-build placement restrictions, and removes the center chest shortly after placement
+  - uses team wool plus placed ladders, follows the fixed 7-layer popup-tower layout in `GameSessionCustomItemRuntime.TOWER_CHEST_LAYERS`, only fills air blocks inside the map, ignores anti-build placement restrictions, and removes the center chest shortly after placement
 - `STEEL_SHELL`
   - purchased as a held item using a `NETHERITE_BLOCK` icon
   - right-click activation builds a temporary bedrock prison around the user for 10 seconds if every shell block fits in air inside the map
@@ -793,7 +796,7 @@ Team setup completion feedback:
 ### 2.11 Placement Rules
 
 Put changes here:
-- match rules and lifecycle -> `GameSession`
+- match lifecycle -> `GameSession`; match rules -> the `Match*` class of the concern
 - event plumbing -> `BedwarsListener`
 - setup command behavior -> `BedwarsSetupManager`
 - `bedwars.yml` parsing -> `BedwarsConfigLoader`
@@ -1241,7 +1244,9 @@ Behavior notes:
   - Initial Halls of Carnage implementation.
   - Owns `/hoc`, Halls config/resource loading, lobby menu interaction handling, scenario discovery, and Halls shame persistence.
   - Keep Halls logic isolated from BedWars, Egg Hunt, Chess, Bank, and Random classes.
-- `HallsSession` owns active session state; `HallsSessionTrapRuntime` is its session-owned trap placement/ticking helper.
+- `HallsSession` owns the active run and creates its parts, one class per concern: `HallsFloorPlanner`, `HallsFloorBuilder`, `HallsElevator`, `HallsBreakables`, `HallsCombat`, `HallsStorage`, `HallsDrops`, `HallsLives`, `HallsHud` and so on.
+  - Each part owns its own state. Reach it through the session: `session.storage()`. Put new logic there, not into `HallsSession`.
+- `HallsSessionTrapRuntime` is the session-owned trap placement/ticking helper.
 - `HallsSessionFloorBuildJob` owns incremental exploration rebuild cursors; keep it session-owned and do not move build scheduling back into a large nested `HallsSession` class.
 - `HallsGeneratedTrapPlacement` owns resumable generated-trap candidate preparation and placement through `HallsSessionTrapRuntime`; trap runtime activation must wait until floor loading finishes.
 - `HallsSessionMonsterRuntime` is the session-owned first-pass monster flood helper; keep monster spawning/alert cleanup routed through `HallsSession`.

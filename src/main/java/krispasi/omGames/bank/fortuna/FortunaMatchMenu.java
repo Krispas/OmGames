@@ -3,18 +3,15 @@ package krispasi.omGames.bank.fortuna;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import krispasi.omGames.shared.menu.Menu;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
-import org.bukkit.Bukkit;
 import org.bukkit.Material;
 import org.bukkit.entity.Player;
 import org.bukkit.event.inventory.InventoryClickEvent;
-import org.bukkit.inventory.Inventory;
-import org.bukkit.inventory.ItemFlag;
 import org.bukkit.inventory.ItemStack;
-import org.bukkit.inventory.meta.ItemMeta;
 
-public final class FortunaMatchMenu implements FortunaInventoryMenu {
+public final class FortunaMatchMenu extends Menu {
     private static final int SIZE = 45;
     private static final int SUMMARY_SLOT = 4;
     private static final int ODDS_SLOT = 20;
@@ -27,37 +24,21 @@ public final class FortunaMatchMenu implements FortunaInventoryMenu {
 
     private final FortunaManager manager;
     private final int matchId;
-    private final Inventory inventory;
 
     public FortunaMatchMenu(FortunaManager manager, int matchId) {
+        super(SIZE, Component.text("Fortuna - Match", NamedTextColor.GOLD));
         this.manager = manager;
         this.matchId = matchId;
-        this.inventory = Bukkit.createInventory(this, SIZE, Component.text("Fortuna - Match", NamedTextColor.GOLD));
         refresh();
     }
 
-    public void open(Player player) {
-        refresh();
-        player.openInventory(inventory);
-    }
-
     @Override
-    public Inventory getInventory() {
-        return inventory;
-    }
-
-    @Override
-    public void handleClick(InventoryClickEvent event) {
-        event.setCancelled(true);
-        if (!(event.getWhoClicked() instanceof Player player)) {
-            return;
-        }
+    protected void onClick(Player player, int slot, InventoryClickEvent event) {
         FortunaMatch match = manager.getMatch(matchId);
         if (match == null) {
             new FortunaMainMenu(manager).open(player);
             return;
         }
-        int slot = event.getRawSlot();
         if (slot == BACK_SLOT) {
             new FortunaMainMenu(manager).open(player);
             return;
@@ -213,16 +194,6 @@ public final class FortunaMatchMenu implements FortunaInventoryMenu {
             });
         }
         return FortunaTextCharts.sparkline(values, 18);
-    }
-
-    private ItemStack item(Material material, Component name, List<Component> lore) {
-        ItemStack item = new ItemStack(material);
-        ItemMeta meta = item.getItemMeta();
-        meta.displayName(name);
-        meta.lore(lore);
-        meta.addItemFlags(ItemFlag.HIDE_ATTRIBUTES);
-        item.setItemMeta(meta);
-        return item;
     }
 
     private void send(Player player, FortunaManager.Result result) {

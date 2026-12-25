@@ -17,9 +17,6 @@ import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
-import org.bukkit.event.inventory.ClickType;
-import org.bukkit.event.inventory.InventoryClickEvent;
-import org.bukkit.event.inventory.InventoryDragEvent;
 import org.bukkit.event.player.AsyncPlayerChatEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.inventory.ItemStack;
@@ -285,25 +282,6 @@ public final class BedwarsConfigEditor implements Listener {
 
     private static Component yellow(String text) {
         return Component.text(text, NamedTextColor.YELLOW);
-    }
-
-    @EventHandler
-    public void onInventoryClick(InventoryClickEvent event) {
-        if (!(event.getView().getTopInventory().getHolder() instanceof BedwarsConfigMenu menu)) {
-            return;
-        }
-        event.setCancelled(true);
-        // Without a double-click check the second click would count twice.
-        if (event.getWhoClicked().isOp() && event.getClick() != ClickType.DOUBLE_CLICK) {
-            menu.click(event.getRawSlot(), event.getClick());
-        }
-    }
-
-    @EventHandler
-    public void onInventoryDrag(InventoryDragEvent event) {
-        if (event.getView().getTopInventory().getHolder() instanceof BedwarsConfigMenu) {
-            event.setCancelled(true);
-        }
     }
 
     @EventHandler(priority = EventPriority.LOWEST)

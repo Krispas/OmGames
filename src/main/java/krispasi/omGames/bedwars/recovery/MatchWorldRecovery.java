@@ -234,7 +234,7 @@ public final class MatchWorldRecovery implements Listener {
 
     private boolean isIdleArenaWorld(World world) {
         GameSession session = manager.getActiveSession();
-        if (session != null && session.isInArenaWorld(world)) {
+        if (session != null && session.world().isInArenaWorld(world)) {
             return false;
         }
         return manager.getArenas().stream().anyMatch(arena -> world.getName().equalsIgnoreCase(arena.getWorldName()));

@@ -96,11 +96,11 @@ final class GameSessionWardenFamilyRuntime {
         if (!(entity instanceof Warden) || !isDowngradeOnDeathEntity(entity)) {
             return;
         }
-        int current = session.getSharedUpgradeTier(TeamUpgradeType.WARDEN_FAMILY);
+        int current = session.purchases().getSharedUpgradeTier(TeamUpgradeType.WARDEN_FAMILY);
         if (current <= 1) {
             return;
         }
-        session.setSharedUpgradeTier(TeamUpgradeType.WARDEN_FAMILY, current - 1);
+        session.purchases().setSharedUpgradeTier(TeamUpgradeType.WARDEN_FAMILY, current - 1);
     }
 
     void handleTarget(EntityTargetLivingEntityEvent event) {
@@ -162,7 +162,7 @@ final class GameSessionWardenFamilyRuntime {
     }
 
     private void patrolWardens() {
-        int tier = session.getSharedUpgradeTier(TeamUpgradeType.WARDEN_FAMILY);
+        int tier = session.purchases().getSharedUpgradeTier(TeamUpgradeType.WARDEN_FAMILY);
         if (tier <= 0) {
             clear();
             return;

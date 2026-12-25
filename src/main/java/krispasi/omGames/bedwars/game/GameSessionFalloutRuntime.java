@@ -40,7 +40,7 @@ final class GameSessionFalloutRuntime {
             @Override
             public void run() {
                 session.safeRun("falloutTick", () -> {
-                    if (!session.isRunning() || session.getActiveMatchEvent() != BedwarsMatchEventType.FALLOUT) {
+                    if (!session.isRunning() || session.events().getActiveMatchEvent() != BedwarsMatchEventType.FALLOUT) {
                         reset();
                         cancel();
                         return;
@@ -102,7 +102,7 @@ final class GameSessionFalloutRuntime {
             Player player = Bukkit.getPlayer(playerId);
             if (player == null
                     || !player.isOnline()
-                    || !session.isInArenaWorld(player.getWorld())
+                    || !session.world().isInArenaWorld(player.getWorld())
                     || player.getGameMode() == GameMode.SPECTATOR) {
                 continue;
             }
@@ -116,7 +116,7 @@ final class GameSessionFalloutRuntime {
         }
         for (UUID playerId : assignments.keySet()) {
             Player player = Bukkit.getPlayer(playerId);
-            if (player == null || !player.isOnline() || !session.isInArenaWorld(player.getWorld())) {
+            if (player == null || !player.isOnline() || !session.world().isInArenaWorld(player.getWorld())) {
                 continue;
             }
             Double playerDefault = attribute.resolveDefaultValue(session, player);
@@ -167,7 +167,7 @@ final class GameSessionFalloutRuntime {
             if (session == null || player == null) {
                 return;
             }
-            AttributeInstance instance = session.resolveAttributeInstance(player, key);
+            AttributeInstance instance = session.attributes().resolveAttributeInstance(player, key);
             if (instance == null) {
                 return;
             }
@@ -183,7 +183,7 @@ final class GameSessionFalloutRuntime {
             if (session == null || player == null) {
                 return null;
             }
-            AttributeInstance instance = session.resolveAttributeInstance(player, key);
+            AttributeInstance instance = session.attributes().resolveAttributeInstance(player, key);
             if (instance == null) {
                 return null;
             }

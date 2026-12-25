@@ -6,14 +6,12 @@ import java.util.Map;
 import java.util.UUID;
 import krispasi.omGames.bedwars.game.GameSession;
 import krispasi.omGames.bedwars.model.TeamColor;
+import krispasi.omGames.shared.menu.Menu;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
-import org.bukkit.Bukkit;
-import org.bukkit.Material;
 import org.bukkit.entity.Player;
 import org.bukkit.event.inventory.InventoryClickEvent;
 import org.bukkit.inventory.Inventory;
-import org.bukkit.inventory.InventoryHolder;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
 
@@ -21,43 +19,26 @@ import org.bukkit.inventory.meta.ItemMeta;
  * Inventory UI that lets players pick their team during the lobby phase.
  * <p>Displays available teams, enforces team size limits, and updates the session assignment.</p>
  */
-public class TeamPickMenu implements InventoryHolder {
+public class TeamPickMenu extends Menu {
     private static final int INVENTORY_SIZE = 27;
 
     private final GameSession session;
     private final UUID viewerId;
-    private final Inventory inventory;
     private final Map<Integer, TeamColor> teamSlots = new HashMap<>();
 
     public TeamPickMenu(GameSession session, Player viewer) {
+        super(INVENTORY_SIZE, Component.text("Pick a Team", NamedTextColor.GOLD));
         this.session = session;
         this.viewerId = viewer.getUniqueId();
-        this.inventory = Bukkit.createInventory(this, INVENTORY_SIZE,
-                Component.text("Pick a Team", NamedTextColor.GOLD));
         build();
     }
 
-    public void open(Player player) {
-        player.openInventory(inventory);
-    }
-
     @Override
-    public Inventory getInventory() {
-        return inventory;
-    }
-
-    public void handleClick(InventoryClickEvent event) {
-        if (event.getRawSlot() >= inventory.getSize()) {
-            return;
-        }
-        event.setCancelled(true);
-        if (!(event.getWhoClicked() instanceof Player player)) {
-            return;
-        }
+    protected void onClick(Player player, int slot, InventoryClickEvent event) {
         if (!player.getUniqueId().equals(viewerId)) {
             return;
         }
-        TeamColor team = teamSlots.get(event.getRawSlot());
+        TeamColor team = teamSlots.get(slot);
         if (team == null) {
             return;
         }

@@ -12,6 +12,7 @@ import krispasi.omGames.bedwars.skin.BedwarsSkinSelection;
 import krispasi.omGames.shared.SKIN_TYPE;
 import krispasi.omGames.shared.Skin;
 import krispasi.omGames.shared.SkinEquipment;
+import krispasi.omGames.shared.menu.Menu;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.Bukkit;
@@ -19,14 +20,12 @@ import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
 import org.bukkit.entity.Player;
 import org.bukkit.event.inventory.InventoryClickEvent;
-import org.bukkit.inventory.Inventory;
-import org.bukkit.inventory.InventoryHolder;
 import org.bukkit.inventory.ItemFlag;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.inventory.meta.components.EquippableComponent;
 
-public class SkinTypeMenu implements InventoryHolder {
+public class SkinTypeMenu extends Menu {
     private static final int SIZE = 27;
     private static final int[] TYPE_SLOTS = {
             10, 11, 12, 13, 14, 15, 16,
@@ -50,19 +49,14 @@ public class SkinTypeMenu implements InventoryHolder {
     private final Map<String, Skin> skins;
     private final Map<SKIN_TYPE, List<BedwarsSkinOption>> skinsByType;
     private final Map<Integer, SKIN_TYPE> slotTypes = new HashMap<>();
-    private final Inventory inventory;
 
     public SkinTypeMenu(BedwarsManager bedwarsManager, Player player, Map<String, Skin> skins) {
+        super(SIZE, Component.text("Skin Preferences", NamedTextColor.DARK_PURPLE));
         this.bedwarsManager = bedwarsManager;
         this.viewerId = player.getUniqueId();
         this.skins = skins != null ? skins : Map.of();
         this.skinsByType = buildSkinMap(this.skins);
-        this.inventory = Bukkit.createInventory(this, SIZE, Component.text("Skin Preferences", NamedTextColor.DARK_PURPLE));
         build();
-    }
-
-    public void open(Player player) {
-        player.openInventory(inventory);
     }
 
     public boolean hasSkins() {
@@ -70,23 +64,11 @@ public class SkinTypeMenu implements InventoryHolder {
     }
 
     @Override
-    public Inventory getInventory() {
-        return inventory;
-    }
-
-    public void handleClick(InventoryClickEvent event) {
-        if (event.getRawSlot() >= inventory.getSize()) {
-            event.setCancelled(true);
-            return;
-        }
-        event.setCancelled(true);
-        if (!(event.getWhoClicked() instanceof Player player)) {
-            return;
-        }
+    protected void onClick(Player player, int slot, InventoryClickEvent event) {
         if (!player.getUniqueId().equals(viewerId)) {
             return;
         }
-        SKIN_TYPE type = slotTypes.get(event.getRawSlot());
+        SKIN_TYPE type = slotTypes.get(slot);
         if (type == null) {
             return;
         }

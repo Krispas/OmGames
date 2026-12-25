@@ -240,7 +240,7 @@ public class BedwarsCommand implements CommandExecutor, TabCompleter {
                     sender.sendMessage(Component.text("No active BedWars session.", NamedTextColor.RED));
                     return true;
                 }
-                if (!session.forceJoin(target, team)) {
+                if (!session.connections().forceJoin(target, team)) {
                     sender.sendMessage(Component.text("Could not add player to team " + team.displayName() + ".", NamedTextColor.RED));
                     return true;
                 }
@@ -265,7 +265,7 @@ public class BedwarsCommand implements CommandExecutor, TabCompleter {
                     sender.sendMessage(Component.text("No active BedWars session.", NamedTextColor.RED));
                     return true;
                 }
-                if (!session.reviveBed(team)) {
+                if (!session.beds().reviveBed(team)) {
                     sender.sendMessage(Component.text("Could not revive " + team.displayName() + " bed.", NamedTextColor.RED));
                     return true;
                 }
@@ -278,7 +278,7 @@ public class BedwarsCommand implements CommandExecutor, TabCompleter {
                     sender.sendMessage(Component.text("No active BedWars session.", NamedTextColor.RED));
                     return true;
                 }
-                String phase = session.skipNextPhase();
+                String phase = session.phases().skipNextPhase();
                 if (phase == null) {
                     sender.sendMessage(Component.text("No phase to skip.", NamedTextColor.YELLOW));
                     return true;
@@ -788,7 +788,7 @@ public class BedwarsCommand implements CommandExecutor, TabCompleter {
             }
             return true;
         }
-        if (!session.isParticipant(player.getUniqueId()) || !session.isInArenaWorld(player.getWorld())) {
+        if (!session.isParticipant(player.getUniqueId()) || !session.world().isInArenaWorld(player.getWorld())) {
             sender.sendMessage(Component.text("You must be in the active BedWars session to use /bw give.",
                     NamedTextColor.RED));
             return true;
@@ -819,11 +819,11 @@ public class BedwarsCommand implements CommandExecutor, TabCompleter {
             sender.sendMessage(Component.text("Unknown rotating item: " + requestedId + ".", NamedTextColor.RED));
             return true;
         }
-        if (session.isSuddenDeathActive() && definition.isDisabledAfterSuddenDeath()) {
+        if (session.phases().isSuddenDeathActive() && definition.isDisabledAfterSuddenDeath()) {
             sender.sendMessage(Component.text("That rotating item is disabled after sudden death.", NamedTextColor.RED));
             return true;
         }
-        if (!session.giveAdminRotatingItem(player, target, definition, amount)) {
+        if (!session.rotatingItems().giveAdminRotatingItem(player, target, definition, amount)) {
             sender.sendMessage(Component.text("Could not give that rotating item right now.", NamedTextColor.RED));
             return true;
         }
@@ -1065,7 +1065,7 @@ public class BedwarsCommand implements CommandExecutor, TabCompleter {
             return List.of();
         }
         if (session != null && session.isActive()) {
-            return session.getRotatingItemCandidateIds();
+            return session.rotatingItems().getRotatingItemCandidateIds();
         }
         ShopConfig config = bedwarsManager.getShopConfig();
         if (config == null) {
@@ -1287,9 +1287,9 @@ public class BedwarsCommand implements CommandExecutor, TabCompleter {
             sender.sendMessage(Component.text("No active BedWars session.", NamedTextColor.RED));
             return true;
         }
-        session.removeLockedCommandSpectator(target.getUniqueId());
-        session.removeParticipant(target);
-        session.addEditor(target);
+        session.spectators().removeLockedCommandSpectator(target.getUniqueId());
+        session.connections().removeParticipant(target);
+        session.spectators().addEditor(target);
         target.setGameMode(GameMode.CREATIVE);
         target.setAllowFlight(true);
         target.setFlying(true);
@@ -1315,20 +1315,20 @@ public class BedwarsCommand implements CommandExecutor, TabCompleter {
             sender.sendMessage(Component.text("No active BedWars session.", NamedTextColor.RED));
             return true;
         }
-        if (!session.isInArenaWorld(caller.getWorld())) {
+        if (!session.world().isInArenaWorld(caller.getWorld())) {
             sender.sendMessage(Component.text("You must be in the active BedWars world to use /bw game spectate.", NamedTextColor.RED));
             return true;
         }
-        session.removeEditor(target);
-        session.removeParticipant(target);
-        session.addLockedCommandSpectator(target.getUniqueId());
+        session.spectators().removeEditor(target);
+        session.connections().removeParticipant(target);
+        session.spectators().addLockedCommandSpectator(target.getUniqueId());
         target.getInventory().clear();
         target.setGameMode(GameMode.SPECTATOR);
         Location spectate = resolveArenaLobbyLocation(session.getArena());
         if (spectate != null) {
             target.teleport(spectate);
         }
-        session.refreshSidebar(target);
+        session.sidebar().refreshSidebar(target);
         sender.sendMessage(Component.text("Set " + target.getName() + " to spectator.", NamedTextColor.YELLOW));
         if (target != caller) {
             target.sendMessage(Component.text("You were set to spectator.", NamedTextColor.YELLOW));

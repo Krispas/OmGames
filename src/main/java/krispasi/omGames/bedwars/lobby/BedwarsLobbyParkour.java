@@ -627,7 +627,7 @@ public class BedwarsLobbyParkour {
         if (session == null) {
             return true;
         }
-        if (!session.isInArenaWorld(player.getWorld())) {
+        if (!session.world().isInArenaWorld(player.getWorld())) {
             return true;
         }
         return !session.isRunning() || !session.isParticipant(player.getUniqueId());

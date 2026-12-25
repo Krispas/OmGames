@@ -3,52 +3,32 @@ package krispasi.omGames.random;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import krispasi.omGames.shared.menu.Menu;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
-import org.bukkit.Bukkit;
 import org.bukkit.Material;
 import org.bukkit.entity.Player;
 import org.bukkit.event.inventory.InventoryClickEvent;
-import org.bukkit.inventory.Inventory;
-import org.bukkit.inventory.ItemFlag;
 import org.bukkit.inventory.ItemStack;
-import org.bukkit.inventory.meta.ItemMeta;
 
-public final class RandomGifSizeMenu implements RandomInventoryMenu {
+public final class RandomGifSizeMenu extends Menu {
     private static final int SIZE = 54;
     private static final int BACK_SLOT = 45;
     private static final int START_SLOT = 10;
 
     private final RandomGifManager manager;
     private final String fileName;
-    private final Inventory inventory;
     private final Map<Integer, RandomGifSize> sizeSlots = new HashMap<>();
 
     RandomGifSizeMenu(RandomGifManager manager, String fileName) {
+        super(SIZE, Component.text("GIF Size", NamedTextColor.LIGHT_PURPLE));
         this.manager = manager;
         this.fileName = fileName;
-        this.inventory = Bukkit.createInventory(this, SIZE, Component.text("GIF Size", NamedTextColor.LIGHT_PURPLE));
         refresh();
     }
 
-    void open(Player player) {
-        refresh();
-        player.openInventory(inventory);
-    }
-
     @Override
-    public Inventory getInventory() {
-        return inventory;
-    }
-
-    @Override
-    public void handleClick(InventoryClickEvent event) {
-        event.setCancelled(true);
-        if (!(event.getWhoClicked() instanceof Player player)) {
-            return;
-        }
-
-        int slot = event.getRawSlot();
+    protected void onClick(Player player, int slot, InventoryClickEvent event) {
         if (slot == BACK_SLOT) {
             new RandomGifFileMenu(manager).open(player);
             return;
@@ -92,15 +72,5 @@ public final class RandomGifSizeMenu implements RandomInventoryMenu {
                         Component.text("Click to choose this size.", NamedTextColor.GREEN)
                 )
         );
-    }
-
-    private ItemStack item(Material material, Component name, List<Component> lore) {
-        ItemStack item = new ItemStack(material);
-        ItemMeta meta = item.getItemMeta();
-        meta.displayName(name);
-        meta.lore(lore);
-        meta.addItemFlags(ItemFlag.HIDE_ATTRIBUTES);
-        item.setItemMeta(meta);
-        return item;
     }
 }

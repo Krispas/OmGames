@@ -128,7 +128,7 @@ public final class HallsOfCarnageManager {
 
     public void shutdown() {
         stopAllSessions(false);
-        restoringSessions.forEach(HallsSession::finishRestore);
+        restoringSessions.forEach(session -> session.blocks().finishRestore());
         restoringSessions.clear();
         shameService.shutdown();
     }
@@ -668,7 +668,7 @@ public final class HallsOfCarnageManager {
             return false;
         }
         for (HallsSession session : activeSessions.values()) {
-            if (session.handleTrapPufferfishDeath(entity)) {
+            if (session.drops().handleTrapPufferfishDeath(entity)) {
                 return true;
             }
         }
@@ -688,7 +688,7 @@ public final class HallsOfCarnageManager {
     }
 
     public boolean isLockedInventorySlotItem(org.bukkit.inventory.ItemStack item) {
-        return HallsSession.isLockedSlotItem(plugin, item);
+        return HallsPlayerItems.isLockedSlotItem(plugin, item);
     }
 
     public boolean handleSessionEntityAttack(Player player, Entity entity) {
@@ -696,7 +696,7 @@ public final class HallsOfCarnageManager {
             return false;
         }
         for (HallsSession session : activeSessions.values()) {
-            if (session.handleBreakableAttack(player, entity)) {
+            if (session.breakables().handleBreakableAttack(player, entity)) {
                 return true;
             }
         }
@@ -710,7 +710,7 @@ public final class HallsOfCarnageManager {
         Integer sessionId = playerSessions.get(player.getUniqueId());
         HallsSession session = sessionId == null ? null : activeSessions.get(sessionId);
         if (session != null) {
-            session.handleWeaponHit(player, entity, event);
+            session.combat().handleWeaponHit(player, entity, event);
         }
     }
 
@@ -729,7 +729,7 @@ public final class HallsOfCarnageManager {
         Integer sessionId = playerSessions.get(player.getUniqueId());
         HallsSession session = sessionId == null ? null : activeSessions.get(sessionId);
         if (session != null) {
-            session.ensureRangedAmmo(player, item);
+            session.combat().ensureRangedAmmo(player, item);
         }
     }
 
@@ -740,7 +740,7 @@ public final class HallsOfCarnageManager {
         Integer sessionId = playerSessions.get(player.getUniqueId());
         HallsSession session = sessionId == null ? null : activeSessions.get(sessionId);
         if (session != null) {
-            session.handleRangedShot(player, event);
+            session.combat().handleRangedShot(player, event);
         }
     }
 
@@ -751,7 +751,7 @@ public final class HallsOfCarnageManager {
         Integer sessionId = playerSessions.get(player.getUniqueId());
         HallsSession session = sessionId == null ? null : activeSessions.get(sessionId);
         if (session != null) {
-            session.handleProjectileHit(player, event);
+            session.combat().handleProjectileHit(player, event);
         }
     }
 
@@ -762,7 +762,7 @@ public final class HallsOfCarnageManager {
         Integer sessionId = playerSessions.get(player.getUniqueId());
         HallsSession session = sessionId == null ? null : activeSessions.get(sessionId);
         if (session != null) {
-            session.handleProjectileLaunch(player, projectile);
+            session.combat().handleProjectileLaunch(player, projectile);
         }
     }
 
@@ -772,7 +772,7 @@ public final class HallsOfCarnageManager {
         }
         Integer sessionId = playerSessions.get(player.getUniqueId());
         HallsSession session = sessionId == null ? null : activeSessions.get(sessionId);
-        return session != null && session.handleFriendlyFire(event);
+        return session != null && session.combat().handleFriendlyFire(event);
     }
 
     public void handleSessionMonsterAttack(org.bukkit.event.entity.EntityDamageByEntityEvent event) {
@@ -782,7 +782,7 @@ public final class HallsOfCarnageManager {
         Integer sessionId = playerSessions.get(player.getUniqueId());
         HallsSession session = sessionId == null ? null : activeSessions.get(sessionId);
         if (session != null) {
-            session.handleMonsterAttack(event);
+            session.combat().handleMonsterAttack(event);
         }
     }
 
@@ -792,7 +792,7 @@ public final class HallsOfCarnageManager {
         }
         Integer sessionId = playerSessions.get(event.getPlayer().getUniqueId());
         HallsSession session = sessionId == null ? null : activeSessions.get(sessionId);
-        return session != null && session.handleItemDamage(event);
+        return session != null && session.combat().handleItemDamage(event);
     }
 
     public boolean handlePhysicsDropPickup(Player player, Entity entity) {
@@ -801,7 +801,7 @@ public final class HallsOfCarnageManager {
         }
         Integer sessionId = playerSessions.get(player.getUniqueId());
         HallsSession session = sessionId == null ? null : activeSessions.get(sessionId);
-        return session != null && session.handlePhysicsDropPickup(player, entity);
+        return session != null && session.drops().handlePhysicsDropPickup(player, entity);
     }
 
     public boolean handleResearchCrateInteract(Player player, Entity entity) {
@@ -810,7 +810,7 @@ public final class HallsOfCarnageManager {
         }
         Integer sessionId = playerSessions.get(player.getUniqueId());
         HallsSession session = sessionId == null ? null : activeSessions.get(sessionId);
-        return session != null && session.handleResearchCrateInteract(player, entity);
+        return session != null && session.researchCrates().handleResearchCrateInteract(player, entity);
     }
 
     public boolean handleBlueprintDistilleryInteract(Player player, Entity entity) {
@@ -819,7 +819,7 @@ public final class HallsOfCarnageManager {
         }
         Integer sessionId = playerSessions.get(player.getUniqueId());
         HallsSession session = sessionId == null ? null : activeSessions.get(sessionId);
-        return session != null && session.handleBlueprintDistilleryInteract(player, entity);
+        return session != null && session.distilleries().handleBlueprintDistilleryInteract(player, entity);
     }
 
     public boolean handleLibraryVentInteract(Player player, Entity entity) {
@@ -828,7 +828,7 @@ public final class HallsOfCarnageManager {
         }
         Integer sessionId = playerSessions.get(player.getUniqueId());
         HallsSession session = sessionId == null ? null : activeSessions.get(sessionId);
-        return session != null && session.handleLibraryVentInteract(player, entity);
+        return session != null && session.vents().handleLibraryVentInteract(player, entity);
     }
 
     public boolean handleTrapInteract(Player player, Entity entity) {
@@ -846,7 +846,7 @@ public final class HallsOfCarnageManager {
         }
         Integer sessionId = playerSessions.get(player.getUniqueId());
         HallsSession session = sessionId == null ? null : activeSessions.get(sessionId);
-        return session != null && session.handleVentGateInteract(player, block);
+        return session != null && session.vents().handleVentGateInteract(player, block);
     }
 
     public boolean handleResearchCrateBlockInteract(Player player, org.bukkit.block.Block block) {
@@ -855,7 +855,7 @@ public final class HallsOfCarnageManager {
         }
         Integer sessionId = playerSessions.get(player.getUniqueId());
         HallsSession session = sessionId == null ? null : activeSessions.get(sessionId);
-        return session != null && session.handleResearchCrateBlockInteract(player, block);
+        return session != null && session.researchCrates().handleResearchCrateBlockInteract(player, block);
     }
 
     public boolean handleResearchCrateDeposit(Player player, org.bukkit.block.Block block) {
@@ -864,7 +864,7 @@ public final class HallsOfCarnageManager {
         }
         Integer sessionId = playerSessions.get(player.getUniqueId());
         HallsSession session = sessionId == null ? null : activeSessions.get(sessionId);
-        return session != null && session.handleResearchCrateDeposit(player, block);
+        return session != null && session.researchCrates().handleResearchCrateDeposit(player, block);
     }
 
     public boolean isResearchCrateCarrier(Player player) {
@@ -873,7 +873,7 @@ public final class HallsOfCarnageManager {
         }
         Integer sessionId = playerSessions.get(player.getUniqueId());
         HallsSession session = sessionId == null ? null : activeSessions.get(sessionId);
-        return session != null && session.isResearchCrateCarrier(player);
+        return session != null && session.researchCrates().isResearchCrateCarrier(player);
     }
 
     public boolean handleResearchCrateSneak(Player player) {
@@ -882,7 +882,7 @@ public final class HallsOfCarnageManager {
         }
         Integer sessionId = playerSessions.get(player.getUniqueId());
         HallsSession session = sessionId == null ? null : activeSessions.get(sessionId);
-        return session != null && session.handleResearchCrateSneak(player);
+        return session != null && session.researchCrates().handleResearchCrateSneak(player);
     }
 
     public boolean handleCampInteract(Player player, Entity entity) {
@@ -918,7 +918,7 @@ public final class HallsOfCarnageManager {
         }
         Integer sessionId = playerSessions.get(player.getUniqueId());
         HallsSession session = sessionId == null ? null : activeSessions.get(sessionId);
-        return session != null && session.handlePlayerDroppedItem(player, itemDrop);
+        return session != null && session.drops().handlePlayerDroppedItem(player, itemDrop);
     }
 
     public boolean handleItemConsume(Player player, org.bukkit.inventory.ItemStack item) {
@@ -927,7 +927,7 @@ public final class HallsOfCarnageManager {
         }
         Integer sessionId = playerSessions.get(player.getUniqueId());
         HallsSession session = sessionId == null ? null : activeSessions.get(sessionId);
-        return session != null && session.handleItemConsume(player, item);
+        return session != null && session.utilities().handleItemConsume(player, item);
     }
 
     public boolean handleFoodUse(Player player, org.bukkit.inventory.ItemStack item) {
@@ -936,7 +936,7 @@ public final class HallsOfCarnageManager {
         }
         Integer sessionId = playerSessions.get(player.getUniqueId());
         HallsSession session = sessionId == null ? null : activeSessions.get(sessionId);
-        return session != null && session.handleFoodUse(player, item);
+        return session != null && session.utilities().handleFoodUse(player, item);
     }
 
     public boolean handleUtilityUse(Player player, org.bukkit.inventory.ItemStack item) {
@@ -945,7 +945,7 @@ public final class HallsOfCarnageManager {
         }
         Integer sessionId = playerSessions.get(player.getUniqueId());
         HallsSession session = sessionId == null ? null : activeSessions.get(sessionId);
-        return session != null && session.handleUtilityUse(player, item);
+        return session != null && session.utilities().handleUtilityUse(player, item);
     }
 
     public boolean handleElevatorButton(Player player, org.bukkit.block.Block block) {
@@ -954,7 +954,7 @@ public final class HallsOfCarnageManager {
         }
         Integer sessionId = playerSessions.get(player.getUniqueId());
         HallsSession session = sessionId == null ? null : activeSessions.get(sessionId);
-        return session != null && session.handleElevatorButton(player, block);
+        return session != null && session.elevator().handleElevatorButton(player, block);
     }
 
     public boolean handleElevatorChestInteract(Player player, org.bukkit.block.Block block) {
@@ -963,7 +963,7 @@ public final class HallsOfCarnageManager {
         }
         Integer sessionId = playerSessions.get(player.getUniqueId());
         HallsSession session = sessionId == null ? null : activeSessions.get(sessionId);
-        return session != null && session.handleElevatorChestInteract(player, block);
+        return session != null && session.elevator().handleElevatorChestInteract(player, block);
     }
 
     public boolean handleScrapDeposit(Player player, org.bukkit.block.Block block) {
@@ -972,7 +972,7 @@ public final class HallsOfCarnageManager {
         }
         Integer sessionId = playerSessions.get(player.getUniqueId());
         HallsSession session = sessionId == null ? null : activeSessions.get(sessionId);
-        return session != null && session.handleScrapDeposit(player, block);
+        return session != null && session.storage().handleScrapDeposit(player, block);
     }
 
     public void pushOutOfSessionProps(Player player) {
@@ -998,19 +998,19 @@ public final class HallsOfCarnageManager {
         }
         Integer sessionId = playerSessions.get(player.getUniqueId());
         HallsSession session = sessionId == null ? null : activeSessions.get(sessionId);
-        return session != null && session.handlePlayerDamage(event);
+        return session != null && session.combat().handlePlayerDamage(event);
     }
 
     public boolean blocksEating(Player player) {
         Integer sessionId = player == null ? null : playerSessions.get(player.getUniqueId());
         HallsSession session = sessionId == null ? null : activeSessions.get(sessionId);
-        return session != null && session.blocksEating(player);
+        return session != null && session.utilities().blocksEating(player);
     }
 
     public int forcedFoodLevel(Player player) {
         Integer sessionId = player == null ? null : playerSessions.get(player.getUniqueId());
         HallsSession session = sessionId == null ? null : activeSessions.get(sessionId);
-        return session == null ? 20 : session.forcedFoodLevel(player);
+        return session == null ? 20 : session.utilities().forcedFoodLevel(player);
     }
 
     public boolean isHallsWorld(World world) {
@@ -1251,7 +1251,7 @@ public final class HallsOfCarnageManager {
             if (current != null && current.participants().stream().noneMatch(id -> Bukkit.getPlayer(id) != null)) {
                 stopSession(sessionId, true);
             } else if (current != null) {
-                current.endRunIfOnlyGhostsRemain();
+                current.lives().endRunIfOnlyGhostsRemain();
             }
         }, delayTicks);
         disconnectGraceTasks.put(sessionId, task);
@@ -1269,7 +1269,7 @@ public final class HallsOfCarnageManager {
                 session.handlePlayerJoin(player);
             }
         } else {
-            HallsSession.clearLockedInventoryBarriers(plugin, player);
+            HallsPlayerItems.clearLockedInventoryBarriers(plugin, player);
             HallsSession.cleanUpEndedSession(plugin, player, isHallsWorld(player.getWorld()), getLobbySpawn());
         }
         prepareLobbyPlayer(player);
@@ -1295,13 +1295,13 @@ public final class HallsOfCarnageManager {
     }
 
     private void trackRestore(HallsSession session) {
-        if (session.isRestoring()) {
+        if (session.blocks().isRestoring()) {
             restoringSessions.add(session);
         }
     }
 
     private int firstFreeSessionSlot() {
-        restoringSessions.removeIf(session -> !session.isRestoring());
+        restoringSessions.removeIf(session -> !session.blocks().isRestoring());
         int slot = 0;
         while (true) {
             HallsConfig.BlockPoint candidate = config.sessionOrigin(slot);
@@ -1483,15 +1483,15 @@ public final class HallsOfCarnageManager {
             if (session == null) {
                 return Result.fail("You must be in an active Halls session to add test research points.");
             }
-            int total = session.addResearchPoints(amount);
+            int total = session.storage().addResearchPoints(amount);
             return Result.ok("Added " + amount + " Halls research point" + (amount == 1 ? "" : "s")
                     + ". Current points: " + total + ".");
         }
-        if (HallsSession.isScrapId(itemId)) {
+        if (HallsStorage.isScrapId(itemId)) {
             if (session == null) {
                 return Result.fail("You must be in an active Halls session to deposit test scrap.");
             }
-            if (!session.addStoredScrap(itemId, amount)) {
+            if (!session.storage().addStoredScrap(itemId, amount)) {
                 return Result.fail("Unknown Halls scrap type: " + rawItemId + ".");
             }
             return Result.ok("Deposited " + amount + " " + itemId.replace('_', ' ') + " into the elevator storage.");
