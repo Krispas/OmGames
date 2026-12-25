@@ -146,9 +146,7 @@ public class BedwarsManager {
         File configFile = getBedwarsConfigFile("bedwars.yml");
         BedwarsConfigLoader loader = new BedwarsConfigLoader(configFile, plugin.getLogger());
         arenas = loader.load();
-        matchEventConfig = loadMatchEventConfig(configFile);
-        karmaEventConfig = loadKarmaEventConfig(configFile);
-        moonBigConfig = loadMoonBigConfig(configFile);
+        reportUnusedMatchSettings(configFile);
         configureSharedLobby(configFile);
         configureLobbyLeaderboard(configFile);
         configureParkourLeaderboard(configFile);
@@ -173,7 +171,8 @@ public class BedwarsManager {
         return configService;
     }
 
-    public void reloadItemConfigs() {
+    public void reloadConfigs() {
+        loadMatchSettings();
         loadCustomItems();
         loadShopConfig();
     }
@@ -685,11 +684,38 @@ public class BedwarsManager {
         });
     }
 
-    private BedwarsMatchEventConfig loadMatchEventConfig(File configFile) {
-        if (!configFile.exists()) {
-            return BedwarsMatchEventConfig.defaults();
+    public void loadMatchSettings() {
+        YamlConfiguration config = configService.get(BedwarsConfigFile.MATCH);
+        matchEventConfig = readMatchEventConfig(config);
+        karmaEventConfig = readKarmaEventConfig(config);
+        moonBigConfig = readMoonBigConfig(config);
+    }
+
+    /**
+     * Older versions read these settings from the server's bedwars.yml. Someone who changed them there should know.
+     */
+    private void reportUnusedMatchSettings(File configFile) {
+        YamlConfiguration old = YamlConfiguration.loadConfiguration(configFile);
+        for (String section : List.of("match-events", "karma-events")) {
+            ConfigurationSection settings = old.getConfigurationSection(section);
+            if (settings == null) {
+                continue;
+            }
+            List<String> changed = settings.getKeys(true).stream()
+                    .filter(key -> !settings.isConfigurationSection(key))
+                    .filter(key -> {
+                        String path = (section + "." + key).replace("match-events.moon-big.asteroids.", "moon-big.");
+                        Object used = configService.get(BedwarsConfigFile.MATCH).get(path);
+                        return used == null || !settings.getString(key, "").equals(String.valueOf(used));
+                    }).toList();
+            if (!changed.isEmpty()) {
+                plugin.getLogger().warning("bedwars.yml has its own values in " + section + " that are no longer used: "
+                        + String.join(", ", changed) + ". Set them in /bw config and delete the section.");
+            }
         }
-        YamlConfiguration config = YamlConfiguration.loadConfiguration(configFile);
+    }
+
+    private BedwarsMatchEventConfig readMatchEventConfig(YamlConfiguration config) {
         ConfigurationSection section = config.getConfigurationSection("match-events");
         if (section == null) {
             return BedwarsMatchEventConfig.defaults();
@@ -710,12 +736,8 @@ public class BedwarsManager {
         return new BedwarsMatchEventConfig(enabled, chancePercent, weights);
     }
 
-    private BedwarsKarmaEventConfig loadKarmaEventConfig(File configFile) {
+    private BedwarsKarmaEventConfig readKarmaEventConfig(YamlConfiguration config) {
         BedwarsKarmaEventConfig defaults = BedwarsKarmaEventConfig.defaults();
-        if (!configFile.exists()) {
-            return defaults;
-        }
-        YamlConfiguration config = YamlConfiguration.loadConfiguration(configFile);
         ConfigurationSection section = config.getConfigurationSection("karma-events");
         if (section == null) {
             return defaults;
@@ -732,21 +754,9 @@ public class BedwarsManager {
         );
     }
 
-    private BedwarsMoonBigConfig loadMoonBigConfig(File configFile) {
+    private BedwarsMoonBigConfig readMoonBigConfig(YamlConfiguration config) {
         BedwarsMoonBigConfig defaults = BedwarsMoonBigConfig.defaults();
-        if (!configFile.exists()) {
-            return defaults;
-        }
-        YamlConfiguration config = YamlConfiguration.loadConfiguration(configFile);
-        ConfigurationSection section = config.getConfigurationSection("match-events");
-        if (section == null) {
-            return defaults;
-        }
-        ConfigurationSection moonBig = section.getConfigurationSection("moon-big");
-        if (moonBig == null) {
-            return defaults;
-        }
-        ConfigurationSection asteroids = moonBig.getConfigurationSection("asteroids");
+        ConfigurationSection asteroids = config.getConfigurationSection("moon-big");
         if (asteroids == null) {
             return defaults;
         }

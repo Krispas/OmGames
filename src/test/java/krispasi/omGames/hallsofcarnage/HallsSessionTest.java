@@ -8,8 +8,12 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.IOException;
 import java.nio.file.Files;
+import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.Deque;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Random;
@@ -195,6 +199,114 @@ class HallsSessionTest extends MockServerTest {
         assertTrue(ghosts.isEmpty());
     }
 
+    /** Pits, bridges and walls must leave a way to everything. Pits may not even block it together. */
+    @Test
+    void everythingOnAFloorCanBeReached() {
+        HallsSession session = start("untold_depths");
+        Map<String, Integer> floors = new HashMap<>();
+        for (int floor = 2; floor <= session.scenario().floorCount(); floor++) {
+            if (session.floorDefinition(floor).kind().equals("exploration")) {
+                // The last floor of each type is the largest.
+                floors.put(session.floorDefinition(floor).levelType(), floor);
+            }
+        }
+        assertEquals(9, floors.size());
+        HallsExplorationGenerator.Cell start =
+                new HallsExplorationGenerator.Cell(session.origin().x(), session.elevator().elevatorFrontZ(1));
+        floors.forEach((type, floor) -> {
+            for (int round = 0; round < 2; round++) {
+                assertTrue(session.forceBuildFloor(floor));
+                Set<HallsExplorationGenerator.Cell> walkable = field(field(session, "trapRuntime"), "floorWalkableCells");
+                Set<HallsExplorationGenerator.Cell> reachable = new HashSet<>(Set.of(start));
+                Deque<HallsExplorationGenerator.Cell> queue = new ArrayDeque<>(reachable);
+                while (!queue.isEmpty()) {
+                    HallsExplorationGenerator.Cell cell = queue.remove();
+                    for (BlockFace face : List.of(BlockFace.NORTH, BlockFace.SOUTH, BlockFace.EAST, BlockFace.WEST)) {
+                        HallsExplorationGenerator.Cell next =
+                                new HallsExplorationGenerator.Cell(cell.x() + face.getModX(), cell.z() + face.getModZ());
+                        if (walkable.contains(next) && reachable.add(next)) {
+                            queue.add(next);
+                        }
+                    }
+                }
+                assertEquals(walkable.size(), reachable.size(), type + " has cells that nobody can reach");
+                for (HallsExplorationGenerator.Cell cell : walkable) {
+                    assertFalse(Math.abs(cell.x() - session.origin().x()) <= HallsElevator.ELEVATOR_OUTER_RADIUS
+                            && Math.abs(cell.z() - session.origin().z()) <= HallsElevator.ELEVATOR_OUTER_RADIUS,
+                            type + " has a corridor through the elevator");
+                }
+            }
+        });
+    }
+
+    @Test
+    void lockerIsSharedByEveryoneWhoOpensIt() {
+        HallsSession session = start("untold_depths");
+        int camp = 2;
+        while (!session.floorDefinition(camp).kind().equals("camp")) {
+            camp++;
+        }
+        session.saver().savedCampStates.put(session.saver().sharedCampStateKey(), List.of(new HallsCampRuntime.PlotState(
+                2, "storage_locker", 1, 0, 0, new ItemStack[]{new ItemStack(Material.DIAMOND)})));
+        assertTrue(session.forceBuildFloor(camp));
+        Inventory first = openLocker(session, host);
+        Inventory second = openLocker(session, friend);
+        first.setItem(0, null);
+        assertNull(second.getItem(0));
+        second.setItem(1, new ItemStack(Material.EMERALD, 2));
+
+        // A save while it is open has what is really in it.
+        session.saver().save("test");
+        ItemStack[] saved = session.saver().savedCampStates.get(session.saver().sharedCampStateKey()).stream()
+                .filter(plot -> plot.plotId() == 2).findFirst().orElseThrow().storageContents();
+        assertNull(saved[0]);
+        assertEquals(2, saved[1].getAmount());
+
+        // Leaving the floor closes it, so nothing can be taken out afterwards.
+        assertTrue(session.forceBuildFloor(2));
+        assertTrue(host.getOpenInventory().getTopInventory() != first);
+        assertTrue(friend.getOpenInventory().getTopInventory() != first);
+    }
+
+    private Inventory openLocker(HallsSession session, PlayerMock player) {
+        HallsCampRuntime camp = field(session, "campRuntime");
+        Map<UUID, Object> plots = field(camp, "plotsByEntity");
+        UUID entity = plots.entrySet().stream().filter(entry -> this.<Integer>field(entry.getValue(), "id") == 2)
+                .findFirst().orElseThrow().getKey();
+        assertTrue(camp.handleInteract(player, Bukkit.getEntity(entity)));
+        player.simulateInventoryClick(13);
+        return player.getOpenInventory().getTopInventory();
+    }
+
+    @Test
+    void nobodyIsLeftOutsideOfABossFight() {
+        HallsSession session = start("untold_depths");
+        int floor = 2;
+        while (session.floorDefinition(floor).boss().isBlank()) {
+            floor++;
+        }
+        assertTrue(session.forceBuildFloor(floor));
+        Object boss = field(session.bossRuntime, "activeBoss");
+        Entity hitbox = Bukkit.getEntity(this.<UUID>field(boss, "hitboxId"));
+        host.teleport(hitbox.getLocation().add(3, 0, 0));
+        friend.teleport(session.elevator().elevatorSpawnLocation());
+        assertTrue(session.breakables().handleBreakableAttack(host, hitbox));
+        assertTrue(friend.getLocation().distance(hitbox.getLocation()) < 30);
+        assertFalse(session.elevator().isInsideElevator(friend.getLocation()));
+        // The same for someone who reconnects at the elevator during the fight.
+        friend.teleport(session.elevator().elevatorSpawnLocation());
+        tick(30);
+        assertFalse(session.elevator().isInsideElevator(friend.getLocation()));
+
+        // The elevator only works after the arena has opened again.
+        assertFalse(session.bossRuntime.exitUnlocked());
+        host.setHealth(20);
+        session.bossRuntime.handleAttack(host, hitbox, 100_000);
+        assertFalse(session.bossRuntime.exitUnlocked());
+        tick(70);
+        assertTrue(session.bossRuntime.exitUnlocked());
+    }
+
     /** Camp and boss floors are built over several ticks on the way down, and at once by commands and loaded saves. */
     @ParameterizedTest
     @CsvSource({"camp, untold_depths", "camp, dammed_corridors", "combat, untold_depths", "combat, dammed_corridors"})
@@ -222,7 +334,7 @@ class HallsSessionTest extends MockServerTest {
             }
             assertTrue(ticks <= 1000);
         }
-        assertTrue(ticks >= 100);
+        assertTrue(kind.equals("combat") ? ticks > 5 : ticks >= 100, "opened after " + ticks);
         assertEquals(floor, session.currentFloor());
         assertEquals(expected, world.blocks());
         assertEquals(entities, world.getEntities().size());

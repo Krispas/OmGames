@@ -14,52 +14,6 @@ parkour-leaderboard:
   x: -40.5
   y: 103
   z: -9.5
-match-events:
-  enabled: true
-  chance-percent: 40
-  events:
-    speedrun:
-      weight: 3
-    speedrun-any:
-      weight: 3
-    the-rapture:
-      weight: 2
-    benevolent-upgrades:
-      weight: 3
-    long-arms:
-      weight: 3
-    moon-big:
-      weight: 3
-    blood-moon:
-      weight: 2
-    sumo:
-      weight: 2
-    fallout:
-      weight: 2
-    chaos:
-      weight: 2
-    in-this-economy:
-      weight: 3
-    april-fools:
-      weight: 1
-  moon-big:
-    asteroids:
-      fall-speed-blocks-per-second: 3.0
-      start-interval-min-seconds: 60
-      start-interval-max-seconds: 90
-      end-interval-min-seconds: 1
-      end-interval-max-seconds: 3
-      radius-min: 2
-      radius-max: 5
-      missing-block-chance: 0.3
-      crate-chance: 1.0
-      spawn-height-above-ground: 120
-      explosion-power-multiplier: 1.0
-karma-events:
-  check-min-seconds: 10
-  check-max-seconds: 100
-  base-roll-chance-percent: 10
-  per-karma-chance-percent: 10
 lobby-parkour:
   world: bedwars_lobby
   start: -9 73 12

@@ -436,9 +436,12 @@ final class HallsFloorBuilder {
         HallsScenario.FloorDefinition definition = session.floorDefinition(floor);
         int oldClearRadius = session.activeClearRadius;
         if ("camp".equalsIgnoreCase(definition.kind()) || isBossFloor(definition)) {
-            startSteps(floor, isBossFloor(definition)
-                    ? bossFloorSteps(floor, oldClearRadius)
-                    : campFloorSteps(floor, true, oldClearRadius));
+            if (isBossFloor(definition)) {
+                // The way to a boss is open as soon as it is built.
+                startSteps(floor, bossFloorSteps(floor, oldClearRadius), 0);
+            } else {
+                startSteps(floor, campFloorSteps(floor, true, oldClearRadius), MIN_ELEVATOR_TRANSITION_TICKS);
+            }
             return;
         }
         session.activeClearRadius = clearRadiusFor(session.floorDefinition(floor));
@@ -448,7 +451,7 @@ final class HallsFloorBuilder {
         floorBuildTask = Bukkit.getScheduler().runTaskTimer(plugin, job::tick, 1L, 1L);
     }
 
-    private void startSteps(int floor, HallsBuildSteps steps) {
+    private void startSteps(int floor, HallsBuildSteps steps, int minTicks) {
         updateFloorBuildProgress(0.0, steps.phase());
         floorBuildTask = new BukkitRunnable() {
             private int ticks;
@@ -457,11 +460,11 @@ final class HallsFloorBuilder {
             public void run() {
                 ticks++;
                 try {
-                    // The last step lets the players in, and the ride takes some time even when the floor is done.
+                    // The last step lets the players in.
                     if (!steps.isLast()) {
                         steps.runFor(BUILD_NANOS_PER_TICK);
                         updateFloorBuildProgress(steps.progress(), steps.phase());
-                    } else if (ticks >= MIN_ELEVATOR_TRANSITION_TICKS) {
+                    } else if (ticks >= minTicks) {
                         steps.runAll();
                         openFloor();
                         cancelFloorBuildTask();

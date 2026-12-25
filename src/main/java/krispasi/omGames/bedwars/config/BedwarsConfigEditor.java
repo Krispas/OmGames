@@ -48,6 +48,7 @@ public final class BedwarsConfigEditor implements Listener {
         putGroup(menu, 13, player, BedwarsConfigFile.ROTATING, Kind.SHOP_ITEM, "Rotating Items", Material.CLOCK);
         putGroup(menu, 14, player, BedwarsConfigFile.ROTATING, Kind.CATEGORY, "Rotating Categories", Material.ENDER_CHEST);
         putGroup(menu, 16, player, BedwarsConfigFile.CUSTOM_ITEMS, Kind.CUSTOM_ITEM, "Custom Items", Material.FIRE_CHARGE);
+        putGroup(menu, 4, player, BedwarsConfigFile.MATCH, Kind.MATCH_SETTINGS, "Match Settings", Material.NETHER_STAR);
         int changes = 0;
         for (BedwarsConfigFile file : BedwarsConfigFile.values()) {
             changes += configs.changeCount(file, "");
@@ -63,7 +64,7 @@ public final class BedwarsConfigEditor implements Listener {
             for (BedwarsConfigFile file : BedwarsConfigFile.values()) {
                 report(player, configs.reset(file, ""), "Reset " + file.title() + ".");
             }
-            manager.reloadItemConfigs();
+            manager.reloadConfigs();
             open(player);
         });
         player.openInventory(menu.getInventory());
@@ -107,7 +108,7 @@ public final class BedwarsConfigEditor implements Listener {
                 List.of(yellow("Shift-click to use the plugin defaults"))), click -> {
             if (click.isShiftClick()) {
                 report(player, configs.reset(entry.file(), entry.path()), "Reset " + entry.id() + ".");
-                manager.reloadItemConfigs();
+                manager.reloadConfigs();
                 openEntry(player, entry, page, listPage);
             }
         });
@@ -155,6 +156,8 @@ public final class BedwarsConfigEditor implements Listener {
             lore.add(gray("Shop slot. Use -1 to hide the item."));
         } else if (field.label().startsWith("enchants.")) {
             lore.add(gray("Use 0 to remove the enchantment."));
+        } else if (field.label().endsWith(".weight")) {
+            lore.add(gray("A higher weight makes it more likely. Use 0 to turn it off."));
         }
         lore.add(yellow(switch (field.type()) {
             case TOGGLE, CHOICE -> "Left-click to switch";
@@ -233,7 +236,7 @@ public final class BedwarsConfigEditor implements Listener {
         String value = shown(configs.get(entry.file()).get(field.path()));
         report(player, problem, entry.id() + " " + field.label() + " is now " + value + ".");
         if (problem == null) {
-            manager.reloadItemConfigs();
+            manager.reloadConfigs();
             manager.getPlugin().getLogger().info(player.getName() + " set BedWars " + entry.file().resourceName()
                     + " " + field.path() + " to " + value + ".");
         }
@@ -246,6 +249,13 @@ public final class BedwarsConfigEditor implements Listener {
     }
 
     private Material iconOf(BedwarsConfigEntry entry) {
+        if (entry.kind() == Kind.MATCH_SETTINGS) {
+            return switch (entry.id()) {
+                case "moon-big" -> Material.END_STONE;
+                case "karma-events" -> Material.LIGHTNING_ROD;
+                default -> Material.FIREWORK_ROCKET;
+            };
+        }
         YamlConfiguration config = configs.get(entry.file());
         return materialOf(config.get(entry.path() + (entry.kind() == Kind.CATEGORY ? ".icon" : ".material")));
     }
@@ -262,6 +272,7 @@ public final class BedwarsConfigEditor implements Listener {
         return switch (entry.kind()) {
             case CUSTOM_ITEM -> "Custom Items";
             case SHOP_ITEM -> entry.file() == BedwarsConfigFile.SHOP ? "Shop Items" : "Rotating Items";
+            case MATCH_SETTINGS -> "Match Settings";
             case CATEGORY -> entry.file() == BedwarsConfigFile.SHOP ? "Shop Categories" : "Rotating Categories";
         };
     }

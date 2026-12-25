@@ -20,7 +20,6 @@ final class HallsGeneratedTrapPlacement {
     private final Set<HallsExplorationGenerator.Cell> occupied = new HashSet<>();
     private final List<HallsTrapType> pool;
     private final HallsTrapType holeType;
-    private final boolean globalReachabilityChecks;
     private final int targetHoles;
     private final int targetTrappedRooms;
     private final int minTrapsPerRoom;
@@ -56,7 +55,6 @@ final class HallsGeneratedTrapPlacement {
         holeType = trapTypes.values().stream()
                 .filter(type -> type.kind().equals("hole") && type.weight() > 0 && type.allowedForLevelType(levelType.id()))
                 .findFirst().orElse(null);
-        globalReachabilityChecks = runtime.globalReachabilityChecks(levelType);
         targetHoles = Math.max(0, floorDefinition.holes());
         targetTrappedRooms = Math.max(0, floorDefinition.trappedRooms());
         minTrapsPerRoom = Math.max(0, floorDefinition.minTrapsPerRoom());
@@ -94,7 +92,7 @@ final class HallsGeneratedTrapPlacement {
                     TrapCandidate candidate = holes.get(holeIndex++);
                     if (!liquidCells.contains(candidate.cell())
                             && runtime.placeHole(candidate, floorConnectivity(), random, holeType, occupied,
-                            globalReachabilityChecks, modifiers, liquidCells)) {
+                            modifiers, liquidCells)) {
                         holesPlaced++;
                     }
                     continue;
@@ -134,7 +132,7 @@ final class HallsGeneratedTrapPlacement {
             }
             TrapCandidate candidate = roomCandidates.get(candidateIndex++);
             HallsTrapType type = random.nextInt(100) < 10 ? runtime.weightedTrap(pool, random, modifiers) : roomType;
-            if (runtime.tryPlaceTrap(candidate, floorConnectivity(), random, type, occupied, globalReachabilityChecks, liquidCells)) {
+            if (runtime.tryPlaceTrap(candidate, floorConnectivity(), random, type, occupied, liquidCells)) {
                 placedInRoom++;
             }
         }
@@ -169,7 +167,7 @@ final class HallsGeneratedTrapPlacement {
     }
 
     private HallsTrapPlacementGeometry.FloorConnectivity floorConnectivity() {
-        if (globalReachabilityChecks && floorConnectivity == null) {
+        if (floorConnectivity == null) {
             floorConnectivity = new HallsTrapPlacementGeometry.FloorConnectivity(
                     plan.walkableCells(), runtime.floorReachabilityStarts());
         }

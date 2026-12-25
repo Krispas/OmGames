@@ -128,7 +128,7 @@ final class HallsSessionBossRuntime {
     }
 
     boolean exitUnlocked() {
-        return activeBoss == null || activeBoss.defeated();
+        return activeBoss == null && defeatedOpenTask == null;
     }
 
     AttackResult handleAttack(Player player, Entity entity, double damage) {
@@ -255,6 +255,7 @@ final class HallsSessionBossRuntime {
         }
         activeBoss.setActive(true);
         sealEntrance();
+        bringParticipantsIntoArena();
         if (bossBar != null) {
             bossBar.setVisible(true);
         }
@@ -267,6 +268,36 @@ final class HallsSessionBossRuntime {
         }
         new RetractAnimation().runTaskTimer(plugin, 1L, 1L);
         startTicking();
+    }
+
+    /**
+     * Nobody can pass the sealed entrance. A living player left in the corridor, or one who reconnects there, could not
+     * fight, and the run could not end when everyone else dies.
+     */
+    private void bringParticipantsIntoArena() {
+        if (activeBoss.arenaCells().isEmpty() || activeBoss.seal() == null) {
+            return;
+        }
+        int minX = activeBoss.arenaCells().stream().mapToInt(HallsExplorationGenerator.Cell::x).min().orElseThrow() - 2;
+        int maxX = activeBoss.arenaCells().stream().mapToInt(HallsExplorationGenerator.Cell::x).max().orElseThrow() + 2;
+        int minZ = activeBoss.arenaCells().stream().mapToInt(HallsExplorationGenerator.Cell::z).min().orElseThrow() - 2;
+        int maxZ = activeBoss.arenaCells().stream().mapToInt(HallsExplorationGenerator.Cell::z).max().orElseThrow() + 2;
+        for (UUID playerId : participants) {
+            Player player = Bukkit.getPlayer(playerId);
+            if (player == null || !player.getWorld().equals(world)) {
+                continue;
+            }
+            Location location = player.getLocation();
+            if (location.getBlockX() >= minX && location.getBlockX() <= maxX
+                    && location.getBlockZ() >= minZ && location.getBlockZ() <= maxZ
+                    && !activeBoss.seal().contains(location)) {
+                continue;
+            }
+            Location inside = nearestSafeArenaLocation(activeBoss.seal().center(world), Double.MAX_VALUE);
+            inside.setYaw(yawToward(inside, activeBoss.location()) + 180.0f);
+            player.teleport(inside);
+            player.setFallDistance(0.0f);
+        }
     }
 
     private boolean damage(double amount, Location source, boolean bypassInvulnerability) {
@@ -381,7 +412,6 @@ final class HallsSessionBossRuntime {
             bossBar = null;
         }
         DoorSeal seal = activeBoss.seal();
-        activeBoss.setDefeated(true);
         activeBoss = null;
         defeatedOpenTask = Bukkit.getScheduler().runTaskLater(plugin, () -> {
             defeatedOpenTask = null;
@@ -405,6 +435,9 @@ final class HallsSessionBossRuntime {
         tickBossMinionCooldowns();
         tickSummonReadiness();
         tickArchaicSpawnLockout();
+        if (activeBoss.idleTicks() % 20 == 0) {
+            bringParticipantsIntoArena();
+        }
         refreshBossBarPlayers();
         updateBossBar();
         updateInvulnerabilityFeedback(System.currentTimeMillis());
@@ -417,6 +450,17 @@ final class HallsSessionBossRuntime {
         if (activeBoss.idleTicks() % 8 == 0) {
             world.spawnParticle(Particle.ELECTRIC_SPARK, core, 8, 2.0, 1.4, 2.0, 0.04);
         }
+    }
+
+    /** Runs the next part of an attack, unless the boss got enraged or died in the meantime. */
+    private void continueAttack(Runnable nextPart, long delayTicks) {
+        ActiveBoss boss = activeBoss;
+        int generation = boss.attackGeneration();
+        Bukkit.getScheduler().runTaskLater(plugin, () -> {
+            if (activeBoss == boss && boss.attackGeneration() == generation) {
+                nextPart.run();
+            }
+        }, delayTicks);
     }
 
     private void scheduleNextAttack(long delayTicks) {
@@ -613,8 +657,7 @@ final class HallsSessionBossRuntime {
             }, () -> {
                 fireMissile(locked, config.missileRadius(), config.missileDamage());
                 if (remaining > 1) {
-                    Bukkit.getScheduler().runTaskLater(plugin, () -> runMissileChain(config, remaining - 1),
-                            Math.max(1L, config.missileLockTicks() / 2L));
+                    continueAttack(() -> runMissileChain(config, remaining - 1), Math.max(1L, config.missileLockTicks() / 2L));
                 } else {
                     scheduleNextAttack(config.missileCooldownTicks());
                 }
@@ -676,7 +719,7 @@ final class HallsSessionBossRuntime {
             new Shockwave(origin, config.shockwaveDamage(), config.shockwaveSpeedBlocksPerSecond(),
                     config.shockwaveMaxRadius(), Particle.ELECTRIC_SPARK).runTaskTimer(plugin, 1L, 2L);
             if (remaining > 1) {
-                Bukkit.getScheduler().runTaskLater(plugin, () -> runArchaicShockwaveChain(config, remaining - 1,
+                continueAttack(() -> runArchaicShockwaveChain(config, remaining - 1,
                         Math.max(1, (int) Math.round(config.shockwaveChargeTicks() * 0.4))), 1L);
             } else {
                 scheduleNextAttack(config.shockwaveCooldownTicks());
@@ -707,7 +750,7 @@ final class HallsSessionBossRuntime {
             new WallWave(origin, config.wallDamage(), config.wallSpeedBlocksPerSecond(), config.wallMaxRadius(), rotation, safeDegrees)
                     .runTaskTimer(plugin, 1L, 2L);
             if (remaining > 1) {
-                Bukkit.getScheduler().runTaskLater(plugin, () -> runWallChain(config, remaining - 1), config.wallGapTicks());
+                continueAttack(() -> runWallChain(config, remaining - 1), config.wallGapTicks());
             } else {
                 scheduleNextAttack(config.wallCooldownTicks());
             }
@@ -1428,6 +1471,11 @@ final class HallsSessionBossRuntime {
         if (bossBar == null) {
             return;
         }
+        for (Player player : bossBar.getPlayers()) {
+            if (!participants.contains(player.getUniqueId()) || !player.getWorld().equals(world)) {
+                bossBar.removePlayer(player);
+            }
+        }
         for (UUID playerId : participants) {
             Player player = Bukkit.getPlayer(playerId);
             if (player != null && player.getWorld().equals(world) && !bossBar.getPlayers().contains(player)) {
@@ -1555,6 +1603,11 @@ final class HallsSessionBossRuntime {
     }
 
     record DoorSeal(int minX, int maxX, int y, int minZ, int maxZ, Material material) {
+        private boolean contains(Location location) {
+            return location.getBlockX() >= minX && location.getBlockX() <= maxX
+                    && location.getBlockZ() >= minZ && location.getBlockZ() <= maxZ;
+        }
+
         Location center(World world) {
             return new Location(world, (minX + maxX) / 2.0 + 0.5, y + 1.5, (minZ + maxZ) / 2.0 + 0.5);
         }
@@ -1606,16 +1659,18 @@ final class HallsSessionBossRuntime {
     private final class JumpSlam extends org.bukkit.scheduler.BukkitRunnable {
         private final HallsBossType.Overdrive config;
         private final int remaining;
+        private final int generation;
         private int ticks;
 
         private JumpSlam(HallsBossType.Overdrive config, int remaining) {
             this.config = config;
             this.remaining = remaining;
+            this.generation = activeBoss.attackGeneration();
         }
 
         @Override
         public void run() {
-            if (activeBoss == null || !activeBoss.active()) {
+            if (activeBoss == null || !activeBoss.active() || activeBoss.attackGeneration() != generation) {
                 cancel();
                 return;
             }
@@ -1633,7 +1688,7 @@ final class HallsSessionBossRuntime {
             new Shockwave(origin, config.shockwaveDamage(), config.shockwaveSpeedBlocksPerSecond(), 13.0, Particle.DUST_PLUME)
                     .runTaskTimer(plugin, 1L, 2L);
             if (remaining > 1) {
-                Bukkit.getScheduler().runTaskLater(plugin, () -> runJumpChain(config, remaining - 1), 12L);
+                continueAttack(() -> runJumpChain(config, remaining - 1), 12L);
             } else {
                 scheduleNextAttack(config.jumpCooldownTicks());
             }
@@ -2022,7 +2077,6 @@ final class HallsSessionBossRuntime {
         private final double maxHealth;
         private double health;
         private boolean active;
-        private boolean defeated;
         private float yaw;
         private int idleTicks;
         private int attackAnimationTicks;
@@ -2095,14 +2149,6 @@ final class HallsSessionBossRuntime {
 
         private boolean active() {
             return active;
-        }
-
-        private boolean defeated() {
-            return defeated;
-        }
-
-        private void setDefeated(boolean defeated) {
-            this.defeated = defeated;
         }
 
         private void setActive(boolean active) {

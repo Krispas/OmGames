@@ -56,13 +56,6 @@ final class HallsBreakables {
             }
             return result.handled();
         }
-        HallsSessionBossRuntime.AttackResult bossAttack = session.bossRuntime.handleAttack(player, entity, session.combat().chargedMeleeDamage(player));
-        if (bossAttack.damaged()) {
-            player.resetCooldown();
-        }
-        if (bossAttack.handled()) {
-            return true;
-        }
         if (session.trapRuntime.handleTrapAttack(player, entity)) {
             return true;
         }

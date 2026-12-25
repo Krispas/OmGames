@@ -1,7 +1,7 @@
 package krispasi.omGames.bedwars.karma;
 
 /**
- * Global karma-event scheduling configuration loaded from {@code bedwars.yml}.
+ * Global karma-event scheduling configuration loaded from {@code match-settings.yml}.
  */
 public class BedwarsKarmaEventConfig {
     private static final double DEFAULT_MIN_CHECK_SECONDS = 10.0;

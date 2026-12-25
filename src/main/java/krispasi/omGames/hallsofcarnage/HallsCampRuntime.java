@@ -99,6 +99,8 @@ public final class HallsCampRuntime {
     private final Map<UUID, Door> doorsByEntity = new HashMap<>();
     private final Map<Integer, Door> doorsById = new HashMap<>();
     private final Set<Integer> unlockedDoorIds = new HashSet<>();
+    // One inventory for everyone who looks into the same locker. With one each, items could be taken twice.
+    private final Map<Integer, Inventory> openStorages = new HashMap<>();
     private final KeyAccount keyAccount;
     private HallsCampLayout layout;
     private int layoutStartX;
@@ -158,6 +160,10 @@ public final class HallsCampRuntime {
         doorsById.clear();
         doorsByEntity.clear();
         unlockedDoorIds.clear();
+        for (Inventory storage : List.copyOf(openStorages.values())) {
+            List.copyOf(storage.getViewers()).forEach(org.bukkit.entity.HumanEntity::closeInventory);
+        }
+        openStorages.clear();
         layout = null;
         for (Plot plot : plots) {
             removeEntities(plot);
@@ -260,6 +266,9 @@ public final class HallsCampRuntime {
     }
 
     public List<PlotState> snapshot() {
+        for (Map.Entry<Integer, Inventory> storage : openStorages.entrySet()) {
+            saveStorageMenu(storage.getKey(), storage.getValue());
+        }
         List<PlotState> states = new ArrayList<>();
         for (Plot plot : plotsById.values()) {
             if (plot.buildingId() == null) {
@@ -275,17 +284,26 @@ public final class HallsCampRuntime {
         return Set.copyOf(unlockedDoorIds);
     }
 
-    public void closeOpenViewers() {
-        for (Player player : Bukkit.getOnlinePlayers()) {
-            if (!player.getWorld().equals(world)) {
-                continue;
+    /** Sessions share one world, so this must not touch the menus of other parties. */
+    void closeOpenViewers(Set<UUID> participants) {
+        for (int plotId : List.copyOf(openStorages.keySet())) {
+            closeStorage(plotId);
+        }
+        for (UUID playerId : participants) {
+            Player player = Bukkit.getPlayer(playerId);
+            if (player != null && player.getOpenInventory().getTopInventory().getHolder() instanceof CampMenu) {
+                player.closeInventory();
             }
-            Inventory top = player.getOpenInventory().getTopInventory();
-            if (top.getHolder() instanceof StorageMenu menu) {
-                saveStorageMenu(menu.plotId(), top);
-                player.closeInventory();
-            } else if (top.getHolder() instanceof CampMenu) {
-                player.closeInventory();
+        }
+    }
+
+    /** Saves the content of a locker and closes it for everyone, before the locker itself changes. */
+    private void closeStorage(int plotId) {
+        Inventory storage = openStorages.remove(plotId);
+        if (storage != null) {
+            saveStorageMenu(plotId, storage);
+            for (org.bukkit.entity.HumanEntity viewer : List.copyOf(storage.getViewers())) {
+                viewer.closeInventory();
             }
         }
     }
@@ -648,6 +666,10 @@ public final class HallsCampRuntime {
             return false;
         }
         saveStorageMenu(menu.plotId(), event.getInventory());
+        // The one who closes it still counts as a viewer here.
+        if (event.getInventory().getViewers().size() <= 1) {
+            openStorages.remove(menu.plotId(), event.getInventory());
+        }
         return true;
     }
 
@@ -736,6 +758,7 @@ public final class HallsCampRuntime {
         if (blueprintCost != null) {
             HallsInventorySupport.consumeItemIngredients(plugin, player.getInventory(), Map.of(blueprintCost, 1));
         }
+        closeStorage(plot.id());
         int preservedBlueprintPoints = building.id().equals("research_table") ? plot.harvestRemaining() : -1;
         setBuilding(plot, building, plot.level() + 1);
         refreshHarvestForLevel(plot, building);
@@ -1128,6 +1151,13 @@ public final class HallsCampRuntime {
     private boolean harvestFarm(Player player, Plot plot, HallsBuildingType building) {
         HallsBuildingType.Level level = building.level(plot.level());
         List<String> harvestItems = level.harvestItems().isEmpty() ? level.giveItems() : level.harvestItems();
+        // The charge is used up at once, so nothing may be left behind for lack of space.
+        int needed = (int) harvestItems.stream().filter(itemTypes::containsKey).count();
+        if (HallsInventorySupport.availableHotbarSlots(player.getInventory()) < needed) {
+            player.sendActionBar(Component.text("Clear " + needed + " hotbar slot" + (needed == 1 ? "" : "s")
+                    + " to harvest this.", NamedTextColor.RED));
+            return true;
+        }
         int given = 0;
         for (String itemId : harvestItems) {
             HallsItemType itemType = itemTypes.get(itemId);
@@ -1183,6 +1213,7 @@ public final class HallsCampRuntime {
     }
 
     private void destroyBuilding(Player player, Plot plot, HallsBuildingType building) {
+        closeStorage(plot.id());
         if (isStorageLocker(building) && hasStoredItems(plot)) {
             player.sendActionBar(Component.text("Empty this locker before destroying it.", NamedTextColor.RED));
             return;
@@ -1517,6 +1548,12 @@ public final class HallsCampRuntime {
     }
 
     private void openStorage(Player player, Plot plot, HallsBuildingType building) {
+        Inventory open = openStorages.get(plot.id());
+        if (open != null && !open.getViewers().isEmpty()) {
+            playBuildingSound(player, building, BuildingSound.OPEN);
+            player.openInventory(open);
+            return;
+        }
         int slots = storageSlots(building, plot.level());
         int openSlots = storageOpenSlots(plot);
         Inventory inventory = Bukkit.createInventory(new StorageMenu(plot.id()), storageInventorySize(openSlots),
@@ -1533,6 +1570,7 @@ public final class HallsCampRuntime {
                 inventory.setItem(slot, locked);
             }
         }
+        openStorages.put(plot.id(), inventory);
         playBuildingSound(player, building, BuildingSound.OPEN);
         player.openInventory(inventory);
     }

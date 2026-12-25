@@ -1089,6 +1089,9 @@ final class HallsExplorationGenerator {
         int trunkRadius = Math.min(maximumTrunkRadius,
                 Math.max(32, 24 + (int) Math.ceil(Math.sqrt(targetRooms) * 5.0)));
         List<Cell> trunk = bunkerTrunkPath(trunkRadius);
+        for (int attempt = 0; attempt < 200 && crossesElevator(trunk); attempt++) {
+            trunk = bunkerTrunkPath(trunkRadius);
+        }
         rememberBunkerMainCorridor(trunk);
         int attempts = 0;
         int failedPlacements = 0;
@@ -1113,8 +1116,11 @@ final class HallsExplorationGenerator {
     }
 
     private boolean expandBunkerMainCorridor(int radius) {
-        for (int attempt = 0; attempt < 8; attempt++) {
+        for (int attempt = 0; attempt < 24; attempt++) {
             List<Cell> candidate = bunkerTrunkPath(radius);
+            if (crossesElevator(candidate)) {
+                continue;
+            }
             Set<Cell> widened = largeCorridorCells(candidate);
             boolean overlapsRoom = widened.stream().anyMatch(cell ->
                     (roomShellCells.contains(cell) || roomInteriorCells.contains(cell))
@@ -1130,6 +1136,10 @@ final class HallsExplorationGenerator {
             return true;
         }
         return false;
+    }
+
+    private boolean crossesElevator(List<Cell> path) {
+        return path.stream().anyMatch(cell -> protectedElevator.contains(cell.x(), cell.z()));
     }
 
     private List<Cell> bunkerTrunkPath(int radius) {
@@ -1219,22 +1229,6 @@ final class HallsExplorationGenerator {
 
     private void rememberBunkerMainCorridor(List<Cell> path) {
         Set<Cell> carved = largeCorridorCells(path);
-        corridorCells.addAll(carved);
-        networkCells.addAll(carved);
-        for (Cell point : carved) {
-            for (int dx = -1; dx <= 1; dx++) {
-                for (int dz = -1; dz <= 1; dz++) {
-                    corridorShellCells.add(new Cell(point.x() + dx, point.z() + dz));
-                }
-            }
-        }
-    }
-
-    private void widenBunkerSpine() {
-        if (rooms.isEmpty()) {
-            return;
-        }
-        Set<Cell> carved = largeCorridorCells(new ArrayList<>(corridorCells));
         corridorCells.addAll(carved);
         networkCells.addAll(carved);
         for (Cell point : carved) {
@@ -1677,6 +1671,10 @@ final class HallsExplorationGenerator {
         }
         FloorGrid grid = new FloorGrid();
         grid.open(walkable);
+        // Mazes can have a few closed pockets. Nothing should be placed or spawn in there.
+        FloorGrid reachable = grid.reachableFrom(elevatorFrontCell(1));
+        walkable.removeIf(cell -> !reachable.contains(cell));
+        monsterSpawnCells.removeIf(cell -> !reachable.contains(cell));
         return new Plan(
                 List.copyOf(rooms),
                 Set.copyOf(corridorCells),

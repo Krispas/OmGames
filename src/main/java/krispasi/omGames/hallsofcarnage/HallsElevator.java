@@ -95,7 +95,7 @@ final class HallsElevator {
                 session.storage().coins = Math.max(0, session.storage().coins - quota);
             }
             if (session.isCurrentFloorCamp()) {
-                session.campRuntime.closeOpenViewers();
+                session.campRuntime.closeOpenViewers(participants);
             }
             closeOpenElevatorChestViewers();
             captureElevatorChestContents();
@@ -133,7 +133,7 @@ final class HallsElevator {
         }
         completingScenario = true;
         if (session.isCurrentFloorCamp()) {
-            session.campRuntime.closeOpenViewers();
+            session.campRuntime.closeOpenViewers(participants);
         }
         closeOpenElevatorChestViewers();
         captureElevatorChestContents();

@@ -61,15 +61,21 @@ final class HallsTrapPlacementGeometry {
         };
     }
 
-    // Main-thread, placement-job-local scratch. Never update this graph for accepted traps.
+    /**
+     * Tells whether everything that the players could reach stays reachable. Pits that were dug already count as well.
+     */
     static final class FloorConnectivity {
+        private static final int GONE = -1;
+
         private final Map<Cell, Integer> indices = new HashMap<>();
         private final int[] adjacency;
         private final int[] starts;
         private final int[] queue;
         private final int[] visited;
         private final int[] blocked;
-        private int stamp;
+        private final int reachableCount;
+        private int goneCount;
+        private int stamp = 1;
 
         FloorConnectivity(Set<Cell> walkable, List<Cell> preferredStarts) {
             int index = 0;
@@ -90,32 +96,55 @@ final class HallsTrapPlacementGeometry {
             for (int i = 0; i < starts.length; i++) {
                 starts[i] = indices.getOrDefault(preferredStarts.get(i), -1);
             }
+            // Some mazes have closed pockets from the beginning. Those are left out of everything.
+            reachableCount = countReachable();
+            for (int i = 0; i < blocked.length; i++) {
+                if (visited[i] != stamp) {
+                    blocked[i] = GONE;
+                }
+            }
+        }
+
+        void digPit(Set<Cell> cells) {
+            for (Cell cell : cells) {
+                Integer index = indices.get(cell);
+                if (index != null && blocked[index] != GONE) {
+                    blocked[index] = GONE;
+                    goneCount++;
+                }
+            }
         }
 
         boolean reachableWithout(Set<Cell> removed) {
             if (stamp == Integer.MAX_VALUE) {
                 Arrays.fill(visited, 0);
-                Arrays.fill(blocked, 0);
+                for (int i = 0; i < blocked.length; i++) {
+                    blocked[i] = blocked[i] == GONE ? GONE : 0;
+                }
                 stamp = 0;
             }
             stamp++;
-            int targetSize = queue.length;
+            int targetSize = reachableCount - goneCount;
             for (Cell cell : removed) {
                 Integer index = indices.get(cell);
-                if (index != null && blocked[index] != stamp) {
+                if (index != null && blocked[index] != stamp && blocked[index] != GONE) {
                     blocked[index] = stamp;
                     targetSize--;
                 }
             }
+            return targetSize > 0 && countReachable() == targetSize;
+        }
+
+        private int countReachable() {
             int start = -1;
             for (int candidate : starts) {
-                if (candidate >= 0 && blocked[candidate] != stamp) {
+                if (candidate >= 0 && isOpen(candidate)) {
                     start = candidate;
                     break;
                 }
             }
             if (start < 0) {
-                return false;
+                return 0;
             }
             int head = 0;
             int tail = 1;
@@ -125,13 +154,17 @@ final class HallsTrapPlacementGeometry {
                 int offset = queue[head++] * 4;
                 for (int direction = 0; direction < 4; direction++) {
                     int next = adjacency[offset + direction];
-                    if (next >= 0 && blocked[next] != stamp && visited[next] != stamp) {
+                    if (next >= 0 && isOpen(next) && visited[next] != stamp) {
                         visited[next] = stamp;
                         queue[tail++] = next;
                     }
                 }
             }
-            return tail == targetSize;
+            return tail;
+        }
+
+        private boolean isOpen(int index) {
+            return blocked[index] != stamp && blocked[index] != GONE;
         }
     }
 }

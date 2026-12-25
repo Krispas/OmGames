@@ -378,7 +378,7 @@ public final class HallsSession {
 
     public void saveAndLeave(String reason) {
         if (campRuntime != null) {
-            campRuntime.closeOpenViewers();
+            campRuntime.closeOpenViewers(participants);
         }
         elevator.closeOpenElevatorChestViewers();
         elevator.captureElevatorChestContents(false);

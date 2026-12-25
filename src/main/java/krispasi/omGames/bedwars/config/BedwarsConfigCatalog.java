@@ -29,12 +29,16 @@ final class BedwarsConfigCatalog {
     static List<BedwarsConfigEntry> entries(BedwarsConfigFile file, BedwarsConfigEntry.Kind kind,
                                             YamlConfiguration config) {
         List<BedwarsConfigEntry> entries = new ArrayList<>();
+        if ((file == BedwarsConfigFile.MATCH) != (kind == BedwarsConfigEntry.Kind.MATCH_SETTINGS)) {
+            return entries;
+        }
         String root = switch (kind) {
             case SHOP_ITEM -> ITEMS;
             case CATEGORY -> CATEGORIES;
             case CUSTOM_ITEM -> CUSTOM_ITEMS;
+            case MATCH_SETTINGS -> "";
         };
-        collect(entries, file, kind, config.getConfigurationSection(root), root);
+        collect(entries, file, kind, root.isEmpty() ? config : config.getConfigurationSection(root), root);
         return entries;
     }
 
@@ -48,7 +52,7 @@ final class BedwarsConfigCatalog {
             if (section == null) {
                 continue;
             }
-            String path = parentPath + "." + key;
+            String path = parentPath.isEmpty() ? key : parentPath + "." + key;
             if (kind == BedwarsConfigEntry.Kind.SHOP_ITEM && !section.isSet("material")) {
                 // Rotating items are grouped by category.
                 collect(entries, file, kind, section, path);
@@ -115,6 +119,9 @@ final class BedwarsConfigCatalog {
                 add(fields, entry, "bridge-width", Type.INTEGER, 1, 15);
                 add(fields, entry, "save-chance-percent", Type.DECIMAL, 0, 100);
             }
+            case MATCH_SETTINGS -> {
+                // All of them have a default, so they come from the file.
+            }
         }
         return fields;
     }
@@ -126,6 +133,9 @@ final class BedwarsConfigCatalog {
         }
         if (label.startsWith("enchants.")) {
             return BedwarsConfigField.ranged(path, label, Type.INTEGER, 0, 255);
+        }
+        if (entry.kind() == BedwarsConfigEntry.Kind.MATCH_SETTINGS && value instanceof Number) {
+            return matchSetting(path, label, value);
         }
         if (label.equals("potion-effects")) {
             return BedwarsConfigField.of(path, label, Type.EFFECTS);
@@ -148,6 +158,22 @@ final class BedwarsConfigCatalog {
             case null, default -> Type.TEXT;
         };
         return BedwarsConfigField.of(path, label, type);
+    }
+
+    private static BedwarsConfigField matchSetting(String path, String label, Object value) {
+        if (label.endsWith("-percent")) {
+            return BedwarsConfigField.ranged(path, label, Type.DECIMAL, 0, 100);
+        }
+        return switch (label) {
+            case "missing-block-chance", "crate-chance" -> BedwarsConfigField.ranged(path, label, Type.DECIMAL, 0, 1);
+            case "fall-speed-blocks-per-second" -> BedwarsConfigField.ranged(path, label, Type.DECIMAL, 0.1, 100);
+            case "explosion-power-multiplier" -> BedwarsConfigField.ranged(path, label, Type.DECIMAL, 0, 10);
+            // Asteroids this large already take a while to build.
+            case "radius-min", "radius-max" -> BedwarsConfigField.ranged(path, label, Type.INTEGER, 1, 12);
+            case "spawn-height-above-ground" -> BedwarsConfigField.ranged(path, label, Type.INTEGER, 5, 300);
+            case "check-min-seconds", "check-max-seconds" -> BedwarsConfigField.ranged(path, label, Type.DECIMAL, 1, 3600);
+            default -> BedwarsConfigField.ranged(path, label, value instanceof Integer ? Type.INTEGER : Type.DECIMAL, 0, 3600);
+        };
     }
 
     private static void add(List<BedwarsConfigField> fields, BedwarsConfigEntry entry, String label, Type type) {

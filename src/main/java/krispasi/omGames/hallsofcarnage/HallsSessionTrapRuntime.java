@@ -165,8 +165,7 @@ final class HallsSessionTrapRuntime {
         }
         checkPlayerTrapContact(player);
         if (player.getLocation().getY() <= origin.y() - 8) {
-            damagePlayerFromTrap(player, 200.0, "The pit swallows you.");
-            teleportPlayerToElevator(player);
+            killInPit(player);
             return true;
         }
         return false;
@@ -351,7 +350,6 @@ final class HallsSessionTrapRuntime {
                                  Random random,
                                  HallsTrapType type,
                                  Set<HallsExplorationGenerator.Cell> occupied,
-                                 boolean globalReachabilityChecks,
                                  Set<HallsExplorationGenerator.Cell> liquidCells) {
         HallsExplorationGenerator.Cell cell = candidate.cell();
         if (HallsTrapPlacementGeometry.isNearOccupied(cell, occupied)) {
@@ -387,7 +385,7 @@ final class HallsSessionTrapRuntime {
                 return false;
             }
         }
-        if (globalReachabilityChecks && (kind == TrapKind.PROXIMITY_MINE || kind == TrapKind.BUBBLES || requiresWall(kind))
+        if ((kind == TrapKind.PROXIMITY_MINE || kind == TrapKind.BUBBLES || requiresWall(kind))
                 && !floorConnectivity.reachableWithout(footprint)) {
             return false;
         }
@@ -403,7 +401,6 @@ final class HallsSessionTrapRuntime {
                               Random random,
                               HallsTrapType type,
                               Set<HallsExplorationGenerator.Cell> occupied,
-                              boolean globalReachabilityChecks,
                               HallsFloorModifiers modifiers,
                               Set<HallsExplorationGenerator.Cell> liquidCells) {
         Set<HallsExplorationGenerator.Cell> existingPits = roomPitCells(candidate);
@@ -416,7 +413,7 @@ final class HallsSessionTrapRuntime {
                 continue;
             }
             Set<HallsExplorationGenerator.Cell> bridgeCells = bridgeCellsIfNeeded(candidate, floorConnectivity,
-                    pitCells, existingPits, globalReachabilityChecks, enforceRoomReachability, modifiers);
+                    pitCells, existingPits, enforceRoomReachability, modifiers);
             if (bridgeCells == null) {
                 continue;
             }
@@ -424,42 +421,23 @@ final class HallsSessionTrapRuntime {
                 continue;
             }
             buildPit(pitCells, bridgeCells, existingPits, type);
+            // The bridge stays walkable, so a later pit in this room must not count it as missing.
+            Set<HallsExplorationGenerator.Cell> openPitCells = difference(pitCells, bridgeCells);
             Set<HallsExplorationGenerator.Cell> roomPits = new HashSet<>(existingPits);
-            roomPits.addAll(pitCells);
+            roomPits.addAll(openPitCells);
             roomPitCells.put(candidate.room(), roomPits);
+            floorConnectivity.digPit(openPitCells);
             floorWalkableCells.removeAll(pitCells);
             floorWalkableCells.addAll(bridgeCells);
             TrapKind kind = bridgeCells.isEmpty() ? TrapKind.HOLE : TrapKind.HOLE_BRIDGE;
-            for (HallsExplorationGenerator.Cell pitCell : pitCells) {
-                if (!bridgeCells.contains(pitCell)) {
-                    addTrap(new HallsTrap(kind, pitCell.x(), pitCell.z(), random.nextInt(80), type,
-                            null, List.of(), BlockFace.SELF, 0), random);
-                }
+            for (HallsExplorationGenerator.Cell pitCell : openPitCells) {
+                addTrap(new HallsTrap(kind, pitCell.x(), pitCell.z(), random.nextInt(80), type,
+                        null, List.of(), BlockFace.SELF, 0), random);
             }
             occupied.addAll(pitCells);
             return true;
         }
         return false;
-    }
-
-    boolean globalReachabilityChecks(HallsLevelType levelType) {
-        if (levelType == null || levelType.corridorGeneration() == null) {
-            return true;
-        }
-        String mode = levelType.corridorGeneration().trim().toLowerCase(java.util.Locale.ROOT).replace('-', '_');
-        return !mode.equals("maze") && !mode.equals("backrooms")
-                && !mode.equals("open_halls") && !mode.equals("open_hall");
-    }
-
-    private HallsTrapType trapTypeForRoom(TrapCandidate candidate,
-                                          Map<HallsExplorationGenerator.Room, HallsTrapType> roomTrapTypes,
-                                          List<HallsTrapType> pool,
-                                          Random random) {
-        HallsTrapType existing = roomTrapTypes.get(candidate.room());
-        if (existing != null && random.nextInt(100) >= 10) {
-            return existing;
-        }
-        return weightedTrap(pool, random, null);
     }
 
     List<HallsExplorationGenerator.Cell> roomTrapCandidateCells(HallsExplorationGenerator.Room room) {
@@ -602,13 +580,12 @@ final class HallsSessionTrapRuntime {
                                                        HallsTrapPlacementGeometry.FloorConnectivity floorConnectivity,
                                                        Set<HallsExplorationGenerator.Cell> pitCells,
                                                        Set<HallsExplorationGenerator.Cell> existingPits,
-                                                       boolean globalReachabilityChecks,
                                                        boolean enforceRoomReachability,
                                                        HallsFloorModifiers modifiers) {
         Set<HallsExplorationGenerator.Cell> allPitCells = new HashSet<>(existingPits);
         allPitCells.addAll(pitCells);
         if ((!enforceRoomReachability || roomEntrancesReachable(candidate, allPitCells, Set.of()))
-                && (!globalReachabilityChecks || floorConnectivity.reachableWithout(allPitCells))) {
+                && floorConnectivity.reachableWithout(allPitCells)) {
             return Set.of();
         }
         int minX = pitCells.stream().mapToInt(HallsExplorationGenerator.Cell::x).min().orElse(0);
@@ -620,23 +597,23 @@ final class HallsSessionTrapRuntime {
         if ((maxX - minX) >= (maxZ - minZ)) {
             Set<HallsExplorationGenerator.Cell> bridge = firstReachableBridge(candidate, floorConnectivity, allPitCells,
                     widenBridgeOptions(horizontalBridgeOptions(pitCells, minX, maxX, minZ, maxZ, centerZ), pitCells, modifiers),
-                    globalReachabilityChecks, enforceRoomReachability);
+                    enforceRoomReachability);
             if (bridge != null) {
                 return bridge;
             }
             return firstReachableBridge(candidate, floorConnectivity, allPitCells,
                     widenBridgeOptions(verticalBridgeOptions(pitCells, minX, maxX, minZ, maxZ, centerX), pitCells, modifiers),
-                    globalReachabilityChecks, enforceRoomReachability);
+                    enforceRoomReachability);
         } else {
             Set<HallsExplorationGenerator.Cell> bridge = firstReachableBridge(candidate, floorConnectivity, allPitCells,
                     widenBridgeOptions(verticalBridgeOptions(pitCells, minX, maxX, minZ, maxZ, centerX), pitCells, modifiers),
-                    globalReachabilityChecks, enforceRoomReachability);
+                    enforceRoomReachability);
             if (bridge != null) {
                 return bridge;
             }
             return firstReachableBridge(candidate, floorConnectivity, allPitCells,
                     widenBridgeOptions(horizontalBridgeOptions(pitCells, minX, maxX, minZ, maxZ, centerZ), pitCells, modifiers),
-                    globalReachabilityChecks, enforceRoomReachability);
+                    enforceRoomReachability);
         }
     }
 
@@ -675,13 +652,12 @@ final class HallsSessionTrapRuntime {
                                                                      HallsTrapPlacementGeometry.FloorConnectivity floorConnectivity,
                                                                      Set<HallsExplorationGenerator.Cell> allPitCells,
                                                                      List<Set<HallsExplorationGenerator.Cell>> bridgeOptions,
-                                                                     boolean globalReachabilityChecks,
                                                                      boolean enforceRoomReachability) {
         for (Set<HallsExplorationGenerator.Cell> bridge : bridgeOptions) {
             Set<HallsExplorationGenerator.Cell> passableBridge = intersection(bridge, candidate.roomCells());
             if (!passableBridge.isEmpty()
                     && (!enforceRoomReachability || roomEntrancesReachable(candidate, allPitCells, passableBridge))
-                    && (!globalReachabilityChecks || floorConnectivity.reachableWithout(difference(allPitCells, passableBridge)))) {
+                    && floorConnectivity.reachableWithout(difference(allPitCells, passableBridge))) {
                 return passableBridge;
             }
         }
@@ -1352,16 +1328,18 @@ final class HallsSessionTrapRuntime {
         if (floorWalkableCells.contains(originCell)) {
             return originCell;
         }
-        HallsExplorationGenerator.Cell best = null;
-        int bestDistance = Integer.MAX_VALUE;
-        for (HallsExplorationGenerator.Cell cell : floorWalkableCells) {
-            int distance = Math.abs(cell.x() - originCell.x()) + Math.abs(cell.z() - originCell.z());
-            if (distance <= radius && distance < bestDistance) {
-                best = cell;
-                bestDistance = distance;
+        for (int distance = 1; distance <= radius; distance++) {
+            for (int dx = -distance; dx <= distance; dx++) {
+                int dz = distance - Math.abs(dx);
+                for (int side : new int[]{-dz, dz}) {
+                    HallsExplorationGenerator.Cell cell = new HallsExplorationGenerator.Cell(originCell.x() + dx, originCell.z() + side);
+                    if (floorWalkableCells.contains(cell)) {
+                        return cell;
+                    }
+                }
             }
         }
-        return best;
+        return null;
     }
 
     private HallsExplorationGenerator.Cell nextPathCell(HallsExplorationGenerator.Cell start,
@@ -1486,9 +1464,7 @@ final class HallsSessionTrapRuntime {
         int z = player.getLocation().getBlockZ();
         for (HallsTrap trap : List.copyOf(traps)) {
             if (trap.kind() == TrapKind.HOMING_MINE) {
-                if (canHomingMineContact(trap, player.getLocation())) {
-                    triggerProximityMine(trap, player);
-                }
+                // It follows players and gives them two seconds once it is close, see tickHomingMine.
                 continue;
             }
             if (trap.x() != x || trap.z() != z) {
@@ -1499,12 +1475,11 @@ final class HallsSessionTrapRuntime {
             switch (trap.kind()) {
                 case BEAR_TRAP -> triggerBearTrap(trap, player);
                 case PROXIMITY_MINE -> triggerProximityMine(trap, player);
-                case HOMING_MINE -> triggerProximityMine(trap, player);
                 case BUBBLES -> damagePlayerFromTrap(player, trap.type().damage(), "Scalding bubbles bite at you.");
                 case HOLE -> {
                     if (player.getLocation().getY() <= origin.y() - Math.max(3, trap.type().depth() - 2)) {
-                        damagePlayerFromTrap(player, 200.0, "The pit swallows you.");
-                        teleportPlayerToElevator(player);
+                        killInPit(player);
+                        return;
                     }
                 }
                 default -> {
@@ -1531,7 +1506,6 @@ final class HallsSessionTrapRuntime {
             switch (trap.kind()) {
                 case BEAR_TRAP -> triggerBearTrap(trap, monster);
                 case PROXIMITY_MINE -> triggerProximityMine(trap, monster);
-                case HOMING_MINE -> triggerProximityMine(trap, monster);
                 case BUBBLES -> damageMonsterFromTrap(monster, trap.type().damage());
                 case HOLE -> {
                     if (monster.getLocation().getY() <= origin.y() - Math.max(3, trap.type().depth() - 2)) {
@@ -2046,6 +2020,13 @@ final class HallsSessionTrapRuntime {
         double headY = feetY + 1.8;
         boolean overlapsWaterColumn = headY >= origin.y() - 2.25 && feetY <= origin.y() + 1.35;
         return overlapsWaterColumn && dx * dx + dz * dz <= radiusSquared;
+    }
+
+    private void killInPit(Player player) {
+        // A trap on the way down starts the damage cooldown, which would save them.
+        trapDamageCooldowns.remove(player.getUniqueId());
+        damagePlayerFromTrap(player, 200.0, "The pit swallows you.");
+        teleportPlayerToElevator(player);
     }
 
     private void damagePlayerFromTrap(Player player, double damage, String message) {

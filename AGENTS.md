@@ -141,7 +141,7 @@ Primary goal: keep BedWars stable while allowing fast config-first iteration.
 7. Register `BedwarsListener`.
 
 BedWars shop and item config (`bedwars/config/`):
-- `shop.yml`, `rotating-items.yml`, and `custom-items.yml` exist only inside the plugin jar; copies in the server folder are deleted on startup
+- `match-settings.yml`, `shop.yml`, `rotating-items.yml`, and `custom-items.yml` exist only inside the plugin jar; copies in the server folder are deleted on startup
 - OPs change values in game with `/bw config`; the changes are stored in `OmGames.db` (`bedwars_config_overrides`) and survive restarts
 - the changes are temporary on purpose: a new plugin version or different bundled defaults deletes them on startup
 - new item fields must be added to `BedwarsConfigCatalog` to be editable when an item does not set them
@@ -389,8 +389,6 @@ Root keys:
 - `lobby`
 - `leaderboard`
 - `parkour-leaderboard`
-- `match-events`
-- `karma-events`
 - `lobby-parkour`
 - `arenas`
 
@@ -413,23 +411,27 @@ Root keys:
 - if `lobby-parkour.world` is missing, use `lobby.world`
 - only then fall back to the generic BedWars leaderboard world resolution
 
-`match-events` fields:
+Match events, Moon Big and karma are in the bundled `match-settings.yml`, not here. OPs change them with `/bw config`.
+
+`match-settings.yml -> match-events` fields:
 - `enabled`
 - `chance-percent`
 - `events.<event-id>.weight`
-- `moon-big.asteroids.fall-speed-blocks-per-second`
-- `moon-big.asteroids.start-interval-min-seconds`
-- `moon-big.asteroids.start-interval-max-seconds`
-- `moon-big.asteroids.end-interval-min-seconds`
-- `moon-big.asteroids.end-interval-max-seconds`
-- `moon-big.asteroids.radius-min`
-- `moon-big.asteroids.radius-max`
-- `moon-big.asteroids.missing-block-chance`
-- `moon-big.asteroids.crate-chance`
-- `moon-big.asteroids.spawn-height-above-ground`
-- `moon-big.asteroids.explosion-power-multiplier`
 
-`karma-events` fields:
+`match-settings.yml -> moon-big` fields:
+- `fall-speed-blocks-per-second`
+- `start-interval-min-seconds`
+- `start-interval-max-seconds`
+- `end-interval-min-seconds`
+- `end-interval-max-seconds`
+- `radius-min`
+- `radius-max`
+- `missing-block-chance`
+- `crate-chance`
+- `spawn-height-above-ground`
+- `explosion-power-multiplier`
+
+`match-settings.yml -> karma-events` fields:
 - `check-min-seconds`
 - `check-max-seconds`
 - `base-roll-chance-percent`
@@ -866,7 +868,7 @@ If the entry is a rotating team upgrade:
 
 #### 2.13.4 Tune match events
 
-1. Edit `bedwars.yml -> match-events`.
+1. Temporary, on the server: change it in `/bw config`. Permanent: edit the bundled `match-settings.yml` and release an update.
 2. Adjust `enabled`, `chance-percent`, and weights.
 3. Start a match from the team menu.
 4. Verify toggle, force-select, title, and event effects.
@@ -1250,6 +1252,7 @@ Behavior notes:
   - Each part owns its own state. Reach it through the session: `session.storage()`. Put new logic there, not into `HallsSession`.
 - `HallsSessionTrapRuntime` is the session-owned trap placement/ticking helper.
 - Camp and boss floors are lists of short `HallsBuildSteps` made in `HallsFloorBuilder`; the elevator spreads them over ticks, commands and loaded saves run them at once. Add new parts of these floors as steps.
+- During a boss fight, living participants outside of the arena are brought into it. The elevator stays locked until the arena doors open after the boss is defeated.
 - `HallsSessionFloorBuildJob` owns incremental exploration rebuild cursors; keep it session-owned and do not move build scheduling back into a large nested `HallsSession` class.
 - `HallsGeneratedTrapPlacement` owns resumable generated-trap candidate preparation and placement through `HallsSessionTrapRuntime`; trap runtime activation must wait until floor loading finishes.
 - `HallsSessionMonsterRuntime` is the session-owned first-pass monster flood helper; keep monster spawning/alert cleanup routed through `HallsSession`.
@@ -1389,7 +1392,7 @@ SQLite tables:
 - Halls building definitions are loaded from `plugins/OmGames/HallsOfCarnage/buildings/*.yml`; legacy `.txt` and `.yaml` files are still parsed if present.
 - Building files define `id`, `name`, `size` (`small`, `medium`, `large`, or the permanent `station` camp-station size), `blueprint`, `implemented`, and `levels.<1|2|3>` with display `parts`, optional `empty-parts`, optional `upgrade-cost` stored-scrap requirements, optional `interaction.give-items` compatibility outputs, and optional `harvest.uses` / `harvest.items` for harvestable buildings.
 - Camp Station uses the reserved `camp_station` building id on 7x7 camp plot components, is always present, has no blueprint, cannot be upgraded or destroyed, and owns the scenario's combined Cooking Pot, Weapon Bench, and Armory recipes.
-- Storage Locker buildings use the single `storage_locker` building id, open persisted camp-plot inventories with `9/18/27` usable slots by level, use locked filler for unused Bukkit row slots, cannot be destroyed until emptied, and require one matching Storage Locker blueprint for each upgrade to level 2 or 3.
+- Storage Locker buildings use the single `storage_locker` building id, open persisted camp-plot inventories with `9/18/27` usable slots by level, use locked filler for unused Bukkit row slots, cannot be destroyed until emptied, and require one matching Storage Locker blueprint for each upgrade to level 2 or 3. Everyone who opens a locker gets the same shared inventory; never make a new one per player, that duplicates items.
 - Sculk Purifier buildings have `3` charges per run, reduce only the clicking player's current sculk pressure from their camp GUI, scale the amount by purifier size and level, and require one matching purifier blueprint for each upgrade to level 2 or 3.
 - Grindstone buildings have `1` charge per run and increase the held Halls weapon's melee damage by the building level.
 - Forge buildings are medium camp buildings with `1` charge per run and repair the held Halls item's durability by `30% * level` of its maximum durability.
@@ -1452,7 +1455,7 @@ SQLite tables:
 - Resource copying excludes the editor-tool filenames `level-maker.jar`, `run.bat`, and `run.vbs` at any nesting depth. Keep server saves and lobby config outside resettable game-content folders; `/hoc reset confirm` deliberately replaces game resources but preserves saved runs and lobby config.
 - Resource reset retains an explicit game-folder deletion boundary rather than deleting every server directory. Bundled resources are read and their paths validated before reset deletes existing content; adding a new disposable top-level content family requires updating that boundary, not a per-file list.
 - Exploration floors have first-pass session-owned trap generation/runtime for holes, bridged holes, model-display bear traps, model-display proximity mines, swinging blades, wall spikes, Frozen Halls falling ice, Deep Crypt poison darts, and Factory steam vents.
-- Trap placement uses the generated walkable mask and BFS reachability before accepting an unbridged pit; pits that would disconnect traversal receive a spruce bridge.
+- Trap placement uses the generated walkable mask and BFS reachability before accepting an unbridged pit; pits that would disconnect traversal receive a spruce bridge. This holds for every level type and counts all pits dug before; plans only contain walkable cells that can be reached.
 - Trap-generation optimization must preserve floor and room-entrance connectivity checks. Keep fixed-radius spacing lookups bounded and cache immutable geometry only within the generation job; do not reuse mutable traversal state across sessions or replace the configured floor mask with a different connectivity policy.
 - Halls trap animation/cooldown logic must use `HallsSessionTrapRuntime`'s session-local scheduler tick, not world time, because the Halls dimension may have frozen or nonstandard time progression.
 - Halls boss melee damage must read the weapon's `hoc_stat_melee_damage` PDC value when present, so grindstone upgrades affect the custom boss hitbox path as well as normal weapon damage.

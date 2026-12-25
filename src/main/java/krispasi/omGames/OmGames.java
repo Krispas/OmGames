@@ -85,6 +85,7 @@ public class OmGames extends JavaPlugin {
         startModule("BedWars", () -> {
             BedwarsManager manager = new BedwarsManager(this, database);
             manager.loadConfigService();
+            manager.loadMatchSettings();
             manager.loadArenas();
             manager.loadCustomItems();
             manager.loadShopConfig();

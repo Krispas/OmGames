@@ -5,7 +5,7 @@ import java.util.EnumMap;
 import java.util.Map;
 
 /**
- * Global weighted match-event configuration loaded from {@code bedwars.yml}.
+ * Global weighted match-event configuration loaded from {@code match-settings.yml}.
  */
 public class BedwarsMatchEventConfig {
     private static final double DEFAULT_CHANCE_PERCENT = 40.0;

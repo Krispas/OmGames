@@ -2,6 +2,7 @@ package krispasi.omGames.bedwars.game;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.List;
@@ -12,6 +13,10 @@ import krispasi.omGames.MockServerTest;
 import krispasi.omGames.OmGames;
 import krispasi.omGames.TestWorld;
 import krispasi.omGames.bedwars.BedwarsManager;
+import krispasi.omGames.bedwars.config.BedwarsConfigEntry;
+import krispasi.omGames.bedwars.config.BedwarsConfigField;
+import krispasi.omGames.bedwars.config.BedwarsConfigFile;
+import krispasi.omGames.bedwars.config.BedwarsConfigService;
 import krispasi.omGames.bedwars.event.BedwarsMatchEventType;
 import krispasi.omGames.bedwars.gui.ShopMenu;
 import krispasi.omGames.bedwars.model.Arena;
@@ -105,6 +110,31 @@ class BedwarsMatchTest extends MockServerTest {
             assertEquals("bedwars_lobby", player.getWorld().getName());
             assertTrue(player.getInventory().isEmpty());
         }
+    }
+
+    @Test
+    void matchSettingsChangeInGame() {
+        assertEquals(40, manager.getMatchEventConfig().chancePercent());
+        assertEquals(100, manager.getKarmaEventConfig().maxCheckSeconds());
+        assertEquals(5, manager.getMoonBigConfig().radiusMax());
+        changeSetting("match-events", "chance-percent", "0");
+        changeSetting("match-events", "events.sumo.weight", "7");
+        changeSetting("karma-events", "check-max-seconds", "30");
+        changeSetting("moon-big", "radius-max", "3");
+        manager.reloadConfigs();
+        assertEquals(0, manager.getMatchEventConfig().chancePercent());
+        assertEquals(7, manager.getMatchEventConfig().weight(BedwarsMatchEventType.SUMO));
+        assertEquals(30, manager.getKarmaEventConfig().maxCheckSeconds());
+        assertEquals(3, manager.getMoonBigConfig().radiusMax());
+    }
+
+    private void changeSetting(String entryId, String label, String value) {
+        BedwarsConfigService configs = manager.getConfigService();
+        BedwarsConfigEntry entry = configs.entries(BedwarsConfigFile.MATCH, BedwarsConfigEntry.Kind.MATCH_SETTINGS).stream()
+                .filter(candidate -> candidate.id().equals(entryId)).findFirst().orElseThrow();
+        BedwarsConfigField field = configs.fields(entry).stream()
+                .filter(candidate -> candidate.label().equals(label)).findFirst().orElseThrow();
+        assertNull(configs.set(BedwarsConfigFile.MATCH, field, field.parse(value)));
     }
 
     @Test
