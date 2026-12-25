@@ -55,12 +55,10 @@ animations:
         tick: 5
         offset:
           y: 0.12
-        yaw-offset: 12
       10:
         tick: 10
         offset:
           y: 0.00
-        yaw-offset: 24
   jump_ready:
     loop: true
     frames:
@@ -84,23 +82,15 @@ animations:
     frames:
       0:
         tick: 0
-        offset:
-          y: 0.00
       10:
         tick: 10
-        offset:
-          y: 3.00
   jump_fall:
     loop: false
     frames:
       0:
         tick: 0
-        offset:
-          y: 3.00
       8:
         tick: 8
-        offset:
-          y: 0.00
   x_blast_move:
     loop: true
     frames:
@@ -115,24 +105,17 @@ animations:
         tick: 5
         offset:
           y: 0.10
-        yaw-offset: 18
       10:
         tick: 10
         offset:
           y: 0.00
-        yaw-offset: 36
   retract:
     loop: false
     frames:
       0:
         tick: 0
-        offset:
-          y: 0.00
       20:
         tick: 20
-        offset:
-          y: -1.00
-        yaw-offset: 160
 overdrive:
   spawn:
     charge-seconds: 3.0

@@ -120,7 +120,7 @@ final class HallsLives {
     void makeGhost(Player player) {
         ghostPlayers.add(player.getUniqueId());
         session.storage().addRunShame(5);
-        session.researchCrates().removeCarriedResearchCrate(player.getUniqueId());
+        session.researchCrates().leaveCarriedResearchCrate(player);
         session.items().dropPlayerSessionInventory(player);
         dropFirstGhostCoinCache(player);
         applyGhostState(player);

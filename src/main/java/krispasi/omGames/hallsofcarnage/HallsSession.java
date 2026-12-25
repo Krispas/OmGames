@@ -504,7 +504,7 @@ public final class HallsSession {
         if (player == null || !participants.contains(player.getUniqueId())) {
             return;
         }
-        researchCrates.removeCarriedResearchCrate(player.getUniqueId());
+        researchCrates.leaveCarriedResearchCrate(player);
         saver.offlineParticipants.put(player.getUniqueId(), new HallsRunSaver.OfflineParticipant(
                 saver.capturePlayerState(player.getUniqueId(), player), floorStartedAtMillis));
         // Only the modifiers go; the levels stay, so the totems still work after a reconnect.

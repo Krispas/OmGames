@@ -210,19 +210,13 @@ animations:
     frames:
       0:
         tick: 0
-        offset:
-          y: 0.0
       6:
         tick: 6
-        offset:
-          y: 5.0
         sound: ENTITY_IRON_GOLEM_ATTACK
         volume: 1.0
         pitch: 0.55
       12:
         tick: 12
-        offset:
-          y: 0.0
   reposition:
     loop: true
     apply-base-yaw: true

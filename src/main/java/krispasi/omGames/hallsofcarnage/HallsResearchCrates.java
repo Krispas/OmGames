@@ -113,8 +113,7 @@ final class HallsResearchCrates {
         if (!isResearchCrateCarrier(player)) {
             return false;
         }
-        dropCarriedResearchCrate(player);
-        return true;
+        return dropCarriedResearchCrate(player);
     }
 
     Set<HallsExplorationGenerator.Cell> placeResearchCrate(HallsSession.ExplorationBuild build,
@@ -356,19 +355,27 @@ final class HallsResearchCrates {
         }
     }
 
-    private void dropCarriedResearchCrate(Player player) {
-        if (player == null || !carriedResearchCrates.containsKey(player.getUniqueId())) {
-            return;
+    /** For a carrier who dies or leaves: the others can still get the crate if there is room for it. */
+    void leaveCarriedResearchCrate(Player player) {
+        if (!dropCarriedResearchCrate(player)) {
+            removeCarriedResearchCrate(player.getUniqueId());
+        }
+    }
+
+    private boolean dropCarriedResearchCrate(Player player) {
+        if (player == null || !carriedResearchCrates.containsKey(player.getUniqueId()) || !player.getWorld().equals(world)) {
+            return false;
         }
         Optional<CratePlacement> placement = findResearchCrateDropPlacement(player.getLocation());
         if (placement.isEmpty()) {
             player.sendActionBar(Component.text("No room to drop the research crate here.", NamedTextColor.RED));
-            return;
+            return false;
         }
         removeCarriedResearchCrate(player.getUniqueId());
         spawnResearchCrate(placement.get().x(), placement.get().y(), placement.get().z(), placement.get().footprint());
         world.playSound(player.getLocation(), Sound.BLOCK_WOOL_PLACE, 0.7f, 0.75f);
         player.sendActionBar(Component.text("Research crate dropped.", NamedTextColor.LIGHT_PURPLE));
+        return true;
     }
 
     private Optional<CratePlacement> findResearchCrateDropPlacement(Location location) {

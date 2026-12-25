@@ -50,6 +50,10 @@ import org.joml.Vector3f;
 
 final class HallsSessionTrapRuntime {
     private static final int ROOM_HEIGHT = 5;
+    private static final int TRAP_WARNING_TICKS = 14;
+    private static final int DART_WINDUP_TICKS = 8;
+    private static final int ICE_HANG_TICKS = 8;
+    private static final double BEAR_TRAP_HEIGHT = 0.4;
     private static final int ELEVATOR_OUTER_RADIUS = 3;
     private static final double MONSTER_TRAP_PLAYER_RADIUS = 20.0;
     private static final int HOMING_MINE_DETECTION_PATH_CELLS = 18;
@@ -70,6 +74,8 @@ final class HallsSessionTrapRuntime {
     private final Map<UUID, Long> trapDamageCooldowns = new java.util.HashMap<>();
     private final Map<HallsTrap, Long> trapNextTriggerTicks = new IdentityHashMap<>();
     private final Map<HallsTrap, Long> homingMineDetonateTicks = new IdentityHashMap<>();
+    // When poison darts that somebody has set off are going to fly.
+    private final Map<HallsTrap, Long> dartFireTicks = new IdentityHashMap<>();
     private final Map<HallsTrap, Integer> trapHitPoints = new IdentityHashMap<>();
     private final Map<HallsExplorationGenerator.Room, Set<HallsExplorationGenerator.Cell>> roomPitCells = new IdentityHashMap<>();
     private final Set<UUID> transientTrapDisplays = new HashSet<>();
@@ -128,6 +134,7 @@ final class HallsSessionTrapRuntime {
         trapHitPoints.clear();
         trapNextTriggerTicks.clear();
         homingMineDetonateTicks.clear();
+        dartFireTicks.clear();
         transientTrapDisplays.clear();
         trapDamageCooldowns.clear();
         floorWalkableCells = Set.of();
@@ -1103,6 +1110,11 @@ final class HallsSessionTrapRuntime {
                 long activeAge = age % trap.type().intervalTicks();
                 boolean moving = activeAge < trap.type().activeTicks();
                 long displayAge = moving ? activeAge : 0L;
+                if (isWarningTick(trap, activeAge)) {
+                    world.playSound(center, Sound.BLOCK_PISTON_CONTRACT, 0.6f, 1.8f);
+                    world.spawnParticle(Particle.CRIT, trapModelLocation(trap.kind(),
+                            new HallsExplorationGenerator.Cell(trap.x(), trap.z()), trap.face(), 0.3), 8, 0.12, 0.12, 0.12, 0.02);
+                }
                 moveTrapDisplay(trap, displayAge);
                 double progress = moving
                         ? Math.sin(Math.min(1.0, displayAge / (double) Math.max(1, trap.type().activeTicks())) * Math.PI)
@@ -1125,7 +1137,16 @@ final class HallsSessionTrapRuntime {
                 }
             }
             case POISON_DARTS -> {
-                if (tick >= trapNextTriggerTicks.getOrDefault(trap, 0L) && participantInDartLine(trap)) {
+                Long fireAt = dartFireTicks.get(trap);
+                if (fireAt == null) {
+                    if (tick >= trapNextTriggerTicks.getOrDefault(trap, 0L) && participantInDartLine(trap)) {
+                        dartFireTicks.put(trap, tick + DART_WINDUP_TICKS);
+                        world.playSound(center, Sound.BLOCK_TRIPWIRE_CLICK_ON, 0.9f, 1.3f);
+                        world.spawnParticle(Particle.SMOKE, trapModelLocation(trap.kind(),
+                                new HallsExplorationGenerator.Cell(trap.x(), trap.z()), trap.face(), 0.3), 8, 0.08, 0.08, 0.08, 0.01);
+                    }
+                } else if (tick >= fireAt) {
+                    dartFireTicks.remove(trap);
                     spawnDartLine(trap);
                     for (Player player : participantsInLine(trap, trap.type().radius(), 0.45)) {
                         player.addPotionEffect(new PotionEffect(PotionEffectType.POISON, 100, 1));
@@ -1140,6 +1161,10 @@ final class HallsSessionTrapRuntime {
             }
             case STEAM_VENT -> {
                 long activeAge = age % trap.type().intervalTicks();
+                if (isWarningTick(trap, activeAge)) {
+                    world.playSound(center, Sound.BLOCK_LAVA_POP, 0.9f, 0.6f);
+                    world.spawnParticle(Particle.CLOUD, center.clone().add(0.0, -0.8, 0.0), 10, 0.3, 0.05, 0.3, 0.02);
+                }
                 if (activeAge < trap.type().activeTicks()) {
                     spawnSteamVentSmoke(trap);
                     if (activeAge % 10L == 0L) {
@@ -1173,6 +1198,10 @@ final class HallsSessionTrapRuntime {
             case HOMING_MINE -> tickHomingMine(trap, tick, center);
             case ENCHANTED_BOOK -> {
                 long activeAge = age % trap.type().intervalTicks();
+                if (isWarningTick(trap, activeAge)) {
+                    world.playSound(center, Sound.ITEM_BOOK_PAGE_TURN, 1.0f, 0.6f);
+                    world.spawnParticle(Particle.WITCH, center, 14, 0.25, 0.25, 0.25, 0.0);
+                }
                 if (activeAge == 0L) {
                     world.spawnParticle(Particle.ENCHANT, center, 45, trap.type().radius() * 0.35, 0.35, trap.type().radius() * 0.35, 0.05);
                     world.playSound(center, Sound.BLOCK_ENCHANTMENT_TABLE_USE, 0.45f, 1.55f);
@@ -1183,6 +1212,11 @@ final class HallsSessionTrapRuntime {
             default -> {
             }
         }
+    }
+
+    /** One moment shortly before a trap that works in intervals goes off again. */
+    private static boolean isWarningTick(HallsTrap trap, long activeAge) {
+        return activeAge == trap.type().intervalTicks() - TRAP_WARNING_TICKS;
     }
 
     private void tickHomingMine(HallsTrap trap, long tick, Location center) {
@@ -1473,7 +1507,12 @@ final class HallsSessionTrapRuntime {
                 }
             }
             switch (trap.kind()) {
-                case BEAR_TRAP -> triggerBearTrap(trap, player);
+                case BEAR_TRAP -> {
+                    // It can be jumped over.
+                    if (player.getLocation().getY() < origin.y() + BEAR_TRAP_HEIGHT) {
+                        triggerBearTrap(trap, player);
+                    }
+                }
                 case PROXIMITY_MINE -> triggerProximityMine(trap, player);
                 case BUBBLES -> damagePlayerFromTrap(player, trap.type().damage(), "Scalding bubbles bite at you.");
                 case HOLE -> {
@@ -1611,6 +1650,7 @@ final class HallsSessionTrapRuntime {
         traps.removeIf(candidate -> candidate == trap);
         trapNextTriggerTicks.remove(trap);
         homingMineDetonateTicks.remove(trap);
+        dartFireTicks.remove(trap);
         trapHitPoints.remove(trap);
     }
 
@@ -1629,6 +1669,11 @@ final class HallsSessionTrapRuntime {
         } else {
             double cycle = (age % trap.type().intervalTicks()) / (double) trap.type().intervalTicks();
             offset = Math.sin(cycle * Math.PI * 2.0) * Math.max(1, trap.laneSpan());
+        }
+        if (trap.kind() == TrapKind.WALL_SPIKES) {
+            // The spikes move through their transformation, which only looks smooth with a duration.
+            itemDisplay.setInterpolationDelay(0);
+            itemDisplay.setInterpolationDuration(2);
         }
         itemDisplay.setTransformation(trapModelTransformation(trap.kind(), trap.face(), trap.type().modelScale(), offset));
         if (trap.kind() == TrapKind.SWINGING_BLADE) {
@@ -1768,12 +1813,27 @@ final class HallsSessionTrapRuntime {
             entity.setTransformation(HallsDisplayTransforms.centeredBlock(0.5f, 1.2f, 0.5f));
         });
         transientTrapDisplays.add(display.getUniqueId());
+        Location landing = new Location(world, start.getX(), impactY + 0.1, start.getZ());
+        world.playSound(start, Sound.BLOCK_GLASS_HIT, 1.0f, 0.5f);
         new BukkitRunnable() {
+            private int ticks;
+
             @Override
             public void run() {
                 if (!display.isValid()) {
                     transientTrapDisplays.remove(display.getUniqueId());
                     cancel();
+                    return;
+                }
+                if (ticks++ % 3 == 0) {
+                    // Shows where it lands.
+                    for (int i = 0; i < 10; i++) {
+                        double angle = Math.PI * 2.0 * i / 10.0;
+                        world.spawnParticle(Particle.CRIT, landing.clone().add(Math.cos(angle) * trap.type().radius(), 0.0,
+                                Math.sin(angle) * trap.type().radius()), 1, 0.0, 0.0, 0.0, 0.0);
+                    }
+                }
+                if (ticks <= ICE_HANG_TICKS) {
                     return;
                 }
                 Location next = display.getLocation().add(0.0, -0.42, 0.0);

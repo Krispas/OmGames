@@ -38,6 +38,8 @@ import org.bukkit.util.Vector;
 final class HallsUtilities {
     private static final String ITEM_USES_REMAINING_KEY = "hoc_uses_remaining";
 
+    private static final int TRAIL_CELLS = 48;
+
     private final HallsSession session;
     private final JavaPlugin plugin;
     private final World world;
@@ -90,6 +92,11 @@ final class HallsUtilities {
         if (heal <= 0.0 && sculkReduction <= 0.0) {
             return true;
         }
+        if (consumeHeld && player.getHealth() >= maxHealth(player) && !hasFoodBuff(type)
+                && (sculkReduction <= 0.0 || session.sculkRuntime.sculkPercent(player) <= 0)) {
+            player.sendActionBar(Component.text("You do not need to eat right now.", NamedTextColor.GRAY));
+            return true;
+        }
         if (heal > 0.0) {
             double maxHealth = player.getAttribute(org.bukkit.attribute.Attribute.MAX_HEALTH) == null
                     ? player.getMaxHealth()
@@ -112,6 +119,16 @@ final class HallsUtilities {
         player.sendActionBar(Component.text(message.isBlank() ? "Consumed " + type.name() + "." : message,
                 NamedTextColor.GREEN));
         return true;
+    }
+
+    private static double maxHealth(Player player) {
+        org.bukkit.attribute.AttributeInstance attribute = player.getAttribute(org.bukkit.attribute.Attribute.MAX_HEALTH);
+        return attribute == null ? player.getMaxHealth() : attribute.getValue();
+    }
+
+    private static boolean hasFoodBuff(HallsItemType type) {
+        return java.util.stream.Stream.of("speed", "resistance", "regeneration", "absorption")
+                .anyMatch(key -> type.stats().getOrDefault(key + "_seconds", 0.0) > 0.0);
     }
 
     private void applyFoodBuffs(Player player, HallsItemType type) {
@@ -313,16 +330,16 @@ final class HallsUtilities {
 
     private boolean activateLodestone(Player player, HallsItemType type) {
         int durationTicks = Math.max(20, (int) Math.round(type.stats().getOrDefault("duration_seconds", 20.0) * 20.0));
-        List<HallsExplorationGenerator.Cell> path = List.copyOf(pathToElevator(player.getLocation()));
-        if (path.isEmpty()) {
+        if (pathToElevator(player.getLocation()).isEmpty()) {
             player.sendActionBar(Component.text("The lodestone cannot find a route to the elevator.", NamedTextColor.RED));
-            return true;
+            return false;
         }
         BukkitTask task = Bukkit.getScheduler().runTaskTimer(plugin, () -> {
             if (!session.running || !player.isOnline() || !player.getWorld().equals(world) || session.lives().ghostPlayers.contains(player.getUniqueId())) {
                 return;
             }
-            renderCellPathParticles(path, Particle.ELECTRIC_SPARK);
+            // From where the player is now, so that the trail stays with them, also after a wrong turn.
+            renderCellPathParticles(pathToElevator(player.getLocation()), Particle.ELECTRIC_SPARK);
         }, 1L, 10L);
         Bukkit.getScheduler().runTaskLater(plugin, task::cancel, durationTicks);
         world.playSound(player.getLocation(), Sound.BLOCK_AMETHYST_BLOCK_CHIME, 0.8f, 1.2f);
@@ -400,13 +417,9 @@ final class HallsUtilities {
     }
 
     private void renderCellPathParticles(List<HallsExplorationGenerator.Cell> path, Particle particle) {
-        int step = Math.max(1, path.size() / 48);
-        int rendered = 0;
-        for (int i = 0; i < path.size() && rendered < 48; i += step) {
-            HallsExplorationGenerator.Cell cell = path.get(i);
+        for (HallsExplorationGenerator.Cell cell : path.subList(0, Math.min(path.size(), TRAIL_CELLS))) {
             world.spawnParticle(particle, new Location(world, cell.x() + 0.5, origin.y() + 0.35, cell.z() + 0.5),
                     1, 0.03, 0.03, 0.03, 0.0);
-            rendered++;
         }
     }
 

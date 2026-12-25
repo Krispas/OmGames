@@ -59,7 +59,8 @@ final class HallsPoisonClouds {
     }
 
     private static void render(World world, Location center, double radius, PotionEffectType effectType, int ticks) {
-        double pulse = 0.55 + Math.sin(ticks / 8.0) * 0.15;
+        // The spread is a deviation, not a limit. More than this and the cloud looks much larger than it is.
+        double pulse = 0.4 + Math.sin(ticks / 8.0) * 0.06;
         Location waist = center.clone().add(0.0, 0.8, 0.0);
         Location ground = center.clone().add(0.0, 0.2, 0.0);
         if (effectType == PotionEffectType.WITHER) {
@@ -71,6 +72,12 @@ final class HallsPoisonClouds {
             world.spawnParticle(Particle.SPORE_BLOSSOM_AIR, waist, 58, radius * 0.5, 0.4, radius * 0.5, 0.025);
             world.spawnParticle(Particle.SMOKE, ground, 36, radius * 0.45, 0.18, radius * 0.45, 0.01);
             world.spawnParticle(Particle.CLOUD, ground, 20, radius * 0.35, 0.12, radius * 0.35, 0.01);
+        }
+        Particle edge = effectType == PotionEffectType.WITHER ? Particle.SMOKE : Particle.WITCH;
+        int points = Math.max(12, (int) Math.ceil(Math.PI * 2.0 * radius / 0.7));
+        for (int i = 0; i < points; i++) {
+            double angle = Math.PI * 2.0 * i / points;
+            world.spawnParticle(edge, ground.clone().add(Math.cos(angle) * radius, 0.0, Math.sin(angle) * radius), 1, 0.0, 0.0, 0.0, 0.0);
         }
         if (ticks == 0) {
             world.playSound(center, Sound.ENTITY_SPLASH_POTION_BREAK, 0.65f, effectType == PotionEffectType.WITHER ? 0.55f : 0.8f);

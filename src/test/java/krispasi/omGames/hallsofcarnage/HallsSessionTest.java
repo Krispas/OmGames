@@ -382,9 +382,106 @@ class HallsSessionTest extends MockServerTest {
         assertEquals(List.of("normal"), attacks);
     }
 
+    /** Runs whole fights and looks at the boss every tick, with every attack of both bosses in both phases. */
+    @ParameterizedTest
+    @CsvSource({"overdrive_spawner, 3", "archaic_guard, 7"})
+    void bossFightLooksRight(String bossId, int attackCount) {
+        HallsSession session = start("untold_depths");
+        Entity hitbox = startBossFight(session, bossId);
+        Object boss = field(session.bossRuntime, "activeBoss");
+        Location base = field(boss, "location");
+        double maxHealth = this.<Double>field(boss, "maxHealth");
+        List<UUID> displays = field(boss, "displayIds");
+        for (boolean enraged : new boolean[]{false, true}) {
+            if (enraged) {
+                clearMinions(boss);
+                assertTrue(session.bossRuntime.handleAttack(friend, hitbox, maxHealth * 0.6).damaged());
+                tick(50);
+            }
+            Set<Object> seen = new HashSet<>();
+            double lastHeight = Bukkit.getEntity(displays.getFirst()).getLocation().getY();
+            for (int i = 0; i < 12_000 && seen.size() < attackCount; i++) {
+                revive(session, host);
+                revive(session, friend);
+                Object attack = field(boss, "lastAttack");
+                if (attack != null) {
+                    seen.add(attack);
+                }
+                for (UUID minion : Set.copyOf(this.<Map<UUID, String>>field(boss, "minions").keySet())) {
+                    Entity entity = Bukkit.getEntity(minion);
+                    if (entity != null && entity.getTicksLived() <= 1) {
+                        double distance = Math.hypot(entity.getX() - base.getX(), entity.getZ() - base.getZ());
+                        assertTrue(distance > 2.0, "minion inside of the boss at " + distance);
+                    }
+                }
+                if (i % 100 == 0) {
+                    clearMinions(boss);
+                }
+                tick(1);
+                double height = Bukkit.getEntity(displays.getFirst()).getLocation().getY();
+                assertTrue(Math.abs(height - lastHeight) < 1.6, attack + " jumps from " + lastHeight + " to " + height);
+                assertTrue(height - base.getY() < 7.5, attack + " goes through the ceiling");
+                // It moves right after it was drawn, so it can be one tick behind.
+                assertTrue(hitbox.getLocation().distance(base) < 6.0);
+                lastHeight = height;
+            }
+            assertEquals(attackCount, seen.size(), "attacks seen: " + seen);
+        }
+        clearMinions(boss);
+        session.bossRuntime.handleAttack(host, hitbox, 100_000);
+        tick(100);
+        assertTrue(session.bossRuntime.exitUnlocked());
+        assertEquals(List.of(), world.getEntities().stream()
+                .filter(entity -> entity.getScoreboardTags().contains("omgames_hoc_boss")).toList());
+    }
+
+    private void clearMinions(Object boss) {
+        for (UUID minion : Set.copyOf(this.<Map<UUID, String>>field(boss, "minions").keySet())) {
+            Entity entity = Bukkit.getEntity(minion);
+            if (entity != null) {
+                entity.remove();
+            }
+        }
+    }
+
+    @Test
+    void playersDoNotBlockEachOthersBossHits() {
+        HallsSession session = start("untold_depths");
+        Entity hitbox = startBossFight(session, "archaic_guard");
+        Object boss = field(session.bossRuntime, "activeBoss");
+        double health = this.<Double>field(boss, "health");
+        assertTrue(session.bossRuntime.handleAttack(host, hitbox, 10).damaged());
+        assertFalse(session.bossRuntime.handleAttack(host, hitbox, 10).damaged());
+        assertTrue(session.bossRuntime.handleAttack(friend, hitbox, 10).damaged());
+        assertEquals(health - 20, this.<Double>field(boss, "health"), 0.01);
+    }
+
+    @Test
+    void crateOfADeadCarrierStaysOnTheFloor() {
+        HallsSession session = start("untold_depths");
+        assertTrue(session.forceBuildFloor(2));
+        HallsResearchCrates crates = session.researchCrates();
+        for (int floor = 3; crates.researchCrate == null; floor++) {
+            assertTrue(session.forceBuildFloor(floor));
+        }
+        HallsResearchCrates.CrateBlock block = crates.researchCrate.blocks().iterator().next();
+        host.teleport(new Location(world, block.x() + 0.5, session.origin().y(), block.z() + 0.5));
+        assertTrue(crates.handleResearchCrateBlockInteract(host, world.getBlockAt(block.x(), block.y(), block.z())));
+        assertTrue(crates.isResearchCrateCarrier(host));
+        assertNull(crates.researchCrate);
+        kill(host);
+        assertFalse(crates.isResearchCrateCarrier(host));
+        assertNotNull(crates.researchCrate);
+    }
+
     private Entity startBossFight(HallsSession session) {
+        return startBossFight(session, "");
+    }
+
+    /** Without an id, the first boss of the scenario. */
+    private Entity startBossFight(HallsSession session, String bossId) {
         int floor = 2;
-        while (session.floorDefinition(floor).boss().isBlank()) {
+        while (session.floorDefinition(floor).boss().isBlank() || !session.floorDefinition(floor).boss().contains(bossId)) {
             floor++;
         }
         assertTrue(session.forceBuildFloor(floor));
