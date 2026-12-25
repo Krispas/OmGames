@@ -3,6 +3,7 @@ name: "Sculk Maul"
 category: weapon
 rarity: rare
 material: MACE
+item-model: om:hoc_sculk_maul
 max-stack-size: 1
 lore:
   - "A dense head of humming salvage and dead sensors."

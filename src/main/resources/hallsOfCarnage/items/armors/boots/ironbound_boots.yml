@@ -3,7 +3,8 @@ name: "Ironbound Boots"
 category: armor
 rarity: normal
 material: IRON_BOOTS
-armor-model: minecraft:iron
+item-model: om:hoc_ironbound_boots
+armor-model: om:hoc_ironbound
 max-stack-size: 1
 lore:
   - "Iron-shod boots that bite into rubble."

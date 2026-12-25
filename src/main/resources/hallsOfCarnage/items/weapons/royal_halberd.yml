@@ -3,6 +3,7 @@ name: "Royal Halberd"
 category: weapon
 rarity: rare
 material: DIAMOND_SWORD
+item-model: om:hoc_royal_halberd
 max-stack-size: 1
 lore:
   - "A ceremonial spear balanced for decisive lunges."

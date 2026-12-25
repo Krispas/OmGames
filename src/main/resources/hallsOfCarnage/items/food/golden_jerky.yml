@@ -3,6 +3,7 @@ name: "Golden Jerky"
 category: food
 rarity: rare
 material: GOLDEN_CARROT
+item-model: om:hoc_golden_jerky
 max-stack-size: 1
 lore:
   - "Preserved with old gold and older luck."

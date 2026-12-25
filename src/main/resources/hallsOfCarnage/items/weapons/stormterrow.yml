@@ -3,6 +3,7 @@ name: "Stormterrow"
 category: weapon
 rarity: rare
 material: CROSSBOW
+item-model: om:hoc_stormterrow
 max-stack-size: 1
 lore:
   - "A charged crossbow that erupts on impact."

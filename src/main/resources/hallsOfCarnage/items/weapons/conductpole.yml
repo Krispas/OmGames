@@ -3,6 +3,7 @@ name: "Conductpole"
 category: weapon
 rarity: normal
 material: IRON_SWORD
+item-model: om:hoc_conductpole
 max-stack-size: 1
 lore:
   - "A hooked iron spear that jumps pain between enemies."

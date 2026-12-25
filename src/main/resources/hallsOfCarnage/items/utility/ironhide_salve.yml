@@ -3,7 +3,7 @@ name: "Ironhide Salve"
 category: utility
 rarity: normal
 material: FIREWORK_STAR
-item-model: minecraft:clay_ball
+item-model: om:hoc_ironhide_salve
 max-stack-size: 1
 lore:
   - "A gritty coating that hardens skin for a short push."

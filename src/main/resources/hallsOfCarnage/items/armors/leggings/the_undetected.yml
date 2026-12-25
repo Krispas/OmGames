@@ -3,6 +3,8 @@ name: "The Undetected"
 category: armor
 rarity: rare
 material: NETHERITE_LEGGINGS
+item-model: om:hoc_the_undetected
+armor-model: om:hoc_the_undetected
 max-stack-size: 1
 lore:
   - "The corridor forgets you were there."

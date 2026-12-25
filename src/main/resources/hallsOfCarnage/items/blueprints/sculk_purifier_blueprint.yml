@@ -3,6 +3,7 @@ name: "Blueprint: Sculk Purifier"
 category: blueprint
 rarity: normal
 material: PAPER
+item-model: om:hoc_sculk_purifier_blueprint
 max-stack-size: 1
 lore:
   - "Building size: Medium"

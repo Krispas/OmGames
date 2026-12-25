@@ -3,6 +3,7 @@ name: "Stonehide Chowder"
 category: food
 rarity: rare
 material: BEETROOT_SOUP
+item-model: om:hoc_stonehide_chowder
 max-stack-size: 1
 lore:
   - "Thick enough to feel like armor."

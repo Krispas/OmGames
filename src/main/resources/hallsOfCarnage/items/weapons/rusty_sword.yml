@@ -3,6 +3,7 @@ name: "Rusty Sword"
 category: weapon
 rarity: normal
 material: IRON_SWORD
+item-model: om:hoc_rusty_sword
 max-stack-size: 1
 lore:
   - "A chipped blade from an earlier expedition."

@@ -3,6 +3,7 @@ name: "Blueprint: Storage Locker"
 category: blueprint
 rarity: normal
 material: PAPER
+item-model: om:hoc_storage_locker_blueprint
 max-stack-size: 1
 lore:
   - "Building size: Small"

@@ -38,6 +38,7 @@ import org.bukkit.inventory.meta.ItemMeta;
 public class ShopMenu extends Menu {
     private static final int CATEGORY_ROW_SIZE = 9;
     private static final int ROW_WIDTH = 9;
+    private static final int DEFAULT_SIZE = 54;
     private final GameSession session;
     private final ShopConfig config;
     private final ShopCategoryType categoryType;
@@ -49,17 +50,23 @@ public class ShopMenu extends Menu {
     private final Map<Integer, ShopCategoryType> categorySlots = new HashMap<>();
 
     public ShopMenu(GameSession session, ShopConfig config, ShopCategoryType categoryType, Player viewer) {
+        this(session, config, categoryType, viewer, config.getCategory(categoryType));
+    }
+
+    private ShopMenu(GameSession session,
+                     ShopConfig config,
+                     ShopCategoryType categoryType,
+                     Player viewer,
+                     ShopCategory category) {
+        super(category != null ? category.getSize() : DEFAULT_SIZE, Component.text(
+                category != null ? category.getTitle() : categoryType.defaultTitle(), NamedTextColor.GOLD));
         this.session = session;
         this.config = config;
         this.categoryType = categoryType;
         this.team = session.getTeam(viewer.getUniqueId());
         this.viewerId = viewer.getUniqueId();
         this.quickBuyService = session.getBedwarsManager().getQuickBuyService();
-        ShopCategory category = config.getCategory(categoryType);
-        int size = category != null ? category.getSize() : 54;
-        String title = category != null ? category.getTitle() : categoryType.defaultTitle();
-        super(size, Component.text(title, NamedTextColor.GOLD));
-        this.customizeSlot = Math.max(0, size - 1);
+        this.customizeSlot = Math.max(0, (category != null ? category.getSize() : DEFAULT_SIZE) - 1);
         build(category);
     }
 

@@ -3,6 +3,7 @@ name: "Frost Lance"
 category: weapon
 rarity: normal
 material: TRIDENT
+item-model: om:hoc_frost_lance
 max-stack-size: 1
 lore:
   - "A salvaged prong balanced for keeping monsters at reach."

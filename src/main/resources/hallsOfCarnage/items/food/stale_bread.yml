@@ -3,6 +3,7 @@ name: "Stale Bread"
 category: food
 rarity: normal
 material: BREAD
+item-model: om:hoc_stale_bread
 max-stack-size: 1
 lore:
   - "Hard, sweet, and still technically edible."

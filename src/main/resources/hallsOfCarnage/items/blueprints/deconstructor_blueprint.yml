@@ -3,6 +3,7 @@ name: "Blueprint: Deconstructor"
 category: blueprint
 rarity: normal
 material: PAPER
+item-model: om:hoc_deconstructor_blueprint
 max-stack-size: 1
 lore:
   - "Building size: Medium"

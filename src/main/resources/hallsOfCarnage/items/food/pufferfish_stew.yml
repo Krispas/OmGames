@@ -3,6 +3,7 @@ name: "Pufferfish Stew"
 category: food
 rarity: normal
 material: SUSPICIOUS_STEW
+item-model: om:hoc_pufferfish_stew
 max-stack-size: 1
 lore:
   - "Camp cooking takes the sting out."

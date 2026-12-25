@@ -3,6 +3,7 @@ name: "Poking Stick"
 category: weapon
 rarity: normal
 material: STONE_SPEAR
+item-model: om:hoc_poking_stick
 max-stack-size: 1
 lore:
   - "Pew pew pew!"

@@ -3,7 +3,8 @@ name: "Padded Leggings"
 category: armor
 rarity: normal
 material: LEATHER_LEGGINGS
-armor-model: minecraft:leather
+item-model: om:hoc_padded_leggings
+armor-model: om:hoc_padded
 max-stack-size: 1
 lore:
   - "Quilted salvage layers for hurried retreats."

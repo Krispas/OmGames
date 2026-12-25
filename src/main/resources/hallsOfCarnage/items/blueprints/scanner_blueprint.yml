@@ -3,6 +3,7 @@ name: "Blueprint: Scanner"
 category: blueprint
 rarity: normal
 material: PAPER
+item-model: om:hoc_scanner_blueprint
 max-stack-size: 1
 lore:
   - "Building size: Small"

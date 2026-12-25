@@ -3,6 +3,7 @@ name: "Vagabond's Club"
 category: weapon
 rarity: normal
 material: WOODEN_SWORD
+item-model: om:hoc_vagabonds_club
 max-stack-size: 1
 lore:
   - "A battered starter club for desperate dives."

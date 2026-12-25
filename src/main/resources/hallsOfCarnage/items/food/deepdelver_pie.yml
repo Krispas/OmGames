@@ -3,6 +3,7 @@ name: "Deepdelver Pie"
 category: food
 rarity: rare
 material: PUMPKIN_PIE
+item-model: om:hoc_deepdelver_pie
 max-stack-size: 1
 lore:
   - "A warm root-and-mycelia pie for the long descent."

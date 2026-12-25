@@ -3,6 +3,7 @@ name: "Bubblebow"
 category: weapon
 rarity: rare
 material: BOW
+item-model: om:hoc_bubblebow
 max-stack-size: 1
 lore:
   - "Its arrows burst into clinging foam."

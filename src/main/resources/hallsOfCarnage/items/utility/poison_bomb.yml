@@ -3,7 +3,7 @@ name: "Poison Bomb"
 category: utility
 rarity: rare
 material: FIREWORK_STAR
-item-model: minecraft:dragon_breath
+item-model: om:hoc_poison_bomb
 max-stack-size: 1
 lore:
   - "Deploys a toxic cloud that hurts monsters, not players."

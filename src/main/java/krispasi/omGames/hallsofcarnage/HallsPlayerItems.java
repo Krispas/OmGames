@@ -160,11 +160,11 @@ final class HallsPlayerItems {
     }
 
     ItemStack blueprintPlaceholder() {
-        return namedItem(Material.PAPER, "Building Blueprint", NamedTextColor.AQUA);
+        return namedItem(Material.PAPER, "blueprint", "Building Blueprint", NamedTextColor.AQUA);
     }
 
     ItemStack coinItem(int amount) {
-        ItemStack item = namedItem(Material.GOLD_NUGGET, amount == 1 ? "Coin" : amount + " Coins", NamedTextColor.YELLOW);
+        ItemStack item = namedItem(Material.GOLD_NUGGET, "coin", amount == 1 ? "Coin" : amount + " Coins", NamedTextColor.YELLOW);
         item.setAmount(Math.max(1, amount));
         ItemMeta meta = item.getItemMeta();
         if (meta != null) {
@@ -178,18 +178,20 @@ final class HallsPlayerItems {
         return item;
     }
 
-    private ItemStack namedItem(Material material, String name, NamedTextColor color) {
+    /** The resource pack has the texture of these items as {@code om:hoc_<modelId>}. */
+    private ItemStack namedItem(Material material, String modelId, String name, NamedTextColor color) {
         ItemStack item = new ItemStack(material);
         ItemMeta meta = item.getItemMeta();
         if (meta != null) {
             meta.displayName(Component.text(name, color));
+            meta.setItemModel(new org.bukkit.NamespacedKey("om", "hoc_" + modelId));
             item.setItemMeta(meta);
         }
         return item;
     }
 
     ItemStack scrapItem(Material material, String name, NamedTextColor color, HallsBreakables.PropReward reward, int amount) {
-        ItemStack item = namedItem(material, name, color);
+        ItemStack item = namedItem(material, reward.name().toLowerCase(java.util.Locale.ROOT), name, color);
         item.setAmount(Math.max(1, amount));
         ItemMeta meta = item.getItemMeta();
         if (meta != null) {

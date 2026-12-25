@@ -3,6 +3,7 @@ name: "Raw Pufferfish"
 category: food
 rarity: normal
 material: PUFFERFISH
+item-model: om:hoc_raw_pufferfish
 max-stack-size: 1
 lore:
   - "Fresh from a sewer trap. Risky, but edible."

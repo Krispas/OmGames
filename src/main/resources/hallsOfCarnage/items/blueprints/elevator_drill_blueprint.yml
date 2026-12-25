@@ -3,7 +3,7 @@ name: "Rare Blueprint: Elevator Drill"
 category: blueprint
 rarity: rare
 material: PAPER
-item-model: minecraft:map
+item-model: om:hoc_elevator_drill_blueprint
 max-stack-size: 1
 lore:
   - "Building size: Large"

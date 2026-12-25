@@ -3,6 +3,7 @@ name: "Fleetfoot Ration"
 category: food
 rarity: rare
 material: COOKED_RABBIT
+item-model: om:hoc_fleetfoot_ration
 max-stack-size: 1
 lore:
   - "Light food for moving before the halls notice."

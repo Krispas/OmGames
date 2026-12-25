@@ -3,7 +3,8 @@ name: "Chainmail Hauberk"
 category: armor
 rarity: normal
 material: CHAINMAIL_CHESTPLATE
-armor-model: minecraft:chainmail
+item-model: om:hoc_chainmail_hauberk
+armor-model: om:hoc_chainmail
 max-stack-size: 1
 lore:
   - "Linked scrap rings that catch glancing blows."

@@ -3,6 +3,7 @@ name: "Raw Mycelia"
 category: food
 rarity: normal
 material: BROWN_MUSHROOM
+item-model: om:hoc_raw_mycelia
 max-stack-size: 1
 lore:
   - "Fresh camp fungus. Bitter, but useful."

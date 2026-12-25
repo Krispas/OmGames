@@ -3,6 +3,7 @@ name: "Bone Cleaver"
 category: weapon
 rarity: normal
 material: IRON_AXE
+item-model: om:hoc_bone_cleaver
 max-stack-size: 1
 lore:
   - "Slow, ugly, and effective against crowded halls."

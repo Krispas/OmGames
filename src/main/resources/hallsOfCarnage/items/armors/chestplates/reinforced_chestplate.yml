@@ -3,8 +3,8 @@ name: "Reinforced Chestplate"
 category: armor
 rarity: rare
 material: DIAMOND_CHESTPLATE
-item-model: om:astral_chestplate
-armor-model: om:astral
+item-model: om:hoc_reinforced_chestplate
+armor-model: om:hoc_reinforced
 max-stack-size: 1
 lore:
   - "A rare plate patched with dense salvage."

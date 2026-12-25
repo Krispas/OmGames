@@ -3,7 +3,8 @@ name: "Chainmail Leggings"
 category: armor
 rarity: normal
 material: CHAINMAIL_LEGGINGS
-armor-model: minecraft:chainmail
+item-model: om:hoc_chainmail_leggings
+armor-model: om:hoc_chainmail
 max-stack-size: 1
 lore:
   - "Scrap links that trade weight for coverage."

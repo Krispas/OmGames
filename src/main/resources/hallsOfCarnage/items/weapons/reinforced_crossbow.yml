@@ -3,6 +3,7 @@ name: "Reinforced Crossbow"
 category: weapon
 rarity: rare
 material: CROSSBOW
+item-model: om:hoc_reinforced_crossbow
 max-stack-size: 1
 lore:
   - "A braced crossbow that punches through rotten armor."

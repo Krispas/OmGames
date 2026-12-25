@@ -3,7 +3,7 @@ name: "Adrenaline Shot"
 category: utility
 rarity: normal
 material: FIREWORK_STAR
-item-model: minecraft:rabbit_foot
+item-model: om:hoc_adrenaline_shot
 max-stack-size: 1
 lore:
   - "Reusable stimulant for sprinting through bad rooms."

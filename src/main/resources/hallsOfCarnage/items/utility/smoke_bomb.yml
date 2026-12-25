@@ -3,6 +3,7 @@ name: "Smoke Bomb"
 category: utility
 rarity: normal
 material: FIREWORK_STAR
+item-model: om:hoc_smoke_bomb
 max-stack-size: 1
 lore:
   - "Breaks nearby monster pursuit and hides you briefly."

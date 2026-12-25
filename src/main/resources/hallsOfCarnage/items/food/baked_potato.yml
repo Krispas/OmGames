@@ -3,7 +3,7 @@ name: "Baked Potato"
 category: food
 rarity: normal
 material: BAKED_POTATO
-item-model: om:baked_potato
+item-model: om:hoc_baked_potato
 max-stack-size: 1
 lore:
   - "A hot camp staple from any working farm."

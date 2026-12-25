@@ -105,6 +105,7 @@ allowed-items:
     - forge_blueprint
     - grindstone_blueprint
     - storage_locker_blueprint
+    - elevator_drill_blueprint
     - health_totem_blueprint
     - speed_totem_blueprint
     - mycelia_farm_blueprint
@@ -122,6 +123,7 @@ allowed-items:
     - carrot_farm
     - alchemy_cauldron
     - deconstructor
+    - elevator_drill
     - health_totem
     - speed_totem
     - sculk_purifier
@@ -134,11 +136,35 @@ blueprint-pools:
     - mycelia_farm_blueprint
     - potato_farm_blueprint
     - carrot_farm_blueprint
-    - alchemy_cauldron_blueprint
     - deconstructor_blueprint
     - sculk_purifier_blueprint
-  rare:
-    - health_totem_blueprint
+  howling_corridors:
+    rare:
+      - alchemy_cauldron_blueprint
+  frozen_halls:
+    rare:
+      - health_totem_blueprint
+  deep_crypt:
+    rare:
+      - elevator_drill_blueprint
+  infernal_chambers:
+    rare:
+      - alchemy_cauldron_blueprint
+  factory:
+    rare:
+      - elevator_drill_blueprint
+  backrooms:
+    rare:
+      - health_totem_blueprint
+  sewer:
+    rare:
+      - alchemy_cauldron_blueprint
+  bunker:
+    rare:
+      - health_totem_blueprint
+  library:
+    rare:
+      - elevator_drill_blueprint
 crafting-stations:
   camp_station:
     1:

@@ -3,6 +3,7 @@ name: "Miner Pick"
 category: weapon
 rarity: normal
 material: IRON_PICKAXE
+item-model: om:hoc_miner_pick
 max-stack-size: 1
 lore:
   - "Heavy enough to hurt."

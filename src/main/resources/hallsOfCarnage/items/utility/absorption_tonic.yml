@@ -3,6 +3,7 @@ name: "Absorption Tonic"
 category: utility
 rarity: normal
 material: HONEY_BOTTLE
+item-model: om:hoc_absorption_tonic
 max-stack-size: 1
 lore:
   - "A slow-recharging tonic that grants a long protective buffer."

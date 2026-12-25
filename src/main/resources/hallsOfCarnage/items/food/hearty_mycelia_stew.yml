@@ -3,6 +3,7 @@ name: "Hearty Mycelia Stew"
 category: food
 rarity: rare
 material: MUSHROOM_STEW
+item-model: om:hoc_hearty_mycelia_stew
 max-stack-size: 1
 lore:
   - "A careful camp meal that keeps wounds closed."

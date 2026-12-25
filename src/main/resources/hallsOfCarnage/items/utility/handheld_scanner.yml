@@ -3,7 +3,7 @@ name: "Handheld Scanner"
 category: utility
 rarity: normal
 material: FIREWORK_STAR
-item-model: minecraft:spyglass
+item-model: om:hoc_handheld_scanner
 max-stack-size: 1
 lore:
   - "Pings the floor for threats and unusual salvage."

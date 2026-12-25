@@ -121,6 +121,45 @@ class HallsShippedFilesTest extends MockServerTest {
         return ((Number) ((List<?>) part.get(vector)).get(1)).doubleValue();
     }
 
+    @Test
+    void blueprintsAreAsRareAsTheirPool() {
+        Map<String, HallsItemType> items = readField(manager, "itemTypes");
+        for (HallsScenario scenario : scenarios) {
+            for (String levelType : levelTypes.keySet()) {
+                for (String rarity : List.of("normal", "rare")) {
+                    List<String> blueprints = scenario.blueprintPool(rarity, levelType);
+                    String where = scenario.id() + " " + levelType + " " + rarity;
+                    assertFalse(blueprints.isEmpty(), where);
+                    assertTrue(scenario.allowedItems("blueprint").containsAll(blueprints), where);
+                    blueprints.forEach(id -> assertEquals(rarity, items.get(id).rarity(), where + " " + id));
+                }
+            }
+        }
+    }
+
+    @Test
+    void dammedCorridorsHasTheRareBlueprintsOfUntoldDepths() {
+        HallsScenario dammed = scenario("dammed_corridors");
+        HallsScenario untold = scenario("untold_depths");
+        for (String levelType : levelTypes.keySet()) {
+            assertEquals(untold.blueprintPool("rare", levelType), dammed.blueprintPool("rare", levelType), levelType);
+        }
+    }
+
+    private HallsScenario scenario(String id) {
+        return scenarios.stream().filter(candidate -> candidate.id().equals(id)).findFirst().orElseThrow();
+    }
+
+    /** The resource pack has a texture for each of these, and worn armor for each set and each single piece. */
+    @Test
+    void itemsHaveTheirOwnTexture() {
+        Map<String, HallsItemType> items = readField(manager, "itemTypes");
+        items.forEach((id, item) -> {
+            assertEquals("om:hoc_" + id, item.itemModel());
+            assertEquals(item.category().equals("armor"), item.armorModel().startsWith("om:hoc_"), id);
+        });
+    }
+
     /** The position of a part and its own direction have to turn the same way. */
     @ParameterizedTest
     @EnumSource(names = {"NORTH", "EAST", "SOUTH", "WEST"})

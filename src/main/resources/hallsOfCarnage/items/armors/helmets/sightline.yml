@@ -3,6 +3,8 @@ name: "Sightline"
 category: armor
 rarity: normal
 material: IRON_HELMET
+item-model: om:hoc_sightline
+armor-model: om:hoc_sightline
 max-stack-size: 1
 lore:
   - "A narrow-visor helmet tuned for quick strikes."

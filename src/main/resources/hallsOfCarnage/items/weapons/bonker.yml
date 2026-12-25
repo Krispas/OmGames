@@ -3,6 +3,7 @@ name: "Bonker"
 category: weapon
 rarity: normal
 material: STONE_AXE
+item-model: om:hoc_bonker
 max-stack-size: 1
 lore:
   - "A ridiculous club that leaves monsters seeing stars."

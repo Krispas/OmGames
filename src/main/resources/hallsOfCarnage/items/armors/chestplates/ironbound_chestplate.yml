@@ -3,7 +3,8 @@ name: "Ironbound Chestplate"
 category: armor
 rarity: normal
 material: IRON_CHESTPLATE
-armor-model: minecraft:iron
+item-model: om:hoc_ironbound_chestplate
+armor-model: om:hoc_ironbound
 max-stack-size: 1
 lore:
   - "A practical plate hammered into shape at camp."

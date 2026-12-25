@@ -3,6 +3,7 @@ name: "Blueprint: Grindstone"
 category: blueprint
 rarity: normal
 material: PAPER
+item-model: om:hoc_grindstone_blueprint
 max-stack-size: 1
 lore:
   - "Building size: Large"

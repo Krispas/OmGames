@@ -3,6 +3,7 @@ name: "Storm Vial"
 category: utility
 rarity: rare
 material: EXPERIENCE_BOTTLE
+item-model: om:hoc_storm_vial
 max-stack-size: 1
 lore:
   - "Bursts into a short-range shock pulse around the user."

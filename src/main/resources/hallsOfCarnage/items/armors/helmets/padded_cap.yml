@@ -3,7 +3,8 @@ name: "Padded Cap"
 category: armor
 rarity: normal
 material: LEATHER_HELMET
-armor-model: minecraft:leather
+item-model: om:hoc_padded_cap
+armor-model: om:hoc_padded
 max-stack-size: 1
 lore:
   - "A stitched hood for low ceilings and lower odds."

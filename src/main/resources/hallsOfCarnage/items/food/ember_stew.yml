@@ -3,6 +3,7 @@ name: "Ember Stew"
 category: food
 rarity: rare
 material: RABBIT_STEW
+item-model: om:hoc_ember_stew
 max-stack-size: 1
 lore:
   - "It burns, then it helps."

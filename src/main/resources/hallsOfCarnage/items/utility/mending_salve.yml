@@ -3,6 +3,7 @@ name: "Mending Salve"
 category: utility
 rarity: normal
 material: HONEY_BOTTLE
+item-model: om:hoc_mending_salve
 max-stack-size: 1
 lore:
   - "Reusable field medicine with a short recharge."

@@ -3,6 +3,7 @@ name: "Poisoned Dagger"
 category: weapon
 rarity: normal
 material: GOLDEN_SWORD
+item-model: om:hoc_poisoned_dagger
 max-stack-size: 1
 lore:
   - "A light blade with a lingering venom."

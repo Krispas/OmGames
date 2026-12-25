@@ -1,8 +1,9 @@
 id: alchemy_cauldron_blueprint
-name: "Blueprint: Alchemy Cauldron"
+name: "Rare Blueprint: Alchemy Cauldron"
 category: blueprint
-rarity: normal
+rarity: rare
 material: PAPER
+item-model: om:hoc_alchemy_cauldron_blueprint
 max-stack-size: 1
 lore:
   - "Building size: Medium"

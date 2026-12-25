@@ -3,7 +3,8 @@ name: "Cinder Helmet"
 category: armor
 rarity: rare
 material: GOLDEN_HELMET
-armor-model: minecraft:gold
+item-model: om:hoc_cinder_helmet
+armor-model: om:hoc_cinder
 max-stack-size: 1
 lore:
   - "A warm helm lined with redstone filament."

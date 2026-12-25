@@ -3,6 +3,7 @@ name: "Rare Blueprint: Health Totem"
 category: blueprint
 rarity: rare
 material: PAPER
+item-model: om:hoc_health_totem_blueprint
 max-stack-size: 1
 lore:
   - "Building size: Large"

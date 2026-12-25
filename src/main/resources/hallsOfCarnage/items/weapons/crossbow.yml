@@ -3,6 +3,7 @@ name: "Crossbow"
 category: weapon
 rarity: normal
 material: CROSSBOW
+item-model: om:hoc_crossbow
 max-stack-size: 1
 lore:
   - "A reliable crank bow with heavier bolts."

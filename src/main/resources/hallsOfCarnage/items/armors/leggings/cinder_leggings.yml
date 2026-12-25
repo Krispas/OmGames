@@ -3,7 +3,8 @@ name: "Cinder Leggings"
 category: armor
 rarity: rare
 material: GOLDEN_LEGGINGS
-armor-model: minecraft:gold
+item-model: om:hoc_cinder_leggings
+armor-model: om:hoc_cinder
 max-stack-size: 1
 lore:
   - "Heat-bright plates that hold their nerve."

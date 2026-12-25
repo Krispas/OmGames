@@ -3,6 +3,7 @@ name: "Blueprint: Mycelia Farm"
 category: blueprint
 rarity: normal
 material: PAPER
+item-model: om:hoc_mycelia_farm_blueprint
 max-stack-size: 1
 lore:
   - "Building size: Small"

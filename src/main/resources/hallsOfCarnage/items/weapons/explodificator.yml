@@ -3,6 +3,7 @@ name: "Explodificator"
 category: weapon
 rarity: rare
 material: NETHERITE_AXE
+item-model: om:hoc_explodificator
 max-stack-size: 1
 lore:
   - "A recoil-heavy maul that launches anything near the impact."

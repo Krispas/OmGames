@@ -3,7 +3,8 @@ name: "Ironbound Helmet"
 category: armor
 rarity: normal
 material: IRON_HELMET
-armor-model: minecraft:iron
+item-model: om:hoc_ironbound_helmet
+armor-model: om:hoc_ironbound
 max-stack-size: 1
 lore:
   - "A sturdy cap for deeper expeditions."

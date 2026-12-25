@@ -3,6 +3,8 @@ name: "Sprinter's Treasure"
 category: armor
 rarity: normal
 material: IRON_BOOTS
+item-model: om:hoc_sprinters_treasure
+armor-model: om:hoc_sprinters_treasure
 max-stack-size: 1
 lore:
   - "Light boots with a springy sole."

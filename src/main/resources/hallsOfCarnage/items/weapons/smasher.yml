@@ -3,6 +3,7 @@ name: "Smasher"
 category: weapon
 rarity: normal
 material: NETHERITE_AXE
+item-model: om:hoc_smasher
 max-stack-size: 1
 lore:
   - "A brutal axe that needs a long windup."

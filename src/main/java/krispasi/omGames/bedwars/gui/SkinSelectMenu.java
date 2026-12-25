@@ -40,13 +40,12 @@ public class SkinSelectMenu extends Menu {
                           SKIN_TYPE type,
                           List<BedwarsSkinOption> options,
                           Map<String, Skin> skins) {
+        super(SIZE, Component.text(formatTypeName(type) + " Skins", NamedTextColor.DARK_PURPLE));
         this.bedwarsManager = bedwarsManager;
         this.viewerId = player.getUniqueId();
         this.type = type;
         this.options = options != null ? options : List.of();
         this.skins = skins != null ? skins : Map.of();
-        String title = formatTypeName(type) + " Skins";
-        super(SIZE, Component.text(title, NamedTextColor.DARK_PURPLE));
         build();
     }
 
