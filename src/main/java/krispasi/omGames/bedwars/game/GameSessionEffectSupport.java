@@ -1094,27 +1094,21 @@ abstract class GameSessionEffectSupport {
             case BLOOD_MOON -> {
                 setAttributeToDefaultMultiplier(player, BLOOD_MOON_HEALTH_MULTIPLIER,
                         "MAX_HEALTH");
-                PotionEffectType resistance = resolvePotionEffectType("RESISTANCE");
-                if (resistance != null) {
-                    player.addPotionEffect(new PotionEffect(resistance,
-                            Integer.MAX_VALUE,
-                            1,
-                            true,
-                            false,
-                            true));
-                }
+                player.addPotionEffect(new PotionEffect(PotionEffectType.RESISTANCE,
+                        Integer.MAX_VALUE,
+                        1,
+                        true,
+                        false,
+                        true));
                 clampPlayerHealthToMax(player);
             }
             case SUMO -> {
-                PotionEffectType resistance = resolvePotionEffectType("RESISTANCE");
-                if (resistance != null) {
-                    player.addPotionEffect(new PotionEffect(resistance,
-                            Integer.MAX_VALUE,
-                            4,
-                            true,
-                            false,
-                            true));
-                }
+                player.addPotionEffect(new PotionEffect(PotionEffectType.RESISTANCE,
+                        Integer.MAX_VALUE,
+                        4,
+                        true,
+                        false,
+                        true));
                 setAttributeToDefaultMultiplier(player, 5.0,
                         "KNOCKBACK_RESISTANCE");
             }
@@ -1254,22 +1248,6 @@ abstract class GameSessionEffectSupport {
         return Registry.ATTRIBUTE.get(NamespacedKey.minecraft(keyName));
     }
 
-    protected PotionEffectType resolvePotionEffectType(String... names) {
-        if (names == null) {
-            return null;
-        }
-        for (String name : names) {
-            if (name == null || name.isBlank()) {
-                continue;
-            }
-            PotionEffectType type = PotionEffectType.getByName(name);
-            if (type != null) {
-                return type;
-            }
-        }
-        return null;
-    }
-
     protected void applyEnchantment(Player player, Set<Material> materials, Enchantment enchantment, int level) {
         ItemStack[] contents = player.getInventory().getStorageContents();
         boolean changed = false;
@@ -1330,10 +1308,7 @@ abstract class GameSessionEffectSupport {
         player.removePotionEffect(PotionEffectType.SLOW_FALLING);
         player.removePotionEffect(PotionEffectType.WEAKNESS);
         player.removePotionEffect(PotionEffectType.POISON);
-        PotionEffectType resistance = resolvePotionEffectType("RESISTANCE");
-        if (resistance != null) {
-            player.removePotionEffect(resistance);
-        }
+        player.removePotionEffect(PotionEffectType.RESISTANCE);
         setAttributeToValue(player, DEFAULT_PLAYER_MOVEMENT_SPEED, "MOVEMENT_SPEED");
         setAttributeToValue(player, DEFAULT_PLAYER_STEP_HEIGHT, "STEP_HEIGHT");
         resetAttributeToDefault(player, "BLOCK_INTERACTION_RANGE");

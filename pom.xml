@@ -13,9 +13,9 @@
 
     <properties>
         <java.version>25</java.version>
-        <!-- The oldest supported Minecraft version. Building against it keeps newer-only API out of the plugin. -->
-        <paper.version>26.1.2.build.64-stable</paper.version>
-        <mockbukkit.version>4.115.0</mockbukkit.version>
+        <!-- The Minecraft version the server runs. Keep api-version in plugin.yml and the MockBukkit artifact below in step. -->
+        <paper.version>26.3.build.175-stable</paper.version>
+        <mockbukkit.version>4.130.1</mockbukkit.version>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
     </properties>
 
@@ -123,7 +123,7 @@
         <!-- A fake server for the tests. Its artifact name contains the Minecraft version of paper.version. -->
         <dependency>
             <groupId>org.mockbukkit.mockbukkit</groupId>
-            <artifactId>mockbukkit-v26.1.2</artifactId>
+            <artifactId>mockbukkit-v26.3</artifactId>
             <version>${mockbukkit.version}</version>
             <scope>test</scope>
         </dependency>

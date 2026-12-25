@@ -371,10 +371,6 @@ abstract class BedwarsListenerCustomSupport {
         if (stack != null && stack.getType() != Material.AIR) {
             return stack.clone();
         }
-        stack = trident.getItem();
-        if (stack != null && stack.getType() != Material.AIR) {
-            return stack.clone();
-        }
         return new ItemStack(Material.TRIDENT);
     }
 
@@ -1329,6 +1325,10 @@ abstract class BedwarsListenerCustomSupport {
         restoreNukeBlocks(world, originals, containerContents, removed);
         double radiusSquared = radius * radius;
         for (LivingEntity entity : world.getLivingEntities()) {
+            if (!world.equals(entity.getWorld())) {
+                // One of the deaths ended the match, and everyone is back in the lobby.
+                continue;
+            }
             if (entity instanceof Player target) {
                 if (!session.isParticipant(target.getUniqueId())
                         || target.getGameMode() == org.bukkit.GameMode.SPECTATOR) {
@@ -1811,7 +1811,6 @@ abstract class BedwarsListenerCustomSupport {
         if (player == null) {
             return;
         }
-        // Paper 1.21 exposes Attribute.SCALE directly.
         AttributeInstance attribute = player.getAttribute(Attribute.SCALE);
         if (attribute == null) {
             return;

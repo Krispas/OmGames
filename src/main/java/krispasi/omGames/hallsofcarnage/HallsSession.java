@@ -3840,11 +3840,9 @@ public final class HallsSession {
     private void buildElevator() {
         Material corner = Material.REINFORCED_DEEPSLATE;
         Material side = Material.RED_NETHER_BRICKS;
-        Material back = firstMaterial("CINNABAR_BRICKS", "DEEPSLATE_BRICKS");
-        Material machine = Material.matchMaterial("CHISELED_TUFF_BRICKS") == null
-                ? Material.TUFF_BRICKS
-                : Material.matchMaterial("CHISELED_TUFF_BRICKS");
-        Material door = firstMaterial("WAXED_WEATHERED_COPPER_BARS", "WAXED_WEATHERED_COPPER_GRATE", "COPPER_BARS", "IRON_BARS");
+        Material back = Material.CINNABAR_BRICKS;
+        Material machine = Material.CHISELED_TUFF_BRICKS;
+        Material door = Material.WAXED_WEATHERED_COPPER_BARS;
         Material floor = Material.PACKED_MUD;
         Material ceiling = Material.SMITHING_TABLE;
 
@@ -4271,20 +4269,20 @@ public final class HallsSession {
             }
         }
         for (int x = -1; x <= 1; x++) {
-            setBlock(origin.x() + x, origin.y() + 3, elevatorDoorZ(), firstMaterial("CINNABAR_BRICKS", "DEEPSLATE_BRICKS"));
+            setBlock(origin.x() + x, origin.y() + 3, elevatorDoorZ(), Material.CINNABAR_BRICKS);
         }
         buildElevatorVestibule(true);
     }
 
     private void closeElevatorDoors() {
-        Material door = firstMaterial("WAXED_WEATHERED_COPPER_BARS", "WAXED_WEATHERED_COPPER_GRATE", "COPPER_BARS", "IRON_BARS");
+        Material door = Material.WAXED_WEATHERED_COPPER_BARS;
         for (int y = 0; y <= 2; y++) {
             for (int x = -1; x <= 1; x++) {
                 setBlock(origin.x() + x, origin.y() + y, elevatorDoorZ(), door, BlockFace.EAST);
             }
         }
         for (int x = -1; x <= 1; x++) {
-            setBlock(origin.x() + x, origin.y() + 3, elevatorDoorZ(), firstMaterial("CINNABAR_BRICKS", "DEEPSLATE_BRICKS"));
+            setBlock(origin.x() + x, origin.y() + 3, elevatorDoorZ(), Material.CINNABAR_BRICKS);
         }
         buildElevatorVestibule(false);
     }
@@ -7511,16 +7509,6 @@ public final class HallsSession {
     private boolean isDoorBar(Material material) {
         String name = material.name();
         return name.endsWith("_BARS") || name.equals("IRON_BARS") || name.equals("COPPER_BARS");
-    }
-
-    private Material firstMaterial(String... names) {
-        for (String name : names) {
-            Material material = Material.matchMaterial(name);
-            if (material != null) {
-                return material;
-            }
-        }
-        return Material.IRON_BARS;
     }
 
     ExplorationBuild beginFloorBuild(int floor) {

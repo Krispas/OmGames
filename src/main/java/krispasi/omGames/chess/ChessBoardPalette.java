@@ -7,12 +7,6 @@ public record ChessBoardPalette(Material lightBlock, Material darkBlock, Materia
             Material.SMOOTH_QUARTZ,
             Material.COAL_BLOCK,
             Material.SMOOTH_BASALT,
-            selectionMaterial()
+            Material.SULFUR
     );
-
-    // SULFUR was added in 26.2, so it cannot be referenced directly while 26.1 is supported.
-    private static Material selectionMaterial() {
-        Material sulfur = Material.matchMaterial("SULFUR");
-        return sulfur == null ? Material.YELLOW_CONCRETE_POWDER : sulfur;
-    }
 }

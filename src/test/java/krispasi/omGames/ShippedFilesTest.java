@@ -30,8 +30,6 @@ class ShippedFilesTest extends MockServerTest {
         List<String> warnings = loggedWarnings().stream()
                 // The maps have to be made on the server first.
                 .filter(warning -> !warning.startsWith("Fortuna display map id"))
-                // Sulfur exists since 26.2. Older versions leave it out.
-                .filter(warning -> !warning.contains("material 'SULFUR'"))
                 .toList();
         assertEquals(List.of(), warnings);
     }

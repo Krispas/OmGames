@@ -81,7 +81,6 @@ import org.bukkit.event.entity.EntityDamageByEntityEvent;
 import org.bukkit.event.entity.EntityDamageEvent;
 import org.bukkit.event.entity.EntityChangeBlockEvent;
 import org.bukkit.event.entity.EntityDeathEvent;
-import org.bukkit.event.entity.EntityEvent;
 import org.bukkit.event.entity.EntityShootBowEvent;
 import org.bukkit.event.player.PlayerBucketEmptyEvent;
 import org.bukkit.event.player.PlayerBucketFillEvent;
@@ -1067,6 +1066,10 @@ public class BedwarsListener extends BedwarsListenerRuntimeSupport implements Li
             firework.getWorld().playSound(origin, Sound.ENTITY_GENERIC_EXPLODE, 1.0f, 1.0f);
             double radiusSquared = radius * radius;
             for (Player target : origin.getWorld().getNearbyPlayers(origin, radius, radius, radius)) {
+                if (!origin.getWorld().equals(target.getWorld())) {
+                    // One of the deaths ended the match, and everyone is back in the lobby.
+                    continue;
+                }
                 if (!session.isParticipant(target.getUniqueId()) || target.getGameMode() == org.bukkit.GameMode.SPECTATOR) {
                     continue;
                 }
@@ -2434,8 +2437,7 @@ public class BedwarsListener extends BedwarsListenerRuntimeSupport implements Li
     @EventHandler(ignoreCancelled = true)
     public void onPotionEffectChange(EntityPotionEffectEvent event) {
         safeHandle("onPotionEffectChange", () -> {
-            // The return type of EntityPotionEffectEvent#getEntity differs between 26.1 and 26.2.
-            if (!(((EntityEvent) event).getEntity() instanceof Player player)) {
+            if (!(event.getEntity() instanceof Player player)) {
                 return;
             }
             GameSession session = bedwarsManager.getActiveSession();

@@ -425,6 +425,10 @@ final class GameSessionRaptureRuntime {
         restoreNukeBlocks(world, originals, containerContents, removed);
         double radiusSquared = radius * radius;
         for (LivingEntity entity : world.getLivingEntities()) {
+            if (!world.equals(entity.getWorld())) {
+                // One of the deaths ended the match, and everyone is back in the lobby.
+                continue;
+            }
             if (entity instanceof Player target) {
                 if (!session.isParticipant(target.getUniqueId()) || target.getGameMode() == GameMode.SPECTATOR) {
                     continue;

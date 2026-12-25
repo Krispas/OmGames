@@ -846,16 +846,13 @@ final class GameSessionCustomItemRuntime {
         }
 
         int durationSeconds = custom.getLifetimeSeconds() > 0 ? custom.getLifetimeSeconds() : 10;
-        PotionEffectType resistance = resolveResistanceEffectType();
-        PotionEffect previousResistance = resistance != null ? player.getPotionEffect(resistance) : null;
-        if (resistance != null) {
-            player.addPotionEffect(new PotionEffect(resistance,
-                    durationSeconds * 20 + 10,
-                    STEEL_SHELL_RESISTANCE_AMPLIFIER,
-                    true,
-                    false,
-                    true));
-        }
+        PotionEffect previousResistance = player.getPotionEffect(PotionEffectType.RESISTANCE);
+        player.addPotionEffect(new PotionEffect(PotionEffectType.RESISTANCE,
+                durationSeconds * 20 + 10,
+                STEEL_SHELL_RESISTANCE_AMPLIFIER,
+                true,
+                false,
+                true));
 
         BukkitTask task = plugin.getServer().getScheduler().runTaskLater(
                 plugin,
@@ -2087,21 +2084,12 @@ final class GameSessionCustomItemRuntime {
             session.removePlacedBlock(point);
         }
         Player player = Bukkit.getPlayer(playerId);
-        PotionEffectType resistance = resolveResistanceEffectType();
-        if (player != null && resistance != null) {
-            player.removePotionEffect(resistance);
+        if (player != null) {
+            player.removePotionEffect(PotionEffectType.RESISTANCE);
             if (restorePreviousResistance && state.previousResistance() != null) {
                 player.addPotionEffect(state.previousResistance());
             }
         }
-    }
-
-    private PotionEffectType resolveResistanceEffectType() {
-        PotionEffectType resistance = PotionEffectType.getByName("RESISTANCE");
-        if (resistance != null) {
-            return resistance;
-        }
-        return PotionEffectType.getByName("DAMAGE_RESISTANCE");
     }
 
     private World resolveArenaWorld() {
