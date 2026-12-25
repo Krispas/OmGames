@@ -1,10 +1,10 @@
 package krispasi.omGames.bedwars.item;
 
+import krispasi.omGames.OmGames;
 import org.bukkit.NamespacedKey;
 import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.persistence.PersistentDataContainer;
 import org.bukkit.persistence.PersistentDataType;
-import org.bukkit.plugin.java.JavaPlugin;
 
 /**
  * Persistent data helper for firework explosion metadata.
@@ -14,11 +14,11 @@ import org.bukkit.plugin.java.JavaPlugin;
  */
 public final class FireworkData {
     private static final NamespacedKey EXPLOSION_POWER_KEY =
-            new NamespacedKey(JavaPlugin.getProvidingPlugin(FireworkData.class), "firework_explosion_power");
+            OmGames.key("firework_explosion_power");
     private static final NamespacedKey EXPLOSION_DAMAGE_KEY =
-            new NamespacedKey(JavaPlugin.getProvidingPlugin(FireworkData.class), "firework_explosion_damage");
+            OmGames.key("firework_explosion_damage");
     private static final NamespacedKey EXPLOSION_KNOCKBACK_KEY =
-            new NamespacedKey(JavaPlugin.getProvidingPlugin(FireworkData.class), "firework_explosion_knockback");
+            OmGames.key("firework_explosion_knockback");
 
     private FireworkData() {
     }

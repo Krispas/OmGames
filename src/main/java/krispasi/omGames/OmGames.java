@@ -28,6 +28,7 @@ import krispasi.omGames.random.RandomGifManager;
 import krispasi.omGames.random.RandomListener;
 import krispasi.omGames.storage.OmGamesDatabase;
 import krispasi.omGames.storage.OmGamesDatabaseBackupService;
+import org.bukkit.NamespacedKey;
 import org.bukkit.command.CommandExecutor;
 import org.bukkit.command.PluginCommand;
 import org.bukkit.command.TabCompleter;
@@ -43,7 +44,8 @@ import org.bukkit.plugin.java.JavaPlugin;
  * @see krispasi.omGames.bedwars.BedwarsManager
  * @see krispasi.omGames.bedwars.listener.BedwarsListener
  */
-public final class OmGames extends JavaPlugin {
+// Not final, because MockBukkit has to subclass it in the tests.
+public class OmGames extends JavaPlugin {
     private static OmGames instance;
     private BedwarsManager bedwarsManager;
     private BedwarsSetupManager setupManager;
@@ -215,6 +217,13 @@ public final class OmGames extends JavaPlugin {
 
     public static OmGames getInstance() {
         return instance;
+    }
+
+    /**
+     * The key under which data is stored on items. Items that players own depend on it.
+     */
+    public static NamespacedKey key(String name) {
+        return new NamespacedKey("omgames", name);
     }
 
 /*    private void setupBedwars() {

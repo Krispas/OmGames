@@ -596,84 +596,84 @@ arenas:
       pink:
         main: 853 67 -945 SOUTH
         upgrades: 853 67 -931 NORTH
-  generator-settings:
-    base-forge:
-      iron:
+    generator-settings:
+      base-forge:
+        iron:
+          intervals-seconds:
+            - 1
+            - 0.8
+            - 0.7
+            - 0.6
+            - 0.4
+          amounts:
+            - 1
+            - 1
+            - 1
+            - 1
+            - 2
+          caps:
+            - 46
+            - 64
+            - 96
+            - 112
+            - 128
+        gold:
+          intervals-seconds:
+            - 8
+            - 6
+            - 5
+            - 4.5
+            - 3.5
+          amounts:
+            - 1
+            - 1
+            - 1
+            - 1
+            - 2
+          caps:
+            - 4
+            - 8
+            - 12
+            - 20
+            - 30
+        emerald:
+          intervals-seconds:
+            - 0
+            - 0
+            - 0
+            - 80
+            - 40
+          amounts:
+            - 0
+            - 0
+            - 0
+            - 1
+            - 1
+          caps:
+            - 0
+            - 0
+            - 0
+            - 1
+            - 2
+      diamond:
         intervals-seconds:
-          - 1
-          - 0.8
-          - 0.7
-          - 0.6
-          - 0.4
-        amounts:
-          - 1
-          - 1
-          - 1
-          - 1
-          - 2
-        caps:
-          - 46
-          - 64
-          - 96
-          - 112
-          - 128
-      gold:
-        intervals-seconds:
-          - 8
-          - 6
-          - 5
-          - 4.5
-          - 3.5
-        amounts:
-          - 1
-          - 1
-          - 1
-          - 1
-          - 2
-        caps:
-          - 4
-          - 8
-          - 12
-          - 20
           - 30
+          - 23
+          - 12
+        cap: 4
       emerald:
         intervals-seconds:
-          - 0
-          - 0
-          - 0
-          - 80
-          - 40
-        amounts:
-          - 0
-          - 0
-          - 0
-          - 1
-          - 1
-        caps:
-          - 0
-          - 0
-          - 0
-          - 1
-          - 2
-    diamond:
-      intervals-seconds:
-        - 30
-        - 23
-        - 12
-      cap: 4
-    emerald:
-      intervals-seconds:
-        - 50
-        - 30
-        - 12
-      cap: 2
-    resource-despawn-seconds: 300
-  event-times:
-    tier-2: 300
-    tier-3: 660
-    bed-destruction: 1260
-    sudden-death: 1560
-    game-end: 1840
+          - 50
+          - 30
+          - 12
+        cap: 2
+      resource-despawn-seconds: 300
+    event-times:
+      tier-2: 300
+      tier-3: 660
+      bed-destruction: 1260
+      sudden-death: 1560
+      game-end: 1840
   Keep:
     world: bedwars
     center: -999 46 1000

@@ -1,11 +1,11 @@
 package krispasi.omGames.bedwars.item;
 
+import krispasi.omGames.OmGames;
 import org.bukkit.NamespacedKey;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.persistence.PersistentDataContainer;
 import org.bukkit.persistence.PersistentDataType;
-import org.bukkit.plugin.java.JavaPlugin;
 
 /**
  * Persistent data helper for marking the team selection item.
@@ -13,7 +13,7 @@ import org.bukkit.plugin.java.JavaPlugin;
  */
 public final class TeamSelectItemData {
     private static final NamespacedKey KEY =
-            new NamespacedKey(JavaPlugin.getProvidingPlugin(TeamSelectItemData.class), "team_select");
+            OmGames.key("team_select");
 
     private TeamSelectItemData() {
     }

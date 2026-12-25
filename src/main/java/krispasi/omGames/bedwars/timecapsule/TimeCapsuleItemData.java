@@ -1,17 +1,17 @@
 package krispasi.omGames.bedwars.timecapsule;
 
+import krispasi.omGames.OmGames;
 import org.bukkit.NamespacedKey;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.persistence.PersistentDataContainer;
 import org.bukkit.persistence.PersistentDataType;
-import org.bukkit.plugin.java.JavaPlugin;
 
 public final class TimeCapsuleItemData {
     private static final NamespacedKey CONTENTS_KEY =
-            new NamespacedKey(JavaPlugin.getProvidingPlugin(TimeCapsuleItemData.class), "time_capsule_contents");
+            OmGames.key("time_capsule_contents");
     private static final NamespacedKey SOURCE_PLAYER_NAME_KEY =
-            new NamespacedKey(JavaPlugin.getProvidingPlugin(TimeCapsuleItemData.class), "time_capsule_source_player_name");
+            OmGames.key("time_capsule_source_player_name");
 
     private TimeCapsuleItemData() {
     }

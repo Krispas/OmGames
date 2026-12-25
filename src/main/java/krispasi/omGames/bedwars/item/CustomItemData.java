@@ -1,12 +1,12 @@
 package krispasi.omGames.bedwars.item;
 
+import krispasi.omGames.OmGames;
 import java.util.UUID;
 import org.bukkit.NamespacedKey;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.persistence.PersistentDataContainer;
 import org.bukkit.persistence.PersistentDataType;
-import org.bukkit.plugin.java.JavaPlugin;
 
 /**
  * Persistent data helper for tagging {@link org.bukkit.inventory.ItemStack} with custom item ids.
@@ -14,11 +14,11 @@ import org.bukkit.plugin.java.JavaPlugin;
  */
 public final class CustomItemData {
     private static final NamespacedKey KEY =
-            new NamespacedKey(JavaPlugin.getProvidingPlugin(CustomItemData.class), "custom_item");
+            OmGames.key("custom_item");
     private static final NamespacedKey USES_KEY =
-            new NamespacedKey(JavaPlugin.getProvidingPlugin(CustomItemData.class), "custom_item_uses");
+            OmGames.key("custom_item_uses");
     private static final NamespacedKey INSTANCE_KEY =
-            new NamespacedKey(JavaPlugin.getProvidingPlugin(CustomItemData.class), "custom_item_instance");
+            OmGames.key("custom_item_instance");
 
     private CustomItemData() {
     }

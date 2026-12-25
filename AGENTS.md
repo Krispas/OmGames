@@ -33,7 +33,9 @@ Primary goal: keep BedWars stable while allowing fast config-first iteration.
 - Support the current Minecraft version and the one before it (now `26.2` and `26.1`), so servers can update smoothly. Drop shims for anything older.
 - Content that exists only in a newer version must be looked up by name with a fallback, not referenced directly (see `ChessBoardPalette`).
 - Read YAML files that are written back through `storage/YamlFiles`; never save over a file that failed to parse.
-- When verifying Halls of Carnage work, run Maven compile with tests skipped unless the user specifically asks for tests; the current environment is not set up for Maven test runs.
+- `mvn clean package` also runs the tests in `src/test/java` (about 2 minutes). Run them after every change, and add a test for every fixed bug. `mvn clean package -DskipTests` only builds.
+- The tests run on MockBukkit, a fake server without physics, clients or real chunks. Passing tests do not replace trying a change in game.
+- When `paper.version` in `pom.xml` moves to another Minecraft version, change the MockBukkit artifact name and version with it.
 - Preserve saved data compatibility (configs/SQLite/player data) so existing servers can be updated without data loss.
 - Prefer native Bukkit/Paper APIs; only use reflection when no public API exists and the cost is justified.
 - Do not touch `OmVeinsAPI`.

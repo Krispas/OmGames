@@ -539,7 +539,7 @@ public final class HallsOfCarnageManager {
         return result;
     }
 
-    private Result startLoadedSave(Player host, HallsSaveData save) {
+    Result startLoadedSave(Player host, HallsSaveData save) {
         if (save == null) {
             return Result.fail("That save file could not be loaded.");
         }
@@ -559,7 +559,7 @@ public final class HallsOfCarnageManager {
         return startScenarioInternal(host, save.scenarioId(), players, difficulty, save);
     }
 
-    private List<HallsSaveData> savesFor(Player player) {
+    List<HallsSaveData> savesFor(Player player) {
         if (player == null) {
             return List.of();
         }

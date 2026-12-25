@@ -479,7 +479,7 @@ shop:
         amount: 1
       display-name: "Jump Potion"
       potion-effects:
-        - "JUMP:5:45"
+        - "JUMP_BOOST:5:45"
     speed_potion:
       material: POTION
       amount: 1

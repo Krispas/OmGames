@@ -1,17 +1,17 @@
 package krispasi.omGames.bedwars.item;
 
+import krispasi.omGames.OmGames;
 import org.bukkit.NamespacedKey;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.persistence.PersistentDataType;
-import org.bukkit.plugin.java.JavaPlugin;
 
 /**
  * Persistent metadata helper for purchased shop item ids.
  */
 public final class ShopItemData {
     private static final NamespacedKey KEY =
-            new NamespacedKey(JavaPlugin.getProvidingPlugin(ShopItemData.class), "shop_item");
+            OmGames.key("shop_item");
 
     private ShopItemData() {
     }

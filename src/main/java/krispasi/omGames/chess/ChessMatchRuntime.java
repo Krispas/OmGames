@@ -1074,7 +1074,7 @@ public final class ChessMatchRuntime {
         attemptMove(player, selectedPiece, square);
     }
 
-    private void attemptMove(Player actor, ChessPiece piece, ChessSquare target) {
+    void attemptMove(Player actor, ChessPiece piece, ChessSquare target) {
         if (piece == null || target == null || piece.captured()) {
             return;
         }
@@ -1180,7 +1180,7 @@ public final class ChessMatchRuntime {
         saveActiveMatchState();
     }
 
-    private MoveExecution executeMove(ChessPiece piece, ChessSquare target, boolean updateEntities) {
+    MoveExecution executeMove(ChessPiece piece, ChessSquare target, boolean updateEntities) {
         ChessSquare from = piece.square();
         ChessPiece occupant = getPieceAt(target);
         ChessPiece capturedPiece = null;
@@ -2919,6 +2919,6 @@ public final class ChessMatchRuntime {
     ) {
     }
 
-    private record MoveExecution(String capturedPieceName, boolean castling, boolean enPassant, boolean promotionRequired) {
+    record MoveExecution(String capturedPieceName, boolean castling, boolean enPassant, boolean promotionRequired) {
     }
 }

@@ -2291,7 +2291,7 @@ public final class HallsSession {
         return new Location(world, origin.x() + 0.5, origin.y() + 1.0, origin.z() + 0.5, 180.0f, 0.0f);
     }
 
-    private int elevatorMachineInnerX() {
+    int elevatorMachineInnerX() {
         return origin.x() + ELEVATOR_INNER_RADIUS;
     }
 
@@ -6236,8 +6236,8 @@ public final class HallsSession {
         if (ghost == null) {
             return;
         }
-        Component message = Component.text().append(ghost.displayName())
-                .append(Component.text(" succumbed to the halls.", NamedTextColor.AQUA)).build();
+        Component message = Component.empty().append(ghost.displayName())
+                .append(Component.text(" succumbed to the halls.", NamedTextColor.AQUA));
         for (UUID playerId : participants) {
             Player player = Bukkit.getPlayer(playerId);
             if (player != null && player.getWorld().equals(world)) {

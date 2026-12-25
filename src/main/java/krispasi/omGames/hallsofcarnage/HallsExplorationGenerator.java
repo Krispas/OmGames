@@ -2,12 +2,12 @@ package krispasi.omGames.hallsofcarnage;
 
 import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
-import java.util.Queue;
 import java.util.Random;
 import java.util.Set;
 import org.bukkit.block.BlockFace;
@@ -558,7 +558,7 @@ final class HallsExplorationGenerator {
         List<Cell> candidates = closestTargets(start, targets);
         for (Cell target : candidates) {
             for (int attempt = 0; attempt < connectorCandidateAttempts(); attempt++) {
-                List<Cell> path = connectorCandidatePath(start, target, attempt);
+                List<Cell> path = connectorCandidatePath(start, target, attempt, blockedBounds);
                 if (isValidConnectorPath(path, start, targets, blockedBounds)) {
                     return path;
                 }
@@ -587,9 +587,9 @@ final class HallsExplorationGenerator {
         return sorted;
     }
 
-    private List<Cell> connectorCandidatePath(Cell start, Cell target, int attempt) {
+    private List<Cell> connectorCandidatePath(Cell start, Cell target, int attempt, List<Bounds> blockedBounds) {
         if (corridorMode == CorridorMode.CAVE) {
-            return caveCandidatePath(start, target);
+            return caveCandidatePath(start, target, blockedBounds);
         }
         if (corridorMode == CorridorMode.BUNKER) {
             return bunkerCandidatePath(start, target, attempt);
@@ -645,7 +645,7 @@ final class HallsExplorationGenerator {
         return pathThrough(start, waypoints);
     }
 
-    private List<Cell> caveCandidatePath(Cell start, Cell target) {
+    private List<Cell> caveCandidatePath(Cell start, Cell target, List<Bounds> blockedBounds) {
         List<Cell> path = new ArrayList<>();
         Set<Cell> seen = new HashSet<>();
         Cell current = start;
@@ -670,6 +670,11 @@ final class HallsExplorationGenerator {
                 break;
             }
             if (next == null) {
+                return List.of();
+            }
+            // Most tunnels run into something, so give up here instead of digging on to the target first.
+            if (!canCorridorOccupy(next, start, next.equals(target), blockedBounds,
+                    isNearConnectorEndpoint(next, start, Set.of(target)))) {
                 return List.of();
             }
             current = next;
@@ -1356,6 +1361,10 @@ final class HallsExplorationGenerator {
         int added = 0;
         int attempts = 0;
         List<Cell> starts = new ArrayList<>(openCells);
+        FloorGrid walkable = new FloorGrid();
+        walkable.open(roomInteriorCells);
+        walkable.open(corridorCells);
+        walkable.open(openCells);
         while (added < targetWalls && attempts++ < targetWalls * 18) {
             Cell start = starts.get(random.nextInt(starts.size()));
             boolean eastWest = random.nextBoolean();
@@ -1379,15 +1388,15 @@ final class HallsExplorationGenerator {
             if (ordered.size() >= 7) {
                 wall.remove(ordered.get(2 + random.nextInt(ordered.size() - 4)));
             }
-            Set<Cell> trialOpen = new HashSet<>(openCells);
-            trialOpen.removeAll(wall);
-            Set<Cell> trialWalkable = new HashSet<>(roomInteriorCells);
-            trialWalkable.addAll(corridorCells);
-            trialWalkable.addAll(trialOpen);
-            if (allRoomsReachable(trialWalkable)) {
-                openCells.clear();
-                openCells.addAll(trialOpen);
+            List<Cell> closed = wall.stream()
+                    .filter(cell -> !roomInteriorCells.contains(cell) && !corridorCells.contains(cell))
+                    .toList();
+            walkable.close(closed);
+            if (allRoomsReachable(walkable)) {
+                openCells.removeAll(wall);
                 added++;
+            } else {
+                walkable.open(closed);
             }
         }
     }
@@ -1666,6 +1675,8 @@ final class HallsExplorationGenerator {
                 monsterSpawnCells.addAll(openInteriorCells(room));
             }
         }
+        FloorGrid grid = new FloorGrid();
+        grid.open(walkable);
         return new Plan(
                 List.copyOf(rooms),
                 Set.copyOf(corridorCells),
@@ -1675,40 +1686,85 @@ final class HallsExplorationGenerator {
                 Set.copyOf(liquidCells),
                 Set.copyOf(walkable),
                 Set.copyOf(monsterSpawnCells),
-                allRoomsReachable(walkable)
+                allRoomsReachable(grid)
         );
     }
 
-    private boolean allRoomsReachable(Set<Cell> walkable) {
+    private boolean allRoomsReachable(FloorGrid walkable) {
         if (rooms.isEmpty()) {
             return false;
         }
-        Set<Cell> reachable = new HashSet<>();
-        Queue<Cell> queue = new ArrayDeque<>();
-        Cell start = elevatorFrontCell(1);
-        queue.add(start);
-        reachable.add(start);
-        while (!queue.isEmpty()) {
-            Cell current = queue.remove();
-            for (BlockFace face : CARDINAL_FACES) {
-                Cell next = step(current, face);
-                if (reachable.contains(next) || !walkable.contains(next)) {
-                    continue;
-                }
-                reachable.add(next);
-                queue.add(next);
-            }
-        }
+        FloorGrid reachable = walkable.reachableFrom(elevatorFrontCell(1));
         for (Room room : rooms) {
-            if (room.ventOnly()) {
-                continue;
-            }
-            boolean roomReachable = openInteriorCells(room).stream().anyMatch(reachable::contains);
-            if (!roomReachable) {
+            if (!room.ventOnly() && openInteriorCells(room).stream().noneMatch(reachable::contains)) {
                 return false;
             }
         }
         return true;
+    }
+
+    /**
+     * The whole floor as an array. The Backrooms check hundreds of walls, which takes seconds with sets of cells.
+     */
+    private final class FloorGrid {
+        private static final int MARGIN = 16;
+
+        private final int size = 2 * (clearRadius + MARGIN) + 1;
+        private final boolean[] cells = new boolean[size * size];
+
+        private int index(Cell cell) {
+            int x = cell.x() - originX + clearRadius + MARGIN;
+            int z = cell.z() - originZ + clearRadius + MARGIN;
+            return x < 0 || z < 0 || x >= size || z >= size ? -1 : z * size + x;
+        }
+
+        private void open(Collection<Cell> opened) {
+            for (Cell cell : opened) {
+                int index = index(cell);
+                if (index >= 0) {
+                    cells[index] = true;
+                }
+            }
+        }
+
+        private void close(Collection<Cell> closed) {
+            for (Cell cell : closed) {
+                int index = index(cell);
+                if (index >= 0) {
+                    cells[index] = false;
+                }
+            }
+        }
+
+        private boolean contains(Cell cell) {
+            int index = index(cell);
+            return index >= 0 && cells[index];
+        }
+
+        private FloorGrid reachableFrom(Cell start) {
+            FloorGrid reachable = new FloorGrid();
+            int[] queue = new int[cells.length];
+            int length = 0;
+            queue[length++] = index(start);
+            reachable.cells[queue[0]] = true;
+            for (int next = 0; next < length; next++) {
+                int index = queue[next];
+                int x = index % size;
+                int[] neighbors = {
+                        x > 0 ? index - 1 : -1,
+                        x < size - 1 ? index + 1 : -1,
+                        index - size,
+                        index + size < cells.length ? index + size : -1
+                };
+                for (int neighbor : neighbors) {
+                    if (neighbor >= 0 && cells[neighbor] && !reachable.cells[neighbor]) {
+                        reachable.cells[neighbor] = true;
+                        queue[length++] = neighbor;
+                    }
+                }
+            }
+            return reachable;
+        }
     }
 
     record Plan(List<Room> rooms,
@@ -1785,6 +1841,15 @@ final class HallsExplorationGenerator {
     }
 
     record Cell(int x, int z) {
+        /**
+         * The default gives neighbors almost the same hash. Set.copyOf then takes seconds for a large floor.
+         */
+        @Override
+        public int hashCode() {
+            int hash = (x * 31 + z) * 0x9E3779B9;
+            hash = (hash ^ (hash >>> 15)) * 0x85EBCA6B + x;
+            return hash ^ (hash >>> 13);
+        }
     }
 
     private record RoomConnection(Room anchor,
