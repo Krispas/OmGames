@@ -10,48 +10,28 @@ levels:
       items:
         - raw_mycelia
     parts:
-      - material: PODZOL
-        offset: [0, 0, 0]
-        scale: [1, 0.25, 1]
-      - material: SPRUCE_SHELF
-        offset: [0, 0, -0.75]
-        block-data: "facing=north"
-        scale: [1, 0.5, 0.5]
-      - material: SPRUCE_SHELF
-        offset: [0, 0, 0.75]
-        block-data: "facing=south"
-        scale: [1, 0.5, 0.5]
-      - material: SPRUCE_SHELF
-        offset: [0.75, 0, 0]
-        block-data: "facing=east"
-        scale: [0.5, 0.5, 1]
-      - material: SPRUCE_SHELF
-        offset: [-0.75, 0, 0]
-        block-data: "facing=west"
-        scale: [0.5, 0.5, 1]
-      - material: BROWN_MUSHROOM
-        offset: [0.15, 0.25, 0.1]
-        scale: [0.7, 0.7, 0.7]
+      - {material: SPRUCE_SHELF, block-data: "facing=north", offset: [-0.25, 0, -0.75], scale: [0.5, 0.5, 0.5]}
+      - {material: SPRUCE_SHELF, block-data: "facing=south", offset: [-0.25, 0, 0.75], scale: [0.5, 0.5, 0.5]}
+      - {material: SPRUCE_SHELF, block-data: "facing=east", offset: [0.75, 0, -0.25], scale: [0.5, 0.5, 0.5]}
+      - {material: SPRUCE_SHELF, block-data: "facing=west", offset: [-0.75, 0, -0.25], scale: [0.5, 0.5, 0.5]}
+      - {material: SPRUCE_SHELF, block-data: "facing=north", offset: [0.25, 0, -0.75], scale: [0.5, 0.5, 0.5]}
+      - {material: SPRUCE_SHELF, block-data: "facing=south", offset: [0.25, 0, 0.75], scale: [0.5, 0.5, 0.5]}
+      - {material: SPRUCE_SHELF, block-data: "facing=east", offset: [0.75, 0, 0.25], scale: [0.5, 0.5, 0.5]}
+      - {material: SPRUCE_SHELF, block-data: "facing=west", offset: [-0.75, 0, 0.25], scale: [0.5, 0.5, 0.5]}
+      - {material: PODZOL, offset: [0, 0, 0], scale: [1, 0.35, 1]}
+      - {material: BROWN_MUSHROOM, offset: [0.2, 0.35, 0.15], scale: [0.8, 0.8, 0.8]}
+      - {material: BROWN_MUSHROOM, offset: [-0.25, 0.35, -0.2], scale: [0.6, 0.6, 0.6], rotation: [0, 40, 0]}
     empty-parts:
-      - material: PODZOL
-        offset: [0, 0, 0]
-        scale: [1, 0.25, 1]
-      - material: SPRUCE_SHELF
-        offset: [0, 0, -0.75]
-        block-data: "facing=north"
-        scale: [1, 0.5, 0.5]
-      - material: SPRUCE_SHELF
-        offset: [0, 0, 0.75]
-        block-data: "facing=south"
-        scale: [1, 0.5, 0.5]
-      - material: SPRUCE_SHELF
-        offset: [0.75, 0, 0]
-        block-data: "facing=east"
-        scale: [0.5, 0.5, 1]
-      - material: SPRUCE_SHELF
-        offset: [-0.75, 0, 0]
-        block-data: "facing=west"
-        scale: [0.5, 0.5, 1]
+      - {material: SPRUCE_SHELF, block-data: "facing=north", offset: [-0.25, 0, -0.75], scale: [0.5, 0.5, 0.5]}
+      - {material: SPRUCE_SHELF, block-data: "facing=south", offset: [-0.25, 0, 0.75], scale: [0.5, 0.5, 0.5]}
+      - {material: SPRUCE_SHELF, block-data: "facing=east", offset: [0.75, 0, -0.25], scale: [0.5, 0.5, 0.5]}
+      - {material: SPRUCE_SHELF, block-data: "facing=west", offset: [-0.75, 0, -0.25], scale: [0.5, 0.5, 0.5]}
+      - {material: SPRUCE_SHELF, block-data: "facing=north", offset: [0.25, 0, -0.75], scale: [0.5, 0.5, 0.5]}
+      - {material: SPRUCE_SHELF, block-data: "facing=south", offset: [0.25, 0, 0.75], scale: [0.5, 0.5, 0.5]}
+      - {material: SPRUCE_SHELF, block-data: "facing=east", offset: [0.75, 0, 0.25], scale: [0.5, 0.5, 0.5]}
+      - {material: SPRUCE_SHELF, block-data: "facing=west", offset: [-0.75, 0, 0.25], scale: [0.5, 0.5, 0.5]}
+      - {material: PODZOL, offset: [0, 0, 0], scale: [1, 0.35, 1]}
+      - {material: BROWN_MUSHROOM, offset: [0.2, 0.35, 0.15], scale: [0.3, 0.3, 0.3]}
   2:
     upgrade-cost: {diamond: 2}
     harvest:
@@ -59,54 +39,36 @@ levels:
       items:
         - raw_mycelia
     parts:
-      - material: MYCELIUM
-        offset: [0, 0, 0]
-        scale: [1, 0.25, 1]
-      - material: SPRUCE_SHELF
-        offset: [0, 0, -0.75]
-        block-data: "facing=north"
-        scale: [1, 0.5, 0.5]
-      - material: SPRUCE_SHELF
-        offset: [0, 0, 0.75]
-        block-data: "facing=south"
-        scale: [1, 0.5, 0.5]
-      - material: SPRUCE_SHELF
-        offset: [0.75, 0, 0]
-        block-data: "facing=east"
-        scale: [0.5, 0.5, 1]
-      - material: SPRUCE_SHELF
-        offset: [-0.75, 0, 0]
-        block-data: "facing=west"
-        scale: [0.5, 0.5, 1]
-      - material: BROWN_MUSHROOM
-        offset: [0.15, 0.25, 0.1]
-        scale: [0.8, 0.8, 0.8]
-      - material: RED_MUSHROOM
-        offset: [-0.2, 0.25, -0.15]
-        scale: [0.7, 0.7, 0.7]
+      - {material: SPRUCE_SHELF, block-data: "facing=north", offset: [-0.25, 0, -0.75], scale: [0.5, 0.5, 0.5]}
+      - {material: SPRUCE_SHELF, block-data: "facing=south", offset: [-0.25, 0, 0.75], scale: [0.5, 0.5, 0.5]}
+      - {material: SPRUCE_SHELF, block-data: "facing=east", offset: [0.75, 0, -0.25], scale: [0.5, 0.5, 0.5]}
+      - {material: SPRUCE_SHELF, block-data: "facing=west", offset: [-0.75, 0, -0.25], scale: [0.5, 0.5, 0.5]}
+      - {material: SPRUCE_SHELF, block-data: "facing=north", offset: [0.25, 0, -0.75], scale: [0.5, 0.5, 0.5]}
+      - {material: SPRUCE_SHELF, block-data: "facing=south", offset: [0.25, 0, 0.75], scale: [0.5, 0.5, 0.5]}
+      - {material: SPRUCE_SHELF, block-data: "facing=east", offset: [0.75, 0, 0.25], scale: [0.5, 0.5, 0.5]}
+      - {material: SPRUCE_SHELF, block-data: "facing=west", offset: [-0.75, 0, 0.25], scale: [0.5, 0.5, 0.5]}
+      - {material: MYCELIUM, offset: [0, 0, 0], scale: [1, 0.35, 1]}
+      - {material: SPRUCE_FENCE, offset: [0.65, 0, 0.65], scale: [0.75, 0.75, 0.75]}
+      - {material: SPRUCE_FENCE, offset: [0.65, 0.75, 0.65], scale: [0.75, 0.75, 0.75]}
+      - {material: SOUL_LANTERN, offset: [0.65, 1.5, 0.65], scale: [0.55, 0.55, 0.55]}
+      - {material: BROWN_MUSHROOM, offset: [0.2, 0.35, 0.15], scale: [0.8, 0.8, 0.8]}
+      - {material: BROWN_MUSHROOM, offset: [-0.25, 0.35, -0.2], scale: [0.6, 0.6, 0.6], rotation: [0, 40, 0]}
+      - {material: RED_MUSHROOM, offset: [-0.22, 0.35, 0.22], scale: [0.7, 0.7, 0.7]}
+      - {material: RED_MUSHROOM, offset: [0.25, 0.35, -0.25], scale: [0.5, 0.5, 0.5], rotation: [0, 25, 0]}
     empty-parts:
-      - material: MYCELIUM
-        offset: [0, 0, 0]
-        scale: [1, 0.25, 1]
-      - material: SPRUCE_SHELF
-        offset: [0, 0, -0.75]
-        block-data: "facing=north"
-        scale: [1, 0.5, 0.5]
-      - material: SPRUCE_SHELF
-        offset: [0, 0, 0.75]
-        block-data: "facing=south"
-        scale: [1, 0.5, 0.5]
-      - material: SPRUCE_SHELF
-        offset: [0.75, 0, 0]
-        block-data: "facing=east"
-        scale: [0.5, 0.5, 1]
-      - material: SPRUCE_SHELF
-        offset: [-0.75, 0, 0]
-        block-data: "facing=west"
-        scale: [0.5, 0.5, 1]
-      - material: DEAD_BUSH
-        offset: [0.15, 0.2, 0.1]
-        scale: [0.55, 0.55, 0.55]
+      - {material: SPRUCE_SHELF, block-data: "facing=north", offset: [-0.25, 0, -0.75], scale: [0.5, 0.5, 0.5]}
+      - {material: SPRUCE_SHELF, block-data: "facing=south", offset: [-0.25, 0, 0.75], scale: [0.5, 0.5, 0.5]}
+      - {material: SPRUCE_SHELF, block-data: "facing=east", offset: [0.75, 0, -0.25], scale: [0.5, 0.5, 0.5]}
+      - {material: SPRUCE_SHELF, block-data: "facing=west", offset: [-0.75, 0, -0.25], scale: [0.5, 0.5, 0.5]}
+      - {material: SPRUCE_SHELF, block-data: "facing=north", offset: [0.25, 0, -0.75], scale: [0.5, 0.5, 0.5]}
+      - {material: SPRUCE_SHELF, block-data: "facing=south", offset: [0.25, 0, 0.75], scale: [0.5, 0.5, 0.5]}
+      - {material: SPRUCE_SHELF, block-data: "facing=east", offset: [0.75, 0, 0.25], scale: [0.5, 0.5, 0.5]}
+      - {material: SPRUCE_SHELF, block-data: "facing=west", offset: [-0.75, 0, 0.25], scale: [0.5, 0.5, 0.5]}
+      - {material: MYCELIUM, offset: [0, 0, 0], scale: [1, 0.35, 1]}
+      - {material: SPRUCE_FENCE, offset: [0.65, 0, 0.65], scale: [0.75, 0.75, 0.75]}
+      - {material: SPRUCE_FENCE, offset: [0.65, 0.75, 0.65], scale: [0.75, 0.75, 0.75]}
+      - {material: SOUL_LANTERN, offset: [0.65, 1.5, 0.65], scale: [0.55, 0.55, 0.55]}
+      - {material: BROWN_MUSHROOM, offset: [0.2, 0.35, 0.15], scale: [0.3, 0.3, 0.3]}
   3:
     upgrade-cost: {diamond: 4}
     harvest:
@@ -115,48 +77,46 @@ levels:
         - raw_mycelia
         - raw_mycelia
     parts:
-      - material: MYCELIUM
-        offset: [0, 0, 0]
-        scale: [1.0, 0.25, 1.0]
-      - material: SPRUCE_SHELF
-        offset: [0, 0, -0.75]
-        block-data: "facing=north"
-        scale: [1, 0.5, 0.5]
-      - material: SPRUCE_SHELF
-        offset: [0, 0, 0.75]
-        block-data: "facing=south"
-        scale: [1, 0.5, 0.5]
-      - material: SPRUCE_SHELF
-        offset: [0.75, 0, 0]
-        block-data: "facing=east"
-        scale: [0.5, 0.5, 1]
-      - material: SPRUCE_SHELF
-        offset: [-0.75, 0, 0]
-        block-data: "facing=west"
-        scale: [0.5, 0.5, 1]
-      - material: BROWN_MUSHROOM_BLOCK
-        offset: [0.1, 0.45, 0.1]
-        scale: [0.45, 0.45, 0.45]
+      - {material: SPRUCE_SHELF, block-data: "facing=north", offset: [-0.25, 0, -0.75], scale: [0.5, 0.5, 0.5]}
+      - {material: SPRUCE_SHELF, block-data: "facing=south", offset: [-0.25, 0, 0.75], scale: [0.5, 0.5, 0.5]}
+      - {material: SPRUCE_SHELF, block-data: "facing=east", offset: [0.75, 0, -0.25], scale: [0.5, 0.5, 0.5]}
+      - {material: SPRUCE_SHELF, block-data: "facing=west", offset: [-0.75, 0, -0.25], scale: [0.5, 0.5, 0.5]}
+      - {material: SPRUCE_SHELF, block-data: "facing=north", offset: [0.25, 0, -0.75], scale: [0.5, 0.5, 0.5]}
+      - {material: SPRUCE_SHELF, block-data: "facing=south", offset: [0.25, 0, 0.75], scale: [0.5, 0.5, 0.5]}
+      - {material: SPRUCE_SHELF, block-data: "facing=east", offset: [0.75, 0, 0.25], scale: [0.5, 0.5, 0.5]}
+      - {material: SPRUCE_SHELF, block-data: "facing=west", offset: [-0.75, 0, 0.25], scale: [0.5, 0.5, 0.5]}
+      - {material: MYCELIUM, offset: [0, 0, 0], scale: [1, 0.35, 1]}
+      - {material: SPRUCE_FENCE, offset: [-0.65, 0, 0.65], scale: [0.75, 0.75, 0.75]}
+      - {material: SPRUCE_FENCE, offset: [-0.65, 0.75, 0.65], scale: [0.75, 0.75, 0.75]}
+      - {material: SPRUCE_FENCE, offset: [0.65, 0, 0.65], scale: [0.75, 0.75, 0.75]}
+      - {material: SPRUCE_FENCE, offset: [0.65, 0.75, 0.65], scale: [0.75, 0.75, 0.75]}
+      - {material: SOUL_LANTERN, offset: [0.65, 1.5, 0.65], scale: [0.55, 0.55, 0.55]}
+      - {material: STRIPPED_SPRUCE_LOG, block-data: "axis=x", offset: [-0.38, 1.2, 0.65], scale: [0.38, 0.19, 0.19]}
+      - {material: STRIPPED_SPRUCE_LOG, block-data: "axis=x", offset: [0, 1.2, 0.65], scale: [0.38, 0.19, 0.19]}
+      - {material: STRIPPED_SPRUCE_LOG, block-data: "axis=x", offset: [0.38, 1.2, 0.65], scale: [0.38, 0.19, 0.19]}
+      - {material: BROWN_MUSHROOM, offset: [0.2, 0.35, 0.15], scale: [0.8, 0.8, 0.8]}
+      - {material: BROWN_MUSHROOM, offset: [-0.25, 0.35, -0.2], scale: [0.6, 0.6, 0.6], rotation: [0, 40, 0]}
+      - {material: RED_MUSHROOM, offset: [-0.22, 0.35, 0.22], scale: [0.7, 0.7, 0.7]}
+      - {material: RED_MUSHROOM, offset: [0.25, 0.35, -0.25], scale: [0.5, 0.5, 0.5], rotation: [0, 25, 0]}
+      - {material: MUSHROOM_STEM, offset: [0, 0.35, 0], scale: [0.2, 0.2, 0.2]}
+      - {material: MUSHROOM_STEM, offset: [0, 0.55, 0], scale: [0.2, 0.2, 0.2]}
+      - {material: RED_MUSHROOM_BLOCK, offset: [0, 0.7, 0], scale: [0.5, 0.5, 0.5]}
     empty-parts:
-      - material: MYCELIUM
-        offset: [0, 0, 0]
-        scale: [1.0, 0.25, 1.0]
-      - material: SPRUCE_SHELF
-        offset: [0, 0, -0.75]
-        block-data: "facing=north"
-        scale: [1, 0.5, 0.5]
-      - material: SPRUCE_SHELF
-        offset: [0, 0, 0.75]
-        block-data: "facing=south"
-        scale: [1, 0.5, 0.5]
-      - material: SPRUCE_SHELF
-        offset: [0.75, 0, 0]
-        block-data: "facing=east"
-        scale: [0.5, 0.5, 1]
-      - material: SPRUCE_SHELF
-        offset: [-0.75, 0, 0]
-        block-data: "facing=west"
-        scale: [0.5, 0.5, 1]
-      - material: DEAD_BUSH
-        offset: [0.1, 0.2, 0.1]
-        scale: [0.65, 0.65, 0.65]
+      - {material: SPRUCE_SHELF, block-data: "facing=north", offset: [-0.25, 0, -0.75], scale: [0.5, 0.5, 0.5]}
+      - {material: SPRUCE_SHELF, block-data: "facing=south", offset: [-0.25, 0, 0.75], scale: [0.5, 0.5, 0.5]}
+      - {material: SPRUCE_SHELF, block-data: "facing=east", offset: [0.75, 0, -0.25], scale: [0.5, 0.5, 0.5]}
+      - {material: SPRUCE_SHELF, block-data: "facing=west", offset: [-0.75, 0, -0.25], scale: [0.5, 0.5, 0.5]}
+      - {material: SPRUCE_SHELF, block-data: "facing=north", offset: [0.25, 0, -0.75], scale: [0.5, 0.5, 0.5]}
+      - {material: SPRUCE_SHELF, block-data: "facing=south", offset: [0.25, 0, 0.75], scale: [0.5, 0.5, 0.5]}
+      - {material: SPRUCE_SHELF, block-data: "facing=east", offset: [0.75, 0, 0.25], scale: [0.5, 0.5, 0.5]}
+      - {material: SPRUCE_SHELF, block-data: "facing=west", offset: [-0.75, 0, 0.25], scale: [0.5, 0.5, 0.5]}
+      - {material: MYCELIUM, offset: [0, 0, 0], scale: [1, 0.35, 1]}
+      - {material: SPRUCE_FENCE, offset: [-0.65, 0, 0.65], scale: [0.75, 0.75, 0.75]}
+      - {material: SPRUCE_FENCE, offset: [-0.65, 0.75, 0.65], scale: [0.75, 0.75, 0.75]}
+      - {material: SPRUCE_FENCE, offset: [0.65, 0, 0.65], scale: [0.75, 0.75, 0.75]}
+      - {material: SPRUCE_FENCE, offset: [0.65, 0.75, 0.65], scale: [0.75, 0.75, 0.75]}
+      - {material: SOUL_LANTERN, offset: [0.65, 1.5, 0.65], scale: [0.55, 0.55, 0.55]}
+      - {material: STRIPPED_SPRUCE_LOG, block-data: "axis=x", offset: [-0.38, 1.2, 0.65], scale: [0.38, 0.19, 0.19]}
+      - {material: STRIPPED_SPRUCE_LOG, block-data: "axis=x", offset: [0, 1.2, 0.65], scale: [0.38, 0.19, 0.19]}
+      - {material: STRIPPED_SPRUCE_LOG, block-data: "axis=x", offset: [0.38, 1.2, 0.65], scale: [0.38, 0.19, 0.19]}
+      - {material: BROWN_MUSHROOM, offset: [0.2, 0.35, 0.15], scale: [0.3, 0.3, 0.3]}

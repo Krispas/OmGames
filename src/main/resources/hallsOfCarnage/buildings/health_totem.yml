@@ -8,37 +8,65 @@ levels:
     harvest:
       uses: 1
     parts:
-      - material: CHISELED_DEEPSLATE
-        offset: [0, 0, 0]
-        scale: [1, 1, 1]
-      - material: REDSTONE_BLOCK
-        offset: [0, 1, 0]
-        scale: [0.65, 0.65, 0.65]
+      - {material: POLISHED_DEEPSLATE_SLAB, offset: [-0.5, 0, -0.5], scale: [1, 1, 1]}
+      - {material: POLISHED_DEEPSLATE_SLAB, offset: [-0.5, 0, 0.5], scale: [1, 1, 1]}
+      - {material: POLISHED_DEEPSLATE_SLAB, offset: [0.5, 0, -0.5], scale: [1, 1, 1]}
+      - {material: POLISHED_DEEPSLATE_SLAB, offset: [0.5, 0, 0.5], scale: [1, 1, 1]}
+      - {material: CHISELED_DEEPSLATE, offset: [0, 0.5, 0], scale: [1, 1, 1]}
+      - {material: RED_NETHER_BRICKS, offset: [0, 1.5, 0], scale: [0.75, 0.75, 0.75]}
+      - {material: REDSTONE_BLOCK, offset: [0, 2.51, 0], scale: [0.42, 0.42, 0.42], rotation: [0, 0, 45]}
+      - {material: REDSTONE_BLOCK, offset: [0.297, 2.807, 0], scale: [0.42, 0.42, 0.42], rotation: [0, 0, 45]}
+      - {material: REDSTONE_BLOCK, offset: [-0.297, 2.807, 0], scale: [0.42, 0.42, 0.42], rotation: [0, 0, 45]}
+      - {material: RED_CANDLE, block-data: "candles=2,lit=true", offset: [-0.75, 0.5, -0.75], scale: [0.9, 0.9, 0.9]}
+      - {material: RED_CANDLE, block-data: "candles=2,lit=true", offset: [0.75, 0.5, -0.75], scale: [0.9, 0.9, 0.9]}
   2:
     upgrade-cost: {diamond: 6}
     harvest:
       uses: 1
     parts:
-      - material: CHISELED_DEEPSLATE
-        offset: [0, 0, 0]
-        scale: [1.1, 1.1, 1.1]
-      - material: REDSTONE_BLOCK
-        offset: [0, 1.1, 0]
-        scale: [0.8, 0.8, 0.8]
-      - material: REDSTONE_LAMP
-        offset: [0, 1.8, 0]
-        scale: [0.45, 0.45, 0.45]
+      - {material: POLISHED_DEEPSLATE_SLAB, offset: [-0.5, 0, -0.5], scale: [1, 1, 1]}
+      - {material: POLISHED_DEEPSLATE_SLAB, offset: [-0.5, 0, 0.5], scale: [1, 1, 1]}
+      - {material: POLISHED_DEEPSLATE_SLAB, offset: [0.5, 0, -0.5], scale: [1, 1, 1]}
+      - {material: POLISHED_DEEPSLATE_SLAB, offset: [0.5, 0, 0.5], scale: [1, 1, 1]}
+      - {material: CHISELED_DEEPSLATE, offset: [0, 0.5, 0], scale: [1, 1, 1]}
+      - {material: RED_NETHER_BRICKS, offset: [0, 1.5, 0], scale: [0.75, 0.75, 0.75]}
+      - {material: REDSTONE_BLOCK, offset: [0, 2.48, 0], scale: [0.48, 0.48, 0.48], rotation: [0, 0, 45]}
+      - {material: REDSTONE_BLOCK, offset: [0.339, 2.819, 0], scale: [0.48, 0.48, 0.48], rotation: [0, 0, 45]}
+      - {material: REDSTONE_BLOCK, offset: [-0.339, 2.819, 0], scale: [0.48, 0.48, 0.48], rotation: [0, 0, 45]}
+      - {material: RED_CANDLE, block-data: "candles=3,lit=true", offset: [-0.75, 0.5, -0.75], scale: [0.9, 0.9, 0.9]}
+      - {material: RED_CANDLE, block-data: "candles=3,lit=true", offset: [-0.75, 0.5, 0.75], scale: [0.9, 0.9, 0.9]}
+      - {material: RED_CANDLE, block-data: "candles=3,lit=true", offset: [0.75, 0.5, -0.75], scale: [0.9, 0.9, 0.9]}
+      - {material: RED_CANDLE, block-data: "candles=3,lit=true", offset: [0.75, 0.5, 0.75], scale: [0.9, 0.9, 0.9]}
+      - {material: RED_NETHER_BRICK_WALL, offset: [-0.62, 0.5, 0], scale: [0.98, 0.98, 0.98]}
+      - {material: RED_NETHER_BRICK_WALL, offset: [0.62, 0.5, 0], scale: [0.98, 0.98, 0.98]}
+      - {material: REDSTONE_LAMP, block-data: "lit=true", offset: [-0.62, 1.48, 0], scale: [0.4, 0.4, 0.4]}
+      - {material: REDSTONE_LAMP, block-data: "lit=true", offset: [0.62, 1.48, 0], scale: [0.4, 0.4, 0.4]}
   3:
     upgrade-cost: {diamond: 12}
     harvest:
       uses: 1
     parts:
-      - material: CHISELED_DEEPSLATE
-        offset: [0, 0, 0]
-        scale: [1.2, 1.2, 1.2]
-      - material: REDSTONE_BLOCK
-        offset: [0, 1.2, 0]
-        scale: [0.9, 0.9, 0.9]
-      - material: BEACON
-        offset: [0, 2, 0]
-        scale: [0.45, 0.45, 0.45]
+      - {material: POLISHED_DEEPSLATE_SLAB, offset: [-0.5, 0, -0.5], scale: [1, 1, 1]}
+      - {material: POLISHED_DEEPSLATE_SLAB, offset: [-0.5, 0, 0.5], scale: [1, 1, 1]}
+      - {material: POLISHED_DEEPSLATE_SLAB, offset: [0.5, 0, -0.5], scale: [1, 1, 1]}
+      - {material: POLISHED_DEEPSLATE_SLAB, offset: [0.5, 0, 0.5], scale: [1, 1, 1]}
+      - {material: CHISELED_DEEPSLATE, offset: [0, 0.5, 0], scale: [1, 1, 1]}
+      - {material: RED_NETHER_BRICKS, offset: [0, 1.5, 0], scale: [0.75, 0.75, 0.75]}
+      - {material: REDSTONE_BLOCK, offset: [0, 2.57, 0], scale: [0.56, 0.56, 0.56], rotation: [0, 0, 45]}
+      - {material: REDSTONE_BLOCK, offset: [0.396, 2.966, 0], scale: [0.56, 0.56, 0.56], rotation: [0, 0, 45]}
+      - {material: REDSTONE_BLOCK, offset: [-0.396, 2.966, 0], scale: [0.56, 0.56, 0.56], rotation: [0, 0, 45]}
+      - {material: RED_CANDLE, block-data: "candles=4,lit=true", offset: [-0.75, 0.5, -0.75], scale: [0.9, 0.9, 0.9]}
+      - {material: RED_CANDLE, block-data: "candles=4,lit=true", offset: [-0.75, 0.5, 0.75], scale: [0.9, 0.9, 0.9]}
+      - {material: RED_CANDLE, block-data: "candles=4,lit=true", offset: [0.75, 0.5, -0.75], scale: [0.9, 0.9, 0.9]}
+      - {material: RED_CANDLE, block-data: "candles=4,lit=true", offset: [0.75, 0.5, 0.75], scale: [0.9, 0.9, 0.9]}
+      - {material: RED_NETHER_BRICK_WALL, offset: [-0.62, 0.5, 0], scale: [0.98, 0.98, 0.98]}
+      - {material: RED_NETHER_BRICK_WALL, offset: [0.62, 0.5, 0], scale: [0.98, 0.98, 0.98]}
+      - {material: REDSTONE_LAMP, block-data: "lit=true", offset: [-0.62, 1.48, 0], scale: [0.4, 0.4, 0.4]}
+      - {material: REDSTONE_LAMP, block-data: "lit=true", offset: [0.62, 1.48, 0], scale: [0.4, 0.4, 0.4]}
+      - {material: POLISHED_DEEPSLATE_STAIRS, block-data: "facing=east", offset: [-1.25, 0, 0], scale: [0.9, 0.9, 0.9]}
+      - {material: END_ROD, offset: [-0.75, 1.9, 0], scale: [1, 1, 1], rotation: [0, 0, 28]}
+      - {material: END_ROD, offset: [-0.7, 1.65, 0], scale: [0.8, 0.8, 0.8], rotation: [0, 0, 58]}
+      - {material: POLISHED_DEEPSLATE_STAIRS, block-data: "facing=west", offset: [1.25, 0, 0], scale: [0.9, 0.9, 0.9]}
+      - {material: END_ROD, offset: [0.75, 1.9, 0], scale: [1, 1, 1], rotation: [0, 0, -28]}
+      - {material: END_ROD, offset: [0.7, 1.65, 0], scale: [0.8, 0.8, 0.8], rotation: [0, 0, -58]}
+      - {material: GOLD_BLOCK, offset: [0, 2.25, 0], scale: [0.35, 0.35, 0.35]}

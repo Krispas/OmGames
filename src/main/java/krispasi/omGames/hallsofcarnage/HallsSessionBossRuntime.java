@@ -453,7 +453,7 @@ final class HallsSessionBossRuntime {
     }
 
     /** Runs the next part of an attack, unless the boss got enraged or died in the meantime. */
-    private void continueAttack(Runnable nextPart, long delayTicks) {
+    void continueAttack(Runnable nextPart, long delayTicks) {
         ActiveBoss boss = activeBoss;
         int generation = boss.attackGeneration();
         Bukkit.getScheduler().runTaskLater(plugin, () -> {

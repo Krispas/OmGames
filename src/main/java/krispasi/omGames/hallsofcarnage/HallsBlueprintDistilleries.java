@@ -17,6 +17,7 @@ import org.bukkit.Material;
 import org.bukkit.Particle;
 import org.bukkit.Sound;
 import org.bukkit.World;
+import org.bukkit.block.BlockFace;
 import org.bukkit.entity.BlockDisplay;
 import org.bukkit.entity.Display;
 import org.bukkit.entity.Entity;
@@ -24,7 +25,6 @@ import org.bukkit.entity.Interaction;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.util.Vector;
-import org.joml.Quaternionf;
 
 /**
  * Blueprint distilleries, which give a blueprint once all of them are turned on.
@@ -164,7 +164,7 @@ final class HallsBlueprintDistilleries {
         Location displayLocation = new Location(world, x + 0.5, y, z + 0.5);
         Interaction interaction = world.spawn(displayLocation, Interaction.class, entity -> {
             entity.setInteractionWidth(1.4f);
-            entity.setInteractionHeight(1.7f);
+            entity.setInteractionHeight(2.1f);
             entity.setResponsive(true);
             entity.setPersistent(false);
         });
@@ -215,18 +215,12 @@ final class HallsBlueprintDistilleries {
     }
 
     private void spawnBlueprintDistilleryPart(BlueprintDistillery distillery, HallsBuildingType.Part part) {
-        Location location = new Location(world,
-                distillery.x() + 0.5 + part.offsetX(),
-                distillery.y() + part.offsetY() + part.scaleY() * 0.5,
-                distillery.z() + 0.5 + part.offsetZ());
+        Location location = HallsDisplayTransforms.partLocation(
+                new Location(world, distillery.x() + 0.5, distillery.y(), distillery.z() + 0.5), part, BlockFace.NORTH);
         BlockDisplay display = world.spawn(location, BlockDisplay.class, entity -> {
             entity.setBlock(session.drops().displayBlockData(part.material(), part.blockData()));
             entity.setBillboard(Display.Billboard.FIXED);
-            entity.setTransformation(HallsDisplayTransforms.centeredBlock(
-                    part.scaleX(), part.scaleY(), part.scaleZ(),
-                    new Quaternionf().rotateXYZ((float) Math.toRadians(part.rotationX()),
-                            (float) Math.toRadians(part.rotationY()),
-                            (float) Math.toRadians(part.rotationZ()))));
+            entity.setTransformation(HallsDisplayTransforms.partTransformation(part, BlockFace.NORTH));
             entity.setBrightness(HallsSession.FULL_BRIGHTNESS);
             entity.setPersistent(false);
         });

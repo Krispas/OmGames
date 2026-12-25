@@ -8,31 +8,69 @@ levels:
     harvest:
       uses: 3
     parts:
-      - material: CALIBRATED_SCULK_SENSOR
-        offset: [-0.3, 0, 0]
-        scale: [0.85, 0.85, 0.85]
-      - material: AMETHYST_BLOCK
-        offset: [0.45, 0, 0]
-        scale: [0.65, 0.65, 0.65]
+      - {material: DEEPSLATE_TILE_SLAB, offset: [-0.9, 0, 0.15], scale: [0.9, 0.9, 0.9]}
+      - {material: DEEPSLATE_TILE_SLAB, offset: [0, 0, 0.15], scale: [0.9, 0.9, 0.9]}
+      - {material: DEEPSLATE_TILE_SLAB, offset: [0.9, 0, 0.15], scale: [0.9, 0.9, 0.9]}
+      - {material: GLASS, offset: [0.85, 0.45, 0.15], scale: [0.8, 0.8, 0.8]}
+      - {material: CUT_COPPER_SLAB, offset: [0.85, 1.25, 0.15], scale: [0.8, 0.8, 0.8]}
+      - {material: GLASS, offset: [-0.85, 0.45, 0.15], scale: [0.8, 0.8, 0.8]}
+      - {material: CUT_COPPER_SLAB, offset: [-0.85, 1.25, 0.15], scale: [0.8, 0.8, 0.8]}
+      - {material: SCULK, offset: [0.85, 0.46, 0.15], scale: [0.6, 0.6, 0.6]}
+      - {material: AMETHYST_BLOCK, offset: [-0.85, 0.46, 0.15], scale: [0.45, 0.45, 0.45]}
+      - {material: COPPER_GRATE, offset: [0, 0.45, 0.15], scale: [0.75, 0.75, 0.75]}
+      - {material: SEA_LANTERN, offset: [0, 0.55, 0.15], scale: [0.55, 0.55, 0.55]}
+      - {material: LIGHTNING_ROD, block-data: "facing=east", offset: [0.42, 1.32, 0.15], scale: [0.62, 0.62, 0.62]}
+      - {material: LIGHTNING_ROD, block-data: "facing=west", offset: [-0.42, 1.32, 0.15], scale: [0.62, 0.62, 0.62]}
+      - {material: CHISELED_COPPER, offset: [0, 1.38, 0.15], scale: [0.5, 0.5, 0.5]}
+      - {material: LEVER, block-data: "face=wall,facing=north", offset: [0, 0.5, -0.525], scale: [0.6, 0.6, 0.6]}
   2:
     upgrade-cost: {diamond: 4}
     harvest:
       uses: 3
     parts:
-      - material: CALIBRATED_SCULK_SENSOR
-        offset: [-0.3, 0, 0]
-        scale: [1, 1, 1]
-      - material: AMETHYST_BLOCK
-        offset: [0.45, 0, 0]
-        scale: [0.75, 0.75, 0.75]
+      - {material: DEEPSLATE_TILE_SLAB, offset: [-0.9, 0, 0.15], scale: [0.9, 0.9, 0.9]}
+      - {material: DEEPSLATE_TILE_SLAB, offset: [0, 0, 0.15], scale: [0.9, 0.9, 0.9]}
+      - {material: DEEPSLATE_TILE_SLAB, offset: [0.9, 0, 0.15], scale: [0.9, 0.9, 0.9]}
+      - {material: GLASS, offset: [0.85, 0.45, 0.15], scale: [0.8, 0.8, 0.8]}
+      - {material: CUT_COPPER_SLAB, offset: [0.85, 1.25, 0.15], scale: [0.8, 0.8, 0.8]}
+      - {material: GLASS, offset: [-0.85, 0.45, 0.15], scale: [0.8, 0.8, 0.8]}
+      - {material: CUT_COPPER_SLAB, offset: [-0.85, 1.25, 0.15], scale: [0.8, 0.8, 0.8]}
+      - {material: SCULK, offset: [0.85, 0.46, 0.15], scale: [0.6, 0.6, 0.6]}
+      - {material: AMETHYST_BLOCK, offset: [-0.85, 0.46, 0.15], scale: [0.55, 0.55, 0.55]}
+      - {material: COPPER_GRATE, offset: [0, 0.45, 0.15], scale: [0.75, 0.75, 0.75]}
+      - {material: SEA_LANTERN, offset: [0, 0.55, 0.15], scale: [0.55, 0.55, 0.55]}
+      - {material: LIGHTNING_ROD, block-data: "facing=east", offset: [0.42, 1.32, 0.15], scale: [0.62, 0.62, 0.62]}
+      - {material: LIGHTNING_ROD, block-data: "facing=west", offset: [-0.42, 1.32, 0.15], scale: [0.62, 0.62, 0.62]}
+      - {material: CHISELED_COPPER, offset: [0, 1.38, 0.15], scale: [0.5, 0.5, 0.5]}
+      - {material: LEVER, block-data: "face=wall,facing=north", offset: [0, 0.5, -0.525], scale: [0.6, 0.6, 0.6]}
+      - {material: SCULK_SHRIEKER, offset: [0.85, 1.65, 0.15], scale: [0.6, 0.6, 0.6]}
+      - {material: AMETHYST_CLUSTER, offset: [-0.85, 1.65, 0.15], scale: [0.65, 0.65, 0.65]}
+      - {material: COPPER_BULB, block-data: "lit=true", offset: [0, 1.88, 0.15], scale: [0.4, 0.4, 0.4]}
   3:
     upgrade-cost: {diamond: 8}
     harvest:
       uses: 3
     parts:
-      - material: CALIBRATED_SCULK_SENSOR
-        offset: [-0.3, 0, 0]
-        scale: [1.1, 1.1, 1.1]
-      - material: AMETHYST_BLOCK
-        offset: [0.5, 0, 0]
-        scale: [0.85, 0.85, 0.85]
+      - {material: DEEPSLATE_TILE_SLAB, offset: [-0.9, 0, 0.15], scale: [0.9, 0.9, 0.9]}
+      - {material: DEEPSLATE_TILE_SLAB, offset: [0, 0, 0.15], scale: [0.9, 0.9, 0.9]}
+      - {material: DEEPSLATE_TILE_SLAB, offset: [0.9, 0, 0.15], scale: [0.9, 0.9, 0.9]}
+      - {material: GLASS, offset: [0.85, 0.45, 0.15], scale: [0.8, 0.8, 0.8]}
+      - {material: CUT_COPPER_SLAB, offset: [0.85, 1.25, 0.15], scale: [0.8, 0.8, 0.8]}
+      - {material: GLASS, offset: [-0.85, 0.45, 0.15], scale: [0.8, 0.8, 0.8]}
+      - {material: CUT_COPPER_SLAB, offset: [-0.85, 1.25, 0.15], scale: [0.8, 0.8, 0.8]}
+      - {material: SCULK, offset: [0.85, 0.46, 0.15], scale: [0.7, 0.7, 0.7]}
+      - {material: AMETHYST_BLOCK, offset: [-0.85, 0.46, 0.15], scale: [0.65, 0.65, 0.65]}
+      - {material: COPPER_GRATE, offset: [0, 0.45, 0.15], scale: [0.75, 0.75, 0.75]}
+      - {material: SEA_LANTERN, offset: [0, 0.55, 0.15], scale: [0.55, 0.55, 0.55]}
+      - {material: LIGHTNING_ROD, block-data: "facing=east", offset: [0.42, 1.32, 0.15], scale: [0.62, 0.62, 0.62]}
+      - {material: LIGHTNING_ROD, block-data: "facing=west", offset: [-0.42, 1.32, 0.15], scale: [0.62, 0.62, 0.62]}
+      - {material: CHISELED_COPPER, offset: [0, 1.38, 0.15], scale: [0.5, 0.5, 0.5]}
+      - {material: LEVER, block-data: "face=wall,facing=north", offset: [0, 0.5, -0.525], scale: [0.6, 0.6, 0.6]}
+      - {material: SCULK_SHRIEKER, offset: [0.85, 1.65, 0.15], scale: [0.6, 0.6, 0.6]}
+      - {material: AMETHYST_CLUSTER, offset: [-0.85, 1.65, 0.15], scale: [0.65, 0.65, 0.65]}
+      - {material: COPPER_BULB, block-data: "lit=true", offset: [0, 1.88, 0.15], scale: [0.4, 0.4, 0.4]}
+      - {material: CALIBRATED_SCULK_SENSOR, offset: [0, 0, -0.75], scale: [0.65, 0.65, 0.65]}
+      - {material: LIGHTNING_ROD, offset: [1.2, 0.45, 0.7], scale: [0.9, 0.9, 0.9]}
+      - {material: LIGHTNING_ROD, offset: [-1.2, 0.45, 0.7], scale: [0.9, 0.9, 0.9]}
+      - {material: IRON_BLOCK, offset: [1.2, 0, 0.75], scale: [0.5, 0.5, 0.5]}
+      - {material: IRON_BLOCK, offset: [-1.2, 0, 0.75], scale: [0.5, 0.5, 0.5]}

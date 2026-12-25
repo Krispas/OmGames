@@ -6,29 +6,61 @@ implemented: true
 levels:
   1:
     parts:
-      - material: CAULDRON
-        offset: [0, 0, 0]
-        scale: [1, 1, 1]
-      - material: BREWING_STAND
-        offset: [0.9, 0, 0]
-        scale: [0.7, 0.7, 0.7]
+      - {material: CAMPFIRE, offset: [0, 0, -0.15], scale: [1, 1, 1]}
+      - {material: POLISHED_BLACKSTONE_BRICK_WALL, offset: [-0.55, 0, -0.7], scale: [0.55, 0.55, 0.55]}
+      - {material: POLISHED_BLACKSTONE_BRICK_WALL, offset: [-0.55, 0, 0.4], scale: [0.55, 0.55, 0.55]}
+      - {material: POLISHED_BLACKSTONE_BRICK_WALL, offset: [0.55, 0, -0.7], scale: [0.55, 0.55, 0.55]}
+      - {material: POLISHED_BLACKSTONE_BRICK_WALL, offset: [0.55, 0, 0.4], scale: [0.55, 0.55, 0.55]}
+      - {material: CAULDRON, offset: [0, 0.5, -0.15], scale: [1.3, 1.3, 1.3]}
+      - {material: OCHRE_FROGLIGHT, offset: [0, 1.05, -0.15], scale: [1.02, 0.6, 1.02]}
+      - {material: POLISHED_BLACKSTONE_BRICKS, offset: [0.98, 0, 0.2], scale: [0.55, 0.55, 0.55]}
+      - {material: GLASS, offset: [0.98, 0.55, 0.2], scale: [0.5, 0.5, 0.5]}
+      - {material: OCHRE_FROGLIGHT, offset: [0.98, 0.57, 0.2], scale: [0.34, 0.34, 0.34]}
+      - {material: BREWING_STAND, block-data: "has_bottle_0=true,has_bottle_1=true", offset: [-1, 0, 0.52], scale: [0.9, 0.9, 0.9]}
   2:
     upgrade-cost: {diamond: 4}
     parts:
-      - material: WATER_CAULDRON
-        block-data: "level=2"
-        offset: [0, 0, 0]
-        scale: [1.05, 1.05, 1.05]
-      - material: BREWING_STAND
-        offset: [0.9, 0, 0]
-        scale: [0.8, 0.8, 0.8]
+      - {material: CAMPFIRE, offset: [0, 0, -0.15], scale: [1, 1, 1]}
+      - {material: POLISHED_BLACKSTONE_BRICK_WALL, offset: [-0.55, 0, -0.7], scale: [0.55, 0.55, 0.55]}
+      - {material: POLISHED_BLACKSTONE_BRICK_WALL, offset: [-0.55, 0, 0.4], scale: [0.55, 0.55, 0.55]}
+      - {material: POLISHED_BLACKSTONE_BRICK_WALL, offset: [0.55, 0, -0.7], scale: [0.55, 0.55, 0.55]}
+      - {material: POLISHED_BLACKSTONE_BRICK_WALL, offset: [0.55, 0, 0.4], scale: [0.55, 0.55, 0.55]}
+      - {material: CAULDRON, offset: [0, 0.5, -0.15], scale: [1.3, 1.3, 1.3]}
+      - {material: VERDANT_FROGLIGHT, offset: [0, 1.05, -0.15], scale: [1.02, 0.6, 1.02]}
+      - {material: POLISHED_BLACKSTONE_BRICKS, offset: [0.98, 0, 0.2], scale: [0.55, 0.55, 0.55]}
+      - {material: GLASS, offset: [0.98, 0.55, 0.2], scale: [0.5, 0.5, 0.5]}
+      - {material: VERDANT_FROGLIGHT, offset: [0.98, 0.57, 0.2], scale: [0.34, 0.34, 0.34]}
+      - {material: BREWING_STAND, block-data: "has_bottle_0=true,has_bottle_1=true", offset: [-1, 0, 0.52], scale: [0.9, 0.9, 0.9]}
+      - {material: COPPER_GRATE, offset: [0, 2.05, 0.1], scale: [0.5, 0.5, 0.5]}
+      - {material: LIGHTNING_ROD, block-data: "facing=east", offset: [0.51, 1.99, 0.15], scale: [0.62, 0.62, 0.62]}
+      - {material: CUT_COPPER, offset: [0.98, 2.1, 0.2], scale: [0.4, 0.4, 0.4]}
+      - {material: LIGHTNING_ROD, block-data: "facing=down", offset: [0.98, 1.05, 0.2], scale: [1.05, 1.05, 1.05]}
+      - {material: LIGHTNING_ROD, offset: [0, 1.55, 0.1], scale: [0.6, 0.6, 0.6]}
+      - {material: SPRUCE_SHELF, block-data: "facing=north", offset: [-1, 1.1, 0.8], scale: [0.8, 0.8, 0.8]}
+      - {material: CANDLE, block-data: "candles=3,lit=true", offset: [-1.15, 1.9, 0.98], scale: [0.7, 0.7, 0.7]}
   3:
     upgrade-cost: {diamond: 8}
     parts:
-      - material: WATER_CAULDRON
-        block-data: "level=3"
-        offset: [0, 0, 0]
-        scale: [1.1, 1.1, 1.1]
-      - material: BREWING_STAND
-        offset: [0.95, 0, 0]
-        scale: [0.9, 0.9, 0.9]
+      - {material: SOUL_CAMPFIRE, offset: [0, 0, -0.15], scale: [1, 1, 1]}
+      - {material: POLISHED_BLACKSTONE_BRICK_WALL, offset: [-0.55, 0, -0.7], scale: [0.55, 0.55, 0.55]}
+      - {material: POLISHED_BLACKSTONE_BRICK_WALL, offset: [-0.55, 0, 0.4], scale: [0.55, 0.55, 0.55]}
+      - {material: POLISHED_BLACKSTONE_BRICK_WALL, offset: [0.55, 0, -0.7], scale: [0.55, 0.55, 0.55]}
+      - {material: POLISHED_BLACKSTONE_BRICK_WALL, offset: [0.55, 0, 0.4], scale: [0.55, 0.55, 0.55]}
+      - {material: CAULDRON, offset: [0, 0.5, -0.15], scale: [1.3, 1.3, 1.3]}
+      - {material: PEARLESCENT_FROGLIGHT, offset: [0, 1.05, -0.15], scale: [1.02, 0.6, 1.02]}
+      - {material: POLISHED_BLACKSTONE_BRICKS, offset: [0.98, 0, 0.2], scale: [0.55, 0.55, 0.55]}
+      - {material: GLASS, offset: [0.98, 0.55, 0.2], scale: [0.5, 0.5, 0.5]}
+      - {material: PEARLESCENT_FROGLIGHT, offset: [0.98, 0.57, 0.2], scale: [0.34, 0.34, 0.34]}
+      - {material: BREWING_STAND, block-data: "has_bottle_0=true,has_bottle_1=true", offset: [-1, 0, 0.52], scale: [0.9, 0.9, 0.9]}
+      - {material: COPPER_GRATE, offset: [0, 2.05, 0.1], scale: [0.5, 0.5, 0.5]}
+      - {material: LIGHTNING_ROD, block-data: "facing=east", offset: [0.51, 1.99, 0.15], scale: [0.62, 0.62, 0.62]}
+      - {material: CUT_COPPER, offset: [0.98, 2.1, 0.2], scale: [0.4, 0.4, 0.4]}
+      - {material: LIGHTNING_ROD, block-data: "facing=down", offset: [0.98, 1.05, 0.2], scale: [1.05, 1.05, 1.05]}
+      - {material: LIGHTNING_ROD, offset: [0, 1.55, 0.1], scale: [0.6, 0.6, 0.6]}
+      - {material: SPRUCE_SHELF, block-data: "facing=north", offset: [-1, 1.1, 0.8], scale: [0.8, 0.8, 0.8]}
+      - {material: CANDLE, block-data: "candles=3,lit=true", offset: [-1.15, 1.9, 0.98], scale: [0.7, 0.7, 0.7]}
+      - {material: AMETHYST_CLUSTER, offset: [0.98, 2.5, 0.2], scale: [0.6, 0.6, 0.6]}
+      - {material: GLASS, offset: [-0.98, 0, -0.55], scale: [0.5, 0.5, 0.5]}
+      - {material: VERDANT_FROGLIGHT, offset: [-0.98, 0.02, -0.55], scale: [0.34, 0.34, 0.34]}
+      - {material: HEAVY_CORE, offset: [-0.98, 0.5, -0.55], scale: [0.4, 0.4, 0.4]}
+      - {material: END_ROD, offset: [0, 2.55, 0.1], scale: [0.6, 0.6, 0.6]}

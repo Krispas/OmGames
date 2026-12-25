@@ -6,24 +6,34 @@ implemented: true
 levels:
   1:
     parts:
-      - material: LODESTONE
-        offset: [0, 0, 0]
-        scale: [0.8, 0.8, 0.8]
+      - {material: LODESTONE, offset: [0, 0, 0], scale: [0.85, 0.85, 0.85]}
+      - {material: SCULK, offset: [0, 0.2, -0.2], scale: [0.5, 0.5, 0.5]}
+      - {material: LEVER, block-data: "face=floor", offset: [0.3, 0.85, -0.28], scale: [0.35, 0.35, 0.35]}
+      - {material: REPEATER, block-data: "powered=true", offset: [-0.22, 0.85, -0.24], scale: [0.34, 0.34, 0.34]}
+      - {material: LIGHTNING_ROD, offset: [0, 0.85, 0.1], scale: [0.6, 0.6, 0.6]}
+      - {material: HOPPER, offset: [0, 1.2, -0.02], scale: [0.62, 0.62, 0.62], rotation: [-50, 0, 0]}
   2:
     upgrade-cost: {diamond: 3}
     parts:
-      - material: LODESTONE
-        offset: [0, 0, 0]
-        scale: [0.9, 0.9, 0.9]
-      - material: REDSTONE_LAMP
-        offset: [0, 0.6, 0]
-        scale: [0.45, 0.45, 0.45]
+      - {material: LODESTONE, offset: [0, 0, 0], scale: [0.85, 0.85, 0.85]}
+      - {material: SCULK, offset: [0, 0.2, -0.2], scale: [0.5, 0.5, 0.5]}
+      - {material: LEVER, block-data: "face=floor", offset: [0.3, 0.85, -0.28], scale: [0.35, 0.35, 0.35]}
+      - {material: REPEATER, block-data: "powered=true", offset: [-0.22, 0.85, -0.24], scale: [0.34, 0.34, 0.34]}
+      - {material: LIGHTNING_ROD, offset: [0, 0.85, 0.1], scale: [0.6, 0.6, 0.6]}
+      - {material: HOPPER, offset: [0, 1.2, -0.02], scale: [0.75, 0.75, 0.75], rotation: [-50, 0, 0]}
+      - {material: REDSTONE_LAMP, block-data: "lit=true", offset: [0.3, 0.85, 0.22], scale: [0.28, 0.28, 0.28]}
+      - {material: COPPER_BULB, block-data: "lit=true", offset: [-0.44, 0.15, 0.1], scale: [0.4, 0.4, 0.4]}
   3:
     upgrade-cost: {diamond: 7}
     parts:
-      - material: LODESTONE
-        offset: [0, 0, 0]
-        scale: [1, 1, 1]
-      - material: REDSTONE_LAMP
-        offset: [0, 0.65, 0]
-        scale: [0.55, 0.55, 0.55]
+      - {material: LODESTONE, offset: [0, 0, 0], scale: [0.85, 0.85, 0.85]}
+      - {material: SCULK, offset: [0, 0.2, -0.2], scale: [0.5, 0.5, 0.5]}
+      - {material: LEVER, block-data: "face=floor", offset: [0.3, 0.85, -0.28], scale: [0.35, 0.35, 0.35]}
+      - {material: REPEATER, block-data: "powered=true", offset: [-0.22, 0.85, -0.24], scale: [0.34, 0.34, 0.34]}
+      - {material: LIGHTNING_ROD, offset: [0, 0.85, 0.1], scale: [0.6, 0.6, 0.6]}
+      - {material: HOPPER, offset: [0, 1.15, -0.02], scale: [0.95, 0.95, 0.95], rotation: [-50, 0, 0]}
+      - {material: REDSTONE_LAMP, block-data: "lit=true", offset: [0.3, 0.85, 0.22], scale: [0.28, 0.28, 0.28]}
+      - {material: COPPER_BULB, block-data: "lit=true", offset: [-0.44, 0.15, 0.1], scale: [0.4, 0.4, 0.4]}
+      - {material: COPPER_BULB, block-data: "lit=true", offset: [0.44, 0.15, 0.1], scale: [0.4, 0.4, 0.4]}
+      - {material: END_ROD, offset: [0, 1.35, -0.32], scale: [0.5, 0.5, 0.5], rotation: [-50, 0, 0]}
+      - {material: REDSTONE_LAMP, block-data: "lit=true", offset: [-0.3, 0.85, 0.22], scale: [0.28, 0.28, 0.28]}

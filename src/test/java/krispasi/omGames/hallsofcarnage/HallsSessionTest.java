@@ -269,28 +269,136 @@ class HallsSessionTest extends MockServerTest {
     }
 
     private Inventory openLocker(HallsSession session, PlayerMock player) {
-        HallsCampRuntime camp = field(session, "campRuntime");
-        Map<UUID, Object> plots = field(camp, "plotsByEntity");
-        UUID entity = plots.entrySet().stream().filter(entry -> this.<Integer>field(entry.getValue(), "id") == 2)
-                .findFirst().orElseThrow().getKey();
-        assertTrue(camp.handleInteract(player, Bukkit.getEntity(entity)));
+        clickBuilding(session, player);
         player.simulateInventoryClick(13);
         return player.getOpenInventory().getTopInventory();
     }
 
+    private void clickBuilding(HallsSession session, PlayerMock player) {
+        HallsCampRuntime camp = field(session, "campRuntime");
+        assertTrue(camp.handleInteract(player, Bukkit.getEntity(this.<UUID>field(plot(session), "interactionId"))));
+    }
+
+    private Object plot(HallsSession session) {
+        return this.<Map<Integer, Object>>field(field(session, "campRuntime"), "plotsById").get(2);
+    }
+
     @Test
-    void nobodyIsLeftOutsideOfABossFight() {
+    void farmHarvestNeedsRoomForEverything() {
         HallsSession session = start("untold_depths");
+        buildCamp(session, "carrot_farm", 3, 3);
+        ItemStack filler = new ItemStack(Material.STONE, 64);
+        for (int slot = 0; slot < 8; slot++) {
+            host.getInventory().setItem(slot, filler);
+        }
+        // Level 3 gives two carrots, and there is only one free slot.
+        host.getInventory().setItem(8, null);
+        harvest(session);
+        assertNull(host.getInventory().getItem(8));
+        assertEquals(3, this.<Integer>field(plot(session), "harvestRemaining"));
+
+        host.getInventory().setItem(7, null);
+        harvest(session);
+        assertNotNull(host.getInventory().getItem(7));
+        assertNotNull(host.getInventory().getItem(8));
+        assertEquals(2, this.<Integer>field(plot(session), "harvestRemaining"));
+    }
+
+    private void harvest(HallsSession session) {
+        clickBuilding(session, host);
+    }
+
+    private void buildCamp(HallsSession session, String building, int level, int uses) {
+        int camp = 2;
+        while (!session.floorDefinition(camp).kind().equals("camp")) {
+            camp++;
+        }
+        session.saver().savedCampStates.put(session.saver().sharedCampStateKey(),
+                List.of(new HallsCampRuntime.PlotState(2, building, level, uses, 0, new ItemStack[0])));
+        assertTrue(session.forceBuildFloor(camp));
+    }
+
+    /** The trap damage cooldown once saved players who fell into a pit right after another trap hit them. */
+    @Test
+    void pitKillsRightAfterAnotherTrap() {
+        HallsSession session = start("untold_depths");
+        assertTrue(session.forceBuildFloor(2));
+        Object traps = field(session, "trapRuntime");
+        this.<Map<UUID, Long>>field(traps, "trapDamageCooldowns").put(host.getUniqueId(), System.currentTimeMillis() + 60_000);
+        Location pit = new Location(world, session.origin().x(), session.origin().y() - 9, session.origin().z() + 20);
+        host.teleport(pit);
+        assertTrue(((HallsSessionTrapRuntime) traps).handlePlayerMove(host, true));
+        // On a real server they become a ghost instead, the mock does not calculate the final damage.
+        assertTrue(host.isDead());
+    }
+
+    @Test
+    void homingMineGivesTimeToRun() {
+        HallsSession session = start("untold_depths");
+        Object traps = field(session, "trapRuntime");
+        List<Object> placed = field(traps, "traps");
+        int bunker = 2;
+        while (!session.floorDefinition(bunker).levelType().equals("bunker")) {
+            bunker++;
+        }
+        for (int attempt = 0; attempt < 20 && placed.stream().noneMatch(this::isHomingMine); attempt++) {
+            assertTrue(session.forceBuildFloor(bunker));
+        }
+        Object mine = placed.stream().filter(this::isHomingMine).findFirst().orElseThrow();
+        placed.removeIf(trap -> trap != mine);
+        Location place = new Location(world, this.<Integer>field(mine, "x") + 0.5, session.origin().y(),
+                this.<Integer>field(mine, "z") + 0.5);
+        // Nothing else may hurt anyone here.
+        session.monsterRuntime.clear();
+        friend.teleport(session.elevator().elevatorSpawnLocation());
+        host.teleport(place);
+        host.setHealth(20);
+        tick(35);
+        assertTrue(placed.contains(mine));
+        assertEquals(20, host.getHealth());
+        tick(20);
+        assertFalse(placed.contains(mine));
+        assertTrue(host.getHealth() < 20 || session.lives().ghostPlayers.contains(host.getUniqueId()));
+    }
+
+    private boolean isHomingMine(Object trap) {
+        return field(trap, "kind") == HallsSessionTrapRuntime.TrapKind.HOMING_MINE;
+    }
+
+    @Test
+    void enragedBossStopsItsAttackChain() {
+        HallsSession session = start("untold_depths");
+        Entity hitbox = startBossFight(session);
+        List<String> attacks = new ArrayList<>();
+        session.bossRuntime.continueAttack(() -> attacks.add("normal"), 5);
+        tick(6);
+        assertEquals(List.of("normal"), attacks);
+
+        session.bossRuntime.continueAttack(() -> attacks.add("interrupted"), 5);
+        Object boss = field(session.bossRuntime, "activeBoss");
+        session.bossRuntime.handleAttack(host, hitbox, this.<Double>field(boss, "maxHealth") * 0.95);
+        assertTrue(this.<Boolean>field(boss, "enraged"));
+        tick(6);
+        assertEquals(List.of("normal"), attacks);
+    }
+
+    private Entity startBossFight(HallsSession session) {
         int floor = 2;
         while (session.floorDefinition(floor).boss().isBlank()) {
             floor++;
         }
         assertTrue(session.forceBuildFloor(floor));
-        Object boss = field(session.bossRuntime, "activeBoss");
-        Entity hitbox = Bukkit.getEntity(this.<UUID>field(boss, "hitboxId"));
+        Entity hitbox = Bukkit.getEntity(this.<UUID>field(field(session.bossRuntime, "activeBoss"), "hitboxId"));
         host.teleport(hitbox.getLocation().add(3, 0, 0));
         friend.teleport(session.elevator().elevatorSpawnLocation());
         assertTrue(session.breakables().handleBreakableAttack(host, hitbox));
+        return hitbox;
+    }
+
+    @Test
+    void nobodyIsLeftOutsideOfABossFight() {
+        HallsSession session = start("untold_depths");
+        Entity hitbox = startBossFight(session);
         assertTrue(friend.getLocation().distance(hitbox.getLocation()) < 30);
         assertFalse(session.elevator().isInsideElevator(friend.getLocation()));
         // The same for someone who reconnects at the elevator during the fight.

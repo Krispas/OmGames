@@ -15,8 +15,6 @@ import org.bukkit.Sound;
 import org.bukkit.World;
 import org.bukkit.block.Block;
 import org.bukkit.block.BlockFace;
-import org.bukkit.block.data.BlockData;
-import org.bukkit.block.data.Directional;
 import org.bukkit.entity.BlockDisplay;
 import org.bukkit.entity.Display;
 import org.bukkit.entity.Entity;
@@ -25,9 +23,6 @@ import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
 import org.bukkit.potion.PotionEffect;
 import org.bukkit.potion.PotionEffectType;
-import org.bukkit.util.Transformation;
-import org.joml.Quaternionf;
-import org.joml.Vector3f;
 
 /**
  * Library vents and vent gates, the shortcuts of a floor.
@@ -307,9 +302,9 @@ final class HallsVents {
         if (parts.isEmpty()) {
             parts = List.of(new HallsBuildingType.Part(
                     Material.IRON_TRAPDOOR,
-                    "",
-                    0.0, 1.05, -0.49,
-                    0.9, 0.9, 0.08,
+                    "open=true,facing=north",
+                    0.0, 0.9, 0.0,
+                    1.0, 1.0, 1.0,
                     0.0, 0.0, 0.0));
         }
         for (HallsBuildingType.Part part : parts) {
@@ -326,57 +321,18 @@ final class HallsVents {
     }
 
     private void spawnLibraryVentPart(LibraryVent vent, HallsBuildingType.Part part) {
-        double lateralX = vent.face().getModZ();
-        double lateralZ = -vent.face().getModX();
-        double depth = Math.max(0.01, Math.abs(part.offsetZ()));
-        double width = Math.max(0.01, part.scaleX());
-        double height = Math.max(0.01, part.scaleY());
-        Location location = new Location(world,
-                vent.x() + 0.5 + lateralX * part.offsetX() + vent.face().getModX() * (0.75 - depth),
-                vent.y() + part.offsetY() + height * 0.5,
-                vent.z() + 0.5 + lateralZ * part.offsetX() + vent.face().getModZ() * (0.75 - depth));
+        BlockFace front = vent.face().getOppositeFace();
+        Location location = HallsDisplayTransforms.partLocation(
+                new Location(world, vent.x() + 0.5, vent.y(), vent.z() + 0.5), part, front);
         BlockDisplay display = world.spawn(location, BlockDisplay.class, entity -> {
-            entity.setBlock(wallVentBlockData(part, vent.face()));
+            entity.setBlock(session.drops().displayBlockData(part.material(), part.blockData()));
             entity.setBillboard(Display.Billboard.FIXED);
-            entity.setTransformation(new Transformation(
-                    wallVentDisplayTranslation(vent.face(), depth, width, height),
-                    new Quaternionf(),
-                    wallVentDisplayScale(vent.face(), depth, width, height),
-                    new Quaternionf()));
+            entity.setTransformation(HallsDisplayTransforms.partTransformation(part, front));
             entity.setPersistent(false);
         });
         vent.displayIds().add(display.getUniqueId());
     }
 
-    private BlockData wallVentBlockData(HallsBuildingType.Part part, BlockFace wallFace) {
-        BlockData data = session.drops().displayBlockData(part.material(), part.blockData());
-        if (data instanceof Directional directional) {
-            directional.setFacing(wallFace.getOppositeFace());
-        }
-        return data;
-    }
-
-    private Vector3f wallVentDisplayTranslation(BlockFace face, double depth, double width, double height) {
-        float x = face == BlockFace.EAST || face == BlockFace.WEST ? (float) (-depth / 2.0) : (float) (-width / 2.0);
-        float y = (float) (-height / 2.0);
-        float z = face == BlockFace.NORTH || face == BlockFace.SOUTH ? (float) (-depth / 2.0) : (float) (-width / 2.0);
-        return new Vector3f(x, y, z);
-    }
-
-    private Vector3f wallVentDisplayScale(BlockFace face, double depth, double width, double height) {
-        float x = face == BlockFace.EAST || face == BlockFace.WEST ? (float) depth : (float) width;
-        float z = face == BlockFace.NORTH || face == BlockFace.SOUTH ? (float) depth : (float) width;
-        return new Vector3f(x, (float) height, z);
-    }
-
-    private double yawDegrees(BlockFace face) {
-        return switch (face) {
-            case SOUTH -> 180.0;
-            case EAST -> 90.0;
-            case WEST -> -90.0;
-            default -> 0.0;
-        };
-    }
 
     private double wallFixtureYawDegrees(BlockFace face) {
         return switch (face) {

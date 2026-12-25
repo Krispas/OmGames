@@ -36,7 +36,6 @@ import org.bukkit.inventory.meta.Damageable;
 import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.plugin.java.JavaPlugin;
-import org.joml.Quaternionf;
 
 public final class HallsCampRuntime {
     public interface ScrapAccount {
@@ -1193,22 +1192,32 @@ public final class HallsCampRuntime {
 
     private void setDisplays(Plot plot, HallsBuildingType building, List<HallsBuildingType.Part> parts) {
         removeDisplays(plot);
+        Location base = new Location(world, plot.x() + 0.5, plot.y(), plot.z() + 0.5);
+        double height = 0.0;
         for (HallsBuildingType.Part part : parts) {
-            double[] offset = rotatedOffset(part.offsetX(), part.offsetZ(), plot.facing());
-            Location location = new Location(world,
-                    plot.x() + 0.5 + offset[0],
-                    plot.y() + part.offsetY() + part.scaleY() * 0.5,
-                    plot.z() + 0.5 + offset[1]);
+            height = Math.max(height, part.offsetY() + part.scaleY());
+            Location location = HallsDisplayTransforms.partLocation(base, part, plot.facing());
             BlockDisplay display = world.spawn(location, BlockDisplay.class, entity -> {
                 entity.setBlock(blockData(part.material(), part.blockData()));
                 entity.setBillboard(Display.Billboard.FIXED);
-                entity.setTransformation(HallsDisplayTransforms.centeredBlock(
-                        part.scaleX(), part.scaleY(), part.scaleZ(), partRotation(part, plot.facing())));
+                entity.setTransformation(HallsDisplayTransforms.partTransformation(part, plot.facing()));
                 entity.setPersistent(false);
                 entity.addScoreboardTag("omgames_hoc_camp_building");
             });
             plot.displayIds().add(display.getUniqueId());
             plotsByEntity.put(display.getUniqueId(), plot);
+        }
+        setClickHeight(plot, height);
+    }
+
+    /**
+     * Makes the clickable area as tall as the building. Players can stand on the larger plots, where it has to stay
+     * below their eyes, or every click of theirs would open the building.
+     */
+    private void setClickHeight(Plot plot, double buildingHeight) {
+        double highest = plot.size().equals("small") ? 2.5 : 1.5;
+        if (Bukkit.getEntity(plot.interactionId()) instanceof Interaction interaction) {
+            interaction.setInteractionHeight((float) Math.clamp(buildingHeight, 1.0, highest));
         }
     }
 
@@ -1225,6 +1234,7 @@ public final class HallsCampRuntime {
             return;
         }
         removeDisplays(plot);
+        setClickHeight(plot, 0.0);
         int harvestRemaining = plot.harvestRemaining();
         int harvestUsed = plot.harvestUsed();
         plot.clearBuilding();
@@ -2043,32 +2053,6 @@ public final class HallsCampRuntime {
         } catch (IllegalArgumentException ex) {
             return material.createBlockData();
         }
-    }
-
-    private Quaternionf partRotation(HallsBuildingType.Part part, BlockFace facing) {
-        return new Quaternionf()
-                .rotateY((float) Math.toRadians(yawDegrees(facing)))
-                .rotateXYZ((float) Math.toRadians(part.rotationX()),
-                        (float) Math.toRadians(part.rotationY()),
-                        (float) Math.toRadians(part.rotationZ()));
-    }
-
-    private double[] rotatedOffset(double x, double z, BlockFace facing) {
-        return switch (facing) {
-            case EAST -> new double[]{-z, x};
-            case SOUTH -> new double[]{-x, -z};
-            case WEST -> new double[]{z, -x};
-            default -> new double[]{x, z};
-        };
-    }
-
-    private double yawDegrees(BlockFace facing) {
-        return switch (facing) {
-            case EAST -> 90.0;
-            case SOUTH -> 180.0;
-            case WEST -> 270.0;
-            default -> 0.0;
-        };
     }
 
     private HallsItemType heldItemType(Player player) {

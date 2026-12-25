@@ -6,26 +6,25 @@ implemented: true
 levels:
   1:
     parts:
-      - material: COPPER_BLOCK
-        offset: [0, 0, 0]
-        scale: [0.72, 0.85, 0.72]
-      - material: LIGHTNING_ROD
-        offset: [0, 0.86, 0]
-        scale: [0.65, 0.65, 0.65]
-      - material: CHISELED_BOOKSHELF
-        offset: [0, 0.18, -0.42]
-        scale: [0.46, 0.36, 0.16]
+      - {material: CUT_COPPER, offset: [0, 0, 0], scale: [0.8, 0.8, 0.8]}
+      - {material: CHISELED_BOOKSHELF, block-data: "facing=north,slot_0_occupied=true,slot_1_occupied=true,slot_2_occupied=true,slot_3_occupied=true,slot_4_occupied=false,slot_5_occupied=true", offset: [0, 0.15, -0.17], scale: [0.5, 0.5, 0.5]}
+      - {material: GLASS, offset: [0, 0.8, 0], scale: [0.5, 0.5, 0.5]}
+      - {material: LAPIS_BLOCK, offset: [0, 0.82, 0], scale: [0.3, 0.3, 0.3]}
+      - {material: COPPER_BULB, block-data: "lit=false", offset: [0, 1.3, 0], scale: [0.36, 0.36, 0.36]}
+      - {material: LIGHTNING_ROD, offset: [0, 1.66, 0], scale: [0.45, 0.45, 0.45]}
+      - {material: LIGHTNING_ROD, offset: [-0.36, 0.8, 0.1], scale: [0.65, 0.65, 0.65]}
+      - {material: LIGHTNING_ROD, block-data: "facing=east", offset: [-0.27, 1.2, 0.1], scale: [0.3, 0.3, 0.3]}
+      - {material: LIGHTNING_ROD, offset: [0.36, 0.8, 0.1], scale: [0.65, 0.65, 0.65]}
+      - {material: LIGHTNING_ROD, block-data: "facing=west", offset: [0.27, 1.2, 0.1], scale: [0.3, 0.3, 0.3]}
   2:
     parts:
-      - material: WAXED_EXPOSED_COPPER
-        offset: [0, 0, 0]
-        scale: [0.72, 0.85, 0.72]
-      - material: LIGHTNING_ROD
-        offset: [0, 0.86, 0]
-        scale: [0.65, 0.65, 0.65]
-      - material: EMERALD_BLOCK
-        offset: [0, 0.34, 0]
-        scale: [0.34, 0.34, 0.34]
-      - material: CHISELED_BOOKSHELF
-        offset: [0, 0.18, -0.42]
-        scale: [0.46, 0.36, 0.16]
+      - {material: CUT_COPPER, offset: [0, 0, 0], scale: [0.8, 0.8, 0.8]}
+      - {material: CHISELED_BOOKSHELF, block-data: "facing=north,slot_0_occupied=true,slot_1_occupied=true,slot_2_occupied=true,slot_3_occupied=true,slot_4_occupied=false,slot_5_occupied=true", offset: [0, 0.15, -0.17], scale: [0.5, 0.5, 0.5]}
+      - {material: GLASS, offset: [0, 0.8, 0], scale: [0.5, 0.5, 0.5]}
+      - {material: EMERALD_BLOCK, offset: [0, 0.82, 0], scale: [0.3, 0.3, 0.3]}
+      - {material: COPPER_BULB, block-data: "lit=true", offset: [0, 1.3, 0], scale: [0.36, 0.36, 0.36]}
+      - {material: LIGHTNING_ROD, offset: [0, 1.66, 0], scale: [0.45, 0.45, 0.45]}
+      - {material: LIGHTNING_ROD, offset: [-0.36, 0.8, 0.1], scale: [0.65, 0.65, 0.65]}
+      - {material: LIGHTNING_ROD, block-data: "facing=east", offset: [-0.27, 1.2, 0.1], scale: [0.3, 0.3, 0.3]}
+      - {material: LIGHTNING_ROD, offset: [0.36, 0.8, 0.1], scale: [0.65, 0.65, 0.65]}
+      - {material: LIGHTNING_ROD, block-data: "facing=west", offset: [0.27, 1.2, 0.1], scale: [0.3, 0.3, 0.3]}

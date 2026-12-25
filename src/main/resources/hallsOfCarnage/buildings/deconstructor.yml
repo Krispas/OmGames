@@ -6,27 +6,59 @@ implemented: true
 levels:
   1:
     parts:
-      - material: GRINDSTONE
-        offset: [0, 0, 0]
-        scale: [1, 1, 1]
-      - material: CUT_COPPER
-        offset: [0.9, 0, 0]
-        scale: [0.8, 0.8, 0.8]
+      - {material: DEEPSLATE_TILES, offset: [0, 0, 0.35], scale: [0.95, 0.95, 0.95]}
+      - {material: HOPPER, offset: [0, 0.55, 0.35], scale: [1.2, 1.2, 1.2]}
+      - {material: STONECUTTER, block-data: "facing=east", offset: [-0.2, 1.4, 0.35], scale: [0.42, 0.42, 0.42]}
+      - {material: STONECUTTER, block-data: "facing=east", offset: [0.2, 1.4, 0.35], scale: [0.42, 0.42, 0.42]}
+      - {material: DISPENSER, offset: [0, 0.18, -0.02], scale: [0.6, 0.6, 0.6]}
+      - {material: COMPOSTER, offset: [0, 0, -0.78], scale: [0.68, 0.68, 0.68]}
+      - {material: GRINDSTONE, block-data: "face=floor,facing=east", offset: [0.92, 0, 0], scale: [0.75, 0.75, 0.75]}
+      - {material: GRINDSTONE, block-data: "face=floor,facing=east", offset: [0.92, 0.5, 0.42], scale: [0.75, 0.75, 0.75]}
+      - {material: CUT_COPPER, offset: [0.92, 0, 0.75], scale: [0.55, 0.55, 0.55]}
   2:
     upgrade-cost: {diamond: 4}
     parts:
-      - material: GRINDSTONE
-        offset: [0, 0, 0]
-        scale: [1.05, 1.05, 1.05]
-      - material: CUT_COPPER
-        offset: [0.9, 0, 0]
-        scale: [0.9, 0.9, 0.9]
+      - {material: DEEPSLATE_TILES, offset: [0, 0, 0.35], scale: [0.95, 0.95, 0.95]}
+      - {material: HOPPER, offset: [0, 0.55, 0.35], scale: [1.2, 1.2, 1.2]}
+      - {material: STONECUTTER, block-data: "facing=east", offset: [-0.2, 1.4, 0.35], scale: [0.42, 0.42, 0.42]}
+      - {material: STONECUTTER, block-data: "facing=east", offset: [0.2, 1.4, 0.35], scale: [0.42, 0.42, 0.42]}
+      - {material: DISPENSER, offset: [0, 0.18, -0.02], scale: [0.6, 0.6, 0.6]}
+      - {material: COMPOSTER, offset: [0, 0, -0.78], scale: [0.68, 0.68, 0.68]}
+      - {material: GRINDSTONE, block-data: "face=floor,facing=east", offset: [0.92, 0, 0], scale: [0.75, 0.75, 0.75]}
+      - {material: GRINDSTONE, block-data: "face=floor,facing=east", offset: [0.92, 0.5, 0.42], scale: [0.75, 0.75, 0.75]}
+      - {material: CUT_COPPER, offset: [0.92, 0, 0.75], scale: [0.55, 0.55, 0.55]}
+      - {material: IRON_BLOCK, offset: [-0.9, 0, 0.4], scale: [0.75, 0.75, 0.75]}
+      - {material: COPPER_BULB, block-data: "lit=true", offset: [-0.9, 0.75, 0.4], scale: [0.5, 0.5, 0.5]}
+      - {material: LIGHTNING_ROD, offset: [-0.9, 1.25, 0.4], scale: [0.6, 0.6, 0.6]}
+      - {material: RAW_IRON_BLOCK, offset: [0.12, 0.42, -0.82], scale: [0.3, 0.3, 0.3], rotation: [20, 30, 0]}
+      - {material: RAW_COPPER_BLOCK, offset: [-0.13, 0.4, -0.72], scale: [0.28, 0.28, 0.28], rotation: [0, 15, 20]}
   3:
     upgrade-cost: {diamond: 8}
     parts:
-      - material: GRINDSTONE
-        offset: [0, 0, 0]
-        scale: [1.1, 1.1, 1.1]
-      - material: LIGHTNING_ROD
-        offset: [0.9, 0.2, 0]
-        scale: [0.9, 0.9, 0.9]
+      - {material: DEEPSLATE_TILES, offset: [0, 0, 0.35], scale: [0.95, 0.95, 0.95]}
+      - {material: HOPPER, offset: [0, 0.55, 0.35], scale: [1.2, 1.2, 1.2]}
+      - {material: STONECUTTER, block-data: "facing=east", offset: [-0.2, 1.4, 0.35], scale: [0.42, 0.42, 0.42]}
+      - {material: STONECUTTER, block-data: "facing=east", offset: [0.2, 1.4, 0.35], scale: [0.42, 0.42, 0.42]}
+      - {material: DISPENSER, offset: [0, 0.18, -0.02], scale: [0.6, 0.6, 0.6]}
+      - {material: COMPOSTER, offset: [0, 0, -0.78], scale: [0.68, 0.68, 0.68]}
+      - {material: GRINDSTONE, block-data: "face=floor,facing=east", offset: [0.92, 0, 0], scale: [0.75, 0.75, 0.75]}
+      - {material: GRINDSTONE, block-data: "face=floor,facing=east", offset: [0.92, 0.5, 0.42], scale: [0.75, 0.75, 0.75]}
+      - {material: CUT_COPPER, offset: [0.92, 0, 0.75], scale: [0.55, 0.55, 0.55]}
+      - {material: IRON_BLOCK, offset: [-0.9, 0, 0.4], scale: [0.75, 0.75, 0.75]}
+      - {material: COPPER_BULB, block-data: "lit=true", offset: [-0.9, 0.75, 0.4], scale: [0.5, 0.5, 0.5]}
+      - {material: LIGHTNING_ROD, offset: [-0.9, 1.25, 0.4], scale: [0.6, 0.6, 0.6]}
+      - {material: RAW_IRON_BLOCK, offset: [0.12, 0.42, -0.82], scale: [0.3, 0.3, 0.3], rotation: [20, 30, 0]}
+      - {material: RAW_COPPER_BLOCK, offset: [-0.13, 0.4, -0.72], scale: [0.28, 0.28, 0.28], rotation: [0, 15, 20]}
+      - {material: POLISHED_DEEPSLATE_WALL, offset: [-0.95, 0, 1.1], scale: [0.95, 0.95, 0.95]}
+      - {material: POLISHED_DEEPSLATE_WALL, offset: [-0.95, 0.95, 1.1], scale: [0.95, 0.95, 0.95]}
+      - {material: POLISHED_DEEPSLATE_WALL, offset: [-0.95, 1.9, 1.1], scale: [0.95, 0.95, 0.95]}
+      - {material: POLISHED_DEEPSLATE_WALL, offset: [0.95, 0, 1.1], scale: [0.95, 0.95, 0.95]}
+      - {material: POLISHED_DEEPSLATE_WALL, offset: [0.95, 0.95, 1.1], scale: [0.95, 0.95, 0.95]}
+      - {material: POLISHED_DEEPSLATE_WALL, offset: [0.95, 1.9, 1.1], scale: [0.95, 0.95, 0.95]}
+      - {material: POLISHED_DEEPSLATE_SLAB, offset: [-0.65, 2.85, 1.1], scale: [0.65, 0.65, 0.65]}
+      - {material: POLISHED_DEEPSLATE_SLAB, offset: [0, 2.85, 1.1], scale: [0.65, 0.65, 0.65]}
+      - {material: POLISHED_DEEPSLATE_SLAB, offset: [0.65, 2.85, 1.1], scale: [0.65, 0.65, 0.65]}
+      - {material: CHISELED_COPPER, offset: [0, 2.4, 0.98], scale: [0.5, 0.5, 0.5]}
+      - {material: PISTON, block-data: "facing=down", offset: [0, 2.2, 0.35], scale: [0.8, 0.8, 0.8]}
+      - {material: IRON_CHAIN, offset: [0.28, 1.65, 0.35], scale: [0.7, 0.7, 0.7]}
+      - {material: IRON_CHAIN, offset: [-0.28, 1.65, 0.35], scale: [0.7, 0.7, 0.7]}

@@ -6,33 +6,98 @@ implemented: true
 levels:
   1:
     parts:
-      - material: POINTED_DRIPSTONE
-        block-data: "vertical_direction=down,thickness=tip"
-        offset: [0, 0.25, 0]
-        scale: [1.3, 1.3, 1.3]
-        rotation: [0, 0, 180]
-      - material: COPPER_BLOCK
-        offset: [0, 0, 0.7]
-        scale: [1, 0.6, 1]
+      - {material: CUT_COPPER, offset: [-1.35, 0, 0.3], scale: [0.8, 0.8, 0.8]}
+      - {material: POLISHED_DEEPSLATE_WALL, offset: [-1.35, 0.8, 0.3], scale: [1, 1, 1]}
+      - {material: POLISHED_DEEPSLATE_WALL, offset: [-1.35, 1.8, 0.3], scale: [1, 1, 1]}
+      - {material: CUT_COPPER, offset: [1.35, 0, 0.3], scale: [0.8, 0.8, 0.8]}
+      - {material: POLISHED_DEEPSLATE_WALL, offset: [1.35, 0.8, 0.3], scale: [1, 1, 1]}
+      - {material: POLISHED_DEEPSLATE_WALL, offset: [1.35, 1.8, 0.3], scale: [1, 1, 1]}
+      - {material: POLISHED_DEEPSLATE_SLAB, offset: [-1.35, 2.8, 0.3], scale: [0.9, 0.9, 0.9]}
+      - {material: POLISHED_DEEPSLATE_SLAB, offset: [-0.45, 2.8, 0.3], scale: [0.9, 0.9, 0.9]}
+      - {material: POLISHED_DEEPSLATE_SLAB, offset: [0.45, 2.8, 0.3], scale: [0.9, 0.9, 0.9]}
+      - {material: POLISHED_DEEPSLATE_SLAB, offset: [1.35, 2.8, 0.3], scale: [0.9, 0.9, 0.9]}
+      - {material: PISTON, block-data: "facing=down", offset: [0, 1.95, 0.3], scale: [0.85, 0.85, 0.85]}
+      - {material: NETHERITE_BLOCK, offset: [0, 1.55, 0.3], scale: [0.45, 0.45, 0.45]}
+      - {material: IRON_BLOCK, offset: [0, 0.8, 0.3], scale: [0.85, 0.85, 0.85]}
+      - {material: NETHERITE_BLOCK, offset: [0, 0.42, 0.3], scale: [0.6, 0.6, 0.6], rotation: [0, 45, 0]}
+      - {material: IRON_BLOCK, offset: [0, 0.22, 0.3], scale: [0.42, 0.42, 0.42]}
+      - {material: NETHERITE_BLOCK, offset: [0, 0.08, 0.3], scale: [0.29, 0.29, 0.29], rotation: [0, 45, 0]}
+      - {material: IRON_BLOCK, offset: [0, 0, 0.3], scale: [0.2, 0.2, 0.2]}
+      - {material: COBBLED_DEEPSLATE, offset: [0.5, 0, -0.1], scale: [0.32, 0.32, 0.32], rotation: [0, 30, 0]}
+      - {material: COBBLED_DEEPSLATE, offset: [-0.38, 0, -0.22], scale: [0.24, 0.24, 0.24], rotation: [0, 10, 0]}
+      - {material: COBBLED_DEEPSLATE, offset: [-0.45, 0, 0.72], scale: [0.36, 0.36, 0.36], rotation: [0, 50, 0]}
+      - {material: BLAST_FURNACE, block-data: "lit=true", offset: [-1.35, 0, -0.6], scale: [0.9, 0.9, 0.9]}
+      - {material: LIGHTNING_ROD, offset: [-1.35, 0.9, -0.45], scale: [0.8, 0.8, 0.8]}
+      - {material: SMITHING_TABLE, offset: [1.35, 0, -0.65], scale: [0.8, 0.8, 0.8]}
+      - {material: OBSERVER, block-data: "facing=north", offset: [1.35, 0.8, -0.55], scale: [0.5, 0.5, 0.5]}
+      - {material: LEVER, block-data: "face=floor", offset: [1.6, 0.8, -0.94], scale: [0.4, 0.4, 0.4]}
   2:
     upgrade-cost: {diamond: 6}
     parts:
-      - material: POINTED_DRIPSTONE
-        block-data: "vertical_direction=down,thickness=tip"
-        offset: [0, 0.25, 0]
-        scale: [1.5, 1.5, 1.5]
-        rotation: [0, 0, 180]
-      - material: COPPER_BLOCK
-        offset: [0, 0, 0.7]
-        scale: [1.2, 0.7, 1.2]
+      - {material: CUT_COPPER, offset: [-1.35, 0, 0.3], scale: [0.8, 0.8, 0.8]}
+      - {material: POLISHED_DEEPSLATE_WALL, offset: [-1.35, 0.8, 0.3], scale: [1, 1, 1]}
+      - {material: POLISHED_DEEPSLATE_WALL, offset: [-1.35, 1.8, 0.3], scale: [1, 1, 1]}
+      - {material: CUT_COPPER, offset: [1.35, 0, 0.3], scale: [0.8, 0.8, 0.8]}
+      - {material: POLISHED_DEEPSLATE_WALL, offset: [1.35, 0.8, 0.3], scale: [1, 1, 1]}
+      - {material: POLISHED_DEEPSLATE_WALL, offset: [1.35, 1.8, 0.3], scale: [1, 1, 1]}
+      - {material: POLISHED_DEEPSLATE_SLAB, offset: [-1.35, 2.8, 0.3], scale: [0.9, 0.9, 0.9]}
+      - {material: POLISHED_DEEPSLATE_SLAB, offset: [-0.45, 2.8, 0.3], scale: [0.9, 0.9, 0.9]}
+      - {material: POLISHED_DEEPSLATE_SLAB, offset: [0.45, 2.8, 0.3], scale: [0.9, 0.9, 0.9]}
+      - {material: POLISHED_DEEPSLATE_SLAB, offset: [1.35, 2.8, 0.3], scale: [0.9, 0.9, 0.9]}
+      - {material: PISTON, block-data: "facing=down", offset: [0, 1.95, 0.3], scale: [0.85, 0.85, 0.85]}
+      - {material: NETHERITE_BLOCK, offset: [0, 1.55, 0.3], scale: [0.45, 0.45, 0.45]}
+      - {material: GOLD_BLOCK, offset: [0, 0.8, 0.3], scale: [0.85, 0.85, 0.85]}
+      - {material: NETHERITE_BLOCK, offset: [0, 0.42, 0.3], scale: [0.6, 0.6, 0.6], rotation: [0, 45, 0]}
+      - {material: GOLD_BLOCK, offset: [0, 0.22, 0.3], scale: [0.42, 0.42, 0.42]}
+      - {material: NETHERITE_BLOCK, offset: [0, 0.08, 0.3], scale: [0.29, 0.29, 0.29], rotation: [0, 45, 0]}
+      - {material: GOLD_BLOCK, offset: [0, 0, 0.3], scale: [0.2, 0.2, 0.2]}
+      - {material: COBBLED_DEEPSLATE, offset: [0.5, 0, -0.1], scale: [0.32, 0.32, 0.32], rotation: [0, 30, 0]}
+      - {material: COBBLED_DEEPSLATE, offset: [-0.38, 0, -0.22], scale: [0.24, 0.24, 0.24], rotation: [0, 10, 0]}
+      - {material: COBBLED_DEEPSLATE, offset: [-0.45, 0, 0.72], scale: [0.36, 0.36, 0.36], rotation: [0, 50, 0]}
+      - {material: BLAST_FURNACE, block-data: "lit=true", offset: [-1.35, 0, -0.6], scale: [0.9, 0.9, 0.9]}
+      - {material: LIGHTNING_ROD, offset: [-1.35, 0.9, -0.45], scale: [0.8, 0.8, 0.8]}
+      - {material: SMITHING_TABLE, offset: [1.35, 0, -0.65], scale: [0.8, 0.8, 0.8]}
+      - {material: OBSERVER, block-data: "facing=north", offset: [1.35, 0.8, -0.55], scale: [0.5, 0.5, 0.5]}
+      - {material: LEVER, block-data: "face=floor", offset: [1.6, 0.8, -0.94], scale: [0.4, 0.4, 0.4]}
+      - {material: COPPER_BULB, block-data: "lit=true", offset: [-1.35, 3.25, 0.3], scale: [0.5, 0.5, 0.5]}
+      - {material: COPPER_BULB, block-data: "lit=true", offset: [1.35, 3.25, 0.3], scale: [0.5, 0.5, 0.5]}
+      - {material: COPPER_GRATE, offset: [0, 3.25, 0.3], scale: [0.7, 0.7, 0.7]}
+      - {material: BARREL, block-data: "facing=up", offset: [1.35, 0, 1.2], scale: [0.8, 0.8, 0.8]}
   3:
     upgrade-cost: {diamond: 12}
     parts:
-      - material: POINTED_DRIPSTONE
-        block-data: "vertical_direction=down,thickness=tip"
-        offset: [0, 0.25, 0]
-        scale: [1.8, 1.8, 1.8]
-        rotation: [0, 0, 180]
-      - material: EXPOSED_COPPER
-        offset: [0, 0, 0.7]
-        scale: [1.35, 0.8, 1.35]
+      - {material: CUT_COPPER, offset: [-1.35, 0, 0.3], scale: [0.8, 0.8, 0.8]}
+      - {material: POLISHED_DEEPSLATE_WALL, offset: [-1.35, 0.8, 0.3], scale: [1, 1, 1]}
+      - {material: POLISHED_DEEPSLATE_WALL, offset: [-1.35, 1.8, 0.3], scale: [1, 1, 1]}
+      - {material: CUT_COPPER, offset: [1.35, 0, 0.3], scale: [0.8, 0.8, 0.8]}
+      - {material: POLISHED_DEEPSLATE_WALL, offset: [1.35, 0.8, 0.3], scale: [1, 1, 1]}
+      - {material: POLISHED_DEEPSLATE_WALL, offset: [1.35, 1.8, 0.3], scale: [1, 1, 1]}
+      - {material: POLISHED_DEEPSLATE_SLAB, offset: [-1.35, 2.8, 0.3], scale: [0.9, 0.9, 0.9]}
+      - {material: POLISHED_DEEPSLATE_SLAB, offset: [-0.45, 2.8, 0.3], scale: [0.9, 0.9, 0.9]}
+      - {material: POLISHED_DEEPSLATE_SLAB, offset: [0.45, 2.8, 0.3], scale: [0.9, 0.9, 0.9]}
+      - {material: POLISHED_DEEPSLATE_SLAB, offset: [1.35, 2.8, 0.3], scale: [0.9, 0.9, 0.9]}
+      - {material: PISTON, block-data: "facing=down", offset: [0, 1.95, 0.3], scale: [0.85, 0.85, 0.85]}
+      - {material: NETHERITE_BLOCK, offset: [0, 1.55, 0.3], scale: [0.45, 0.45, 0.45]}
+      - {material: DIAMOND_BLOCK, offset: [0, 0.8, 0.3], scale: [0.85, 0.85, 0.85]}
+      - {material: NETHERITE_BLOCK, offset: [0, 0.42, 0.3], scale: [0.6, 0.6, 0.6], rotation: [0, 45, 0]}
+      - {material: DIAMOND_BLOCK, offset: [0, 0.22, 0.3], scale: [0.42, 0.42, 0.42]}
+      - {material: NETHERITE_BLOCK, offset: [0, 0.08, 0.3], scale: [0.29, 0.29, 0.29], rotation: [0, 45, 0]}
+      - {material: DIAMOND_BLOCK, offset: [0, 0, 0.3], scale: [0.2, 0.2, 0.2]}
+      - {material: COBBLED_DEEPSLATE, offset: [0.5, 0, -0.1], scale: [0.32, 0.32, 0.32], rotation: [0, 30, 0]}
+      - {material: COBBLED_DEEPSLATE, offset: [-0.38, 0, -0.22], scale: [0.24, 0.24, 0.24], rotation: [0, 10, 0]}
+      - {material: COBBLED_DEEPSLATE, offset: [-0.45, 0, 0.72], scale: [0.36, 0.36, 0.36], rotation: [0, 50, 0]}
+      - {material: BLAST_FURNACE, block-data: "lit=true", offset: [-1.35, 0, -0.6], scale: [0.9, 0.9, 0.9]}
+      - {material: LIGHTNING_ROD, offset: [-1.35, 0.9, -0.45], scale: [0.8, 0.8, 0.8]}
+      - {material: SMITHING_TABLE, offset: [1.35, 0, -0.65], scale: [0.8, 0.8, 0.8]}
+      - {material: OBSERVER, block-data: "facing=north", offset: [1.35, 0.8, -0.55], scale: [0.5, 0.5, 0.5]}
+      - {material: LEVER, block-data: "face=floor", offset: [1.6, 0.8, -0.94], scale: [0.4, 0.4, 0.4]}
+      - {material: COPPER_BULB, block-data: "lit=true", offset: [-1.35, 3.25, 0.3], scale: [0.5, 0.5, 0.5]}
+      - {material: COPPER_BULB, block-data: "lit=true", offset: [1.35, 3.25, 0.3], scale: [0.5, 0.5, 0.5]}
+      - {material: COPPER_GRATE, offset: [0, 3.25, 0.3], scale: [0.7, 0.7, 0.7]}
+      - {material: BARREL, block-data: "facing=up", offset: [1.35, 0, 1.2], scale: [0.8, 0.8, 0.8]}
+      - {material: COPPER_CHAIN, offset: [-0.62, 1.9, 0.3], scale: [0.9, 0.9, 0.9]}
+      - {material: COPPER_CHAIN, offset: [0.62, 1.9, 0.3], scale: [0.9, 0.9, 0.9]}
+      - {material: BLAST_FURNACE, block-data: "lit=true", offset: [-1.35, 0, 1.2], scale: [0.9, 0.9, 0.9]}
+      - {material: LIGHTNING_ROD, offset: [-1.35, 0.9, 1.2], scale: [0.8, 0.8, 0.8]}
+      - {material: LIGHTNING_ROD, offset: [0, 3.95, 0.3], scale: [0.6, 0.6, 0.6]}
+      - {material: RAW_IRON_BLOCK, offset: [1.35, 0.65, 1.2], scale: [0.35, 0.35, 0.35], rotation: [15, 25, 0]}
